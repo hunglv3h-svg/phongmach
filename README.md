@@ -149,7 +149,9 @@ networks:
    - Ở màn hình kết quả ký, "Gửi đơn qua Zalo" vẫn mở được bản xem trước tin nhắn (nhãn "MÔ PHỎNG: không có tin nhắn nào được gửi"): chỉ dựng từ dữ liệu trên màn hình, không gọi mạng.
    - Bỏ "Offline": các mục tự gửi, thanh trên về "Đã đồng bộ hết". Máy chủ có đúng một bệnh nhân, một lượt khám, một đơn trùng mã đã in, và giữ số tạm nếu chưa ai lấy số đó.
    - Làm đoạn này trên bản build (`preview`, xem trên): chỉ bản build có service worker giữ vỏ ứng dụng, nên tải lại trang trong lúc mất mạng vẫn mở được ứng dụng.
-5. Đăng nhập chủ phòng khám → "Thời gian khám" (đo ở máy chủ; lượt làm lúc mất mạng đo bằng đồng hồ máy khám và đếm riêng; so với mục tiêu 60/120 giây) và "Nhật ký truy cập". Trang "Phạm vi" nêu rõ cái gì thật, cái gì mô phỏng, cái gì chưa làm.
+5. Đăng nhập chủ phòng khám → "Thời gian khám" (đo ở máy chủ; lượt làm lúc mất mạng đo bằng đồng hồ máy khám và đếm riêng; so với mục tiêu 60/120 giây) và "Nhật ký truy cập". **Nói rõ khi mở "Thời gian khám": số p50/p90 đang xem tính từ dữ liệu demo mô phỏng, không phải số đo M0-1 với bác sĩ thật (M0-1 chưa đo)** — màn hình có nhãn và trang "Phạm vi" liệt kê ở mục "Chưa làm". Trang "Phạm vi" nêu rõ cái gì thật, cái gì mô phỏng, cái gì chưa làm.
+
+Kịch bản trình diễn 10 phút theo phút, cách ngắt mạng an toàn, và checklist máy dự phòng ở [`docs/kich-ban-trinh-dien.md`](docs/kich-ban-trinh-dien.md); bài diễn tập tự động đi hết kịch bản trên demo `:8081` là `pnpm demo:rehearsal` (M0-6).
 
 ## Kiểm thử
 
@@ -160,6 +162,7 @@ pnpm --filter @phongmach/bff test:integration   # BFF với Medplum thật (cầ
 pnpm e2e                                        # Chromium thật, 13 + 26 + 16 + 14 bước (hai bài cuối ngắt mạng thật, bài cuối dùng hai máy); cần stack + seed + BFF + web đang chạy
 pnpm e2e:cycles                                 # M0-2: 20 chu kỳ ngắt và khôi phục mạng, đếm 0 mất, 0 trùng; chỉ cần stack đang chạy (tự dựng phần còn lại)
 pnpm trial:rehearsal                            # diễn tập kỹ thuật của phiên thử M0-1 trên một phòng khám diễn tập mới; chỉ cần stack đang chạy
+pnpm demo:rehearsal                             # M0-6: diễn tập tự động đi hết kịch bản 10 phút trên demo Docker :8081 (chỉ đọc, tự dọn, ASSERT từng nhịp); RECORD_VIDEO=1 để quay video bản chạy thật
 ```
 
 e2e mặc định mở `http://127.0.0.1:5173`; giao diện ở cổng khác thì đặt `E2E_URL` (`dev-up.sh` in ra giá trị đúng). Bài e2e tạo thêm bệnh nhân (tên bắt đầu bằng `Zq`) và các lượt khám trong hai phòng khám demo mỗi lần chạy, và tự dọn hàng chờ (kể cả sau lần chạy hỏng). Để chạy nhanh bước chèn lỗi cổng, khởi động BFF với `OUTBOX_BASE_MS=500 OUTBOX_CAP_MS=2000`. Muốn dữ liệu demo sạch: `pnpm stack:down`, xóa volume
@@ -200,6 +203,7 @@ pnpm trial:rehearsal              # diễn tập: hai bác sĩ thử đi trọn 
 - **Mô phỏng**: chữ ký số (băm nội dung, chưa gọi nhà cung cấp), cổng đơn thuốc quốc gia (bộ nối giả có nút chèn lỗi) và nút "Gửi đơn qua Zalo" (chỉ hiện bản xem trước tin nhắn, không gửi, không gọi mạng). Mọi nơi hiển thị đều có nhãn.
 - Tin Zalo xem trước chỉ có tên phòng khám, tên bệnh nhân, mã đơn, ngày kê, số nhận đã che (`091****678`) và chỗ cho đường dẫn xem đơn (M1); **không** có thuốc hay chẩn đoán. Gửi thật (ZNS) cần bệnh nhân đồng ý, mẫu tin được duyệt và ý kiến pháp chế (kế hoạch, T-ZALO, T-CONSENT). Nội dung tin dựng bằng hàm thuần `zaloPrescriptionMessage` (`packages/clinical/src/zalo.ts`) để M1 dùng lại.
 - Danh mục ICD-10, thuốc và đơn mẫu là **tập con minh họa**, chưa được cố vấn y khoa duyệt, không dùng lâm sàng.
+- **Thời gian khám (M0-1) chưa đo.** Số p50/p90 ở màn "Thời gian khám" tính từ **dữ liệu demo mô phỏng**: tính năng đo là thật, nhưng dữ liệu là giả. Màn hình có nhãn nói rõ điều này và trang "Phạm vi" liệt kê M0-1 (đo với 3 bác sĩ thật, mỗi người ≥10 lượt) ở mục "Chưa làm". Công cụ đo thật đã sẵn sàng (`pnpm trial:up`).
 - Chưa có: gửi tin Zalo thật (ZNS), đặt lịch, nhắc lịch, thu tiền (xem kế hoạch, mục 5 và 6).
 - **Ngoại tuyến** chạy thật, trong phạm vi sau (kế hoạch, mục 5.8 và 5.9):
   - Tính theo **từng máy**: khi phòng khám mất Internet, hai máy không thấy nhau; người được cấp số ở máy lễ tân chỉ hiện ở máy bác sĩ khi có mạng lại.

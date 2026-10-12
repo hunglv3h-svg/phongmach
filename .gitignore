@@ -14,3 +14,4 @@ apps/clinic-web/e2e/screenshots/
 
 # Lockfile của npm (dự án dùng pnpm) — tránh commit nhầm
 package-lock.json
+apps/clinic-web/e2e/video/
