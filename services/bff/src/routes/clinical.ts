@@ -156,12 +156,13 @@ export function registerClinicalRoutes(api: FastifyInstance, ctx: RouteContext):
   });
 
   api.post('/api/queue', { preHandler: ctx.guard('check-in', ...ALL_ROLES) }, async (req, reply) => {
-    // `priority` có .default('normal'): kiểm sự hiện diện trên body thô để biết client có GỬI priority hay không.
-    const clientSentPriority = typeof (req.body as { priority?: unknown })?.priority === 'string';
     const { arrivedAt, proposedNumber, remote, ...body } = checkInBody.parse(req.body);
     const now = ctx.now();
-    // Đăng ký từ xa: nếu client KHÔNG gửi `priority` thì route đặt 'appointment' TRƯỚC khi dựng CheckInInput (NIT-6).
-    const priority = remote && !clientSentPriority ? 'appointment' : body.priority;
+    // Đăng ký từ xa LUÔN là 'appointment' — BFF cưỡng chế bất biến chống chen hàng (requirements §1, AC-1.2),
+    // KHÔNG tin `priority` do client gửi: mọi vai trò trong ALL_ROLES (gồm phụ tá) đều gọi được route này, nên
+    // nếu dựa vào body thì phụ tá có thể gửi remote:true, priority:'urgent' để chen hàng. Nâng ca khẩn đi qua
+    // luồng doctor-only riêng (visit-open / markCalled), không qua đăng ký từ xa.
+    const priority = remote ? 'appointment' : body.priority;
     // Giờ đến ở tương lai (đồng hồ máy khách chạy nhanh) thì dùng giờ máy chủ.
     const arrived = plausibleClientTime(arrivedAt, now);
     const result = await (await ctx.store(req)).checkIn(

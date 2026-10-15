@@ -4,7 +4,7 @@ import { randomUUID } from 'node:crypto';
 import type { MedplumClient } from '@medplum/core';
 import type { Encounter } from '@medplum/fhirtypes';
 import { vnDay, vnDayRange } from '@phongmach/clinical';
-import { EXTENSIONS } from '@phongmach/fhir-vn-model';
+import { EXTENSIONS, SYSTEMS } from '@phongmach/fhir-vn-model';
 import { afterAll, beforeAll, describe, expect, it } from 'vitest';
 import { MemoryAuditSink } from '../../src/audit.js';
 import { buildApp } from '../../src/app.js';
@@ -87,6 +87,20 @@ describe('đăng ký từ xa trên Medplum thật', () => {
     expect([again.statusCode, again.json().created]).toEqual([200, false]);
     expect(again.json().item.id).toBe(item.id);
     expect(again.json().item.number).toBe(item.number);
+  });
+
+  it('đăng ký từ xa LUÔN là appointment: phụ tá gửi priority:urgent vẫn bị ép về appointment (chống chen hàng)', async () => {
+    // BFF cưỡng chế bất biến §1/AC-1.2: không tin priority từ client cho lượt từ xa.
+    // ĐỎ-KHI-GỠ: nếu khôi phục nhánh tin client (remote && !clientSentPriority ? ... : body.priority)
+    // thì urgent lọt qua và khẳng định này đỏ.
+    const patientId = await newPatient('Khẩn');
+    const res = await call('POST', '/api/queue', 'a-assistant', { clientUuid: randomUUID(), patientId, specialty: 'nhi', remote: true, priority: 'urgent' });
+    expect(res.statusCode).toBe(201);
+    const item = res.json().item as { id: string; priority: string; status: string };
+    expect(item.status).toBe('planned-remote');
+    expect(item.priority).toBe('appointment');
+    const enc = await encOf(item.id);
+    expect(enc.priority?.coding?.find((c) => c.system === SYSTEMS.priority)?.code).toBe('appointment');
   });
 
   it('check-in: planned → arrived, đặt checkedInAt; 409 khi lượt không phải planned', async () => {
