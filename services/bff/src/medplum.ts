@@ -48,7 +48,7 @@ import { EXTENSIONS, SYSTEMS, buildPatient, clientUuidQuery, digitsOnly, nameWor
 import { DEFAULT_CONFLICT_RETRY, backoff, isConflictEntry, retryOnConflict, type ConflictRetry } from './conflict.js';
 import { MAX_COUNTED_SECONDS } from './metrics.js';
 import type { GatewayPayload } from './gateway.js';
-import { BusyError, type CheckInOptions, type ClinicStore, type CompleteCommand, type CompleteResult, type Doctor, type FinishedVisit, type OpenResult, type OutboxJob, type PatientSearchResult, type ReconcileResult, type StoreFactory } from './store.js';
+import { BusyError, type CheckInOptions, type ClinicStore, type CompleteCommand, type CompleteResult, type Doctor, type FinishedVisit, type OpenResult, type OutboxJob, type PatientSearchResult, type ReconcileResult, type ReminderContext, type StoreFactory } from './store.js';
 import type { Tenant } from './tenants.js';
 
 /** Số kết quả "chứa đoạn số" lấy về để lấp chỗ sau những người có số KẾT THÚC bằng đoạn đó (tìm riêng, theo khóa). */
@@ -369,6 +369,18 @@ export class MedplumClinicStore implements ClinicStore {
     const visit = patient ? toQueueItem(enc, patient) : undefined;
     if (!patient || !visit) return undefined;
     return { visit, patient: toPatientSummary(patient), allergies, history, previous: previous.filter((v) => v.encounterId !== encounterId).slice(0, PREVIOUS_VISITS) };
+  }
+
+  async reminderContext(encounterId: string): Promise<ReminderContext | undefined> {
+    // Chỉ đọc Encounter + Patient (tên/SĐT) — KHÔNG dị ứng/tiền sử/lượt trước (tối thiểu hóa dữ liệu cho tin nhắc).
+    const enc = await this.readOrUndefined('Encounter', encounterId);
+    const patientId = refId(enc?.subject?.reference, 'Patient');
+    if (!enc || !patientId) return undefined;
+    const patient = await this.readOrUndefined('Patient', patientId);
+    const visit = patient ? toQueueItem(enc, patient) : undefined;
+    if (!patient || !visit) return undefined;
+    const summary = toPatientSummary(patient);
+    return { visit, patient: { id: summary.id, fullName: summary.fullName, ...(summary.phone ? { phone: summary.phone } : {}) } };
   }
 
   async completeVisit(cmd: CompleteCommand): Promise<CompleteResult> {

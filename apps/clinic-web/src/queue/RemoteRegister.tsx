@@ -1,17 +1,17 @@
-import { SPECIALTIES, SPECIALTY_LABEL, type QueueItem, type Specialty } from '@phongmach/clinical';
+import type { QueueItem, Specialty } from '@phongmach/clinical';
 import type { PatientSummary } from '@phongmach/fhir-vn-model';
 import { useRef, useState, type FormEvent } from 'react';
-import { ageInYears } from '@phongmach/rules';
 import { api } from '../api';
 import { formatClock, pad3 } from '../format';
 import { ReminderPreview } from './ReminderPreview';
+import { SPECIALTIES, SPECIALTY_LABEL, ageYears } from './labels';
 
 /**
  * Đăng ký khám từ xa (M0: lễ tân cấp số qua điện thoại trước khi khách tới). Tạo lượt `planned` + priority `appointment`.
  * Sinh `clientUuid` MỘT lần (giữ qua gửi lại). Đây là thao tác cần mạng: khách gọi điện, lễ tân cấp số và báo giờ ước tính.
  */
 export function RemoteRegister({ token, patient, online }: { token: string; patient: PatientSummary; online: boolean }) {
-  const years = ageInYears(patient.birthDate);
+  const years = ageYears(patient.birthDate);
   const [specialty, setSpecialty] = useState<Specialty>(years !== undefined && years < 16 ? 'nhi' : 'noi');
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();

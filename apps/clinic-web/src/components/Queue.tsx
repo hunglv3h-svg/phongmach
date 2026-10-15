@@ -1,4 +1,4 @@
-import { PRIORITY_LABEL, QUEUE_STATUS_LABEL, SPECIALTY_LABEL } from '@phongmach/clinical';
+import { PRIORITY_LABEL, SPECIALTY_LABEL } from '@phongmach/clinical';
 import { useEffect, useState } from 'react';
 import { api, type AuthState } from '../api';
 import { ageText, formatClock, pad3, waitText } from '../format';
@@ -7,6 +7,7 @@ import type { LocalQueueItem } from '../local/cache';
 import { NEED_NETWORK, type Opened } from '../local/client';
 import { useOffline } from '../local/OfflineProvider';
 import { ReminderPreview } from '../queue/ReminderPreview';
+import { QUEUE_STATUS_LABEL } from '../queue/labels';
 
 const CLOSED_SHOWN = 8;
 const STATUS_LABEL = QUEUE_STATUS_LABEL;

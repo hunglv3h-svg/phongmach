@@ -2,6 +2,7 @@ import { createHash } from 'node:crypto';
 import { getDrug, getIcd10, resolveLine, type Icd10Entry, type LineInput } from '@phongmach/catalogs';
 import {
   DEFAULT_FALLBACK_SECONDS,
+  DEFAULT_SPAM_POLICY,
   PRIORITIES,
   SPECIALTIES,
   addDays,
@@ -9,6 +10,7 @@ import {
   makePrescriptionCode,
   peopleAhead,
   pickChannel,
+  plannableVisits,
   plausibleClientTime,
   reminderMessage,
   sortQueue,
@@ -121,6 +123,8 @@ const ETA_WARN_MS = 15 * 60_000;
  */
 function enrichEta(item: QueueItem, sorted: QueueItem[], p50: Map<string, number>, now: Date): QueueItem {
   if (item.status !== 'waiting' && item.status !== 'planned-remote') return item;
+  // Lượt đang no-show (chưa quay lại) không có ETA xác định — nhất quán với đường nhắc (decideReminder bỏ ETA của no-show).
+  if (item.noShow) return item;
   const ahead = peopleAhead(sorted, item);
   const doctorP50 = item.doctorUserId ? p50.get(item.doctorUserId) : undefined;
   const eta = estimateEta({ now, ahead, ...(doctorP50 !== undefined ? { p50Seconds: doctorP50 } : {}), fallbackSeconds: DEFAULT_FALLBACK_SECONDS[item.specialty] });
@@ -128,7 +132,8 @@ function enrichEta(item: QueueItem, sorted: QueueItem[], p50: Map<string, number
   return { ...item, etaAt: eta.at, etaRough: eta.rough, ...(etaWarn ? { etaWarn: true } : {}) };
 }
 
-const SOON_AHEAD = 2;
+/** Ngưỡng "sắp tới lượt" dùng chung một nguồn với chống spam (không tách hằng số rời) để chỉnh ngưỡng không lệch. */
+const SOON_AHEAD = DEFAULT_SPAM_POLICY.soonAhead;
 /** Mốc tin phù hợp cho một lượt khi xem trước (M0): no-show → missed; sắp tới (ahead<=soonAhead) → soon; còn lại → registered. */
 function milestoneFor(item: QueueItem, ahead: number): ReminderMilestone {
   if (item.noShow) return 'missed';
@@ -171,6 +176,16 @@ export function registerClinicalRoutes(api: FastifyInstance, ctx: RouteContext):
       resultCount: result.created ? 1 : 0,
       ...(arrivedAt ? { queryKind: 'offline', clientTs: arrivedAt } : {}),
     });
+    // Đăng ký từ xa: màn hình xác nhận cần giờ ước tính NGAY (AC-5.2) — làm giàu item bằng cùng nguồn ETA ở BFF
+    // như GET /api/queue (không để web tự tính). Tải lại hàng chờ một lần và lấy đúng item vừa tạo.
+    if (remote) {
+      const store = await ctx.store(req);
+      const sorted = sortQueue(await store.listQueue(vnDay(now)));
+      const p50 = await store.doctorP50(addDays(vnDay(now), -(ETA_METRICS_DAYS - 1)), ETA_METRICS_LIMIT);
+      const found = sorted.find((i) => i.id === result.item.id);
+      const item = found ? enrichEta(found, sorted, p50, ctx.now()) : result.item;
+      return reply.code(result.created ? 201 : 200).send({ item, created: result.created });
+    }
     return reply.code(result.created ? 201 : 200).send(result);
   });
 
@@ -204,18 +219,22 @@ export function registerClinicalRoutes(api: FastifyInstance, ctx: RouteContext):
   });
 
   // Xem trước tin nhắc giờ chờ (M0: MÔ PHỎNG, không gửi). Không ghi nội dung tin vào nhật ký.
+  // Chỉ đọc Encounter + tên/SĐT bệnh nhân (reminderContext), KHÔNG dị ứng/tiền sử. Chỉ chấp nhận lượt CÒN có thể nhắc.
   api.get('/api/queue/:id/reminder-preview', { preHandler: ctx.guard('reminder-preview', ...ALL_ROLES) }, async (req, reply) => {
     const { id } = idParams.parse(req.params);
     const store = await ctx.store(req);
-    const context = await store.readVisit(id);
+    const context = await store.reminderContext(id);
     if (!context) return reply.code(404).send({ error: 'not-found' });
     const day = vnDay(ctx.now());
     const items = sortQueue(await store.listQueue(day));
-    const target = items.find((i) => i.id === id) ?? context.visit;
+    // Chỉ cho xem trước lượt còn có thể nhắc (waiting / planned-remote). Lượt đang khám/đã xong/đã hủy → 409 (không dựa vào UI).
+    const target = plannableVisits(items).find((i) => i.id === id);
+    if (!target) return reply.code(409).send({ error: 'not-plannable', message: 'Chỉ xem trước tin nhắc cho lượt đang chờ hoặc đã đăng ký chưa tới' });
     const p50 = await store.doctorP50(addDays(day, -(ETA_METRICS_DAYS - 1)), ETA_METRICS_LIMIT);
     const enriched = enrichEta(target, items, p50, ctx.now());
     const clinic = ctx.tenants.tenants.find((t) => t.slug === req.session!.tenant)!;
     const milestone = milestoneFor(enriched, peopleAhead(items, target));
+    // M0 chưa có nguồn liên hệ Zalo riêng trên hồ sơ bệnh nhân → hasZalo=false (nhánh Zalo phụ nối nguồn thật ở M1).
     const channel = pickChannel(!!context.patient.phone, false);
     const base = { clinic: clinic.name, patientName: context.patient.fullName, number: target.number, ...(enriched.etaAt && !enriched.noShow ? { etaAt: enriched.etaAt } : {}), milestone };
     await ctx.record(req, 'reminder-preview', { resourceIds: [context.patient.id, id] });

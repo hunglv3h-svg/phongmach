@@ -20,7 +20,7 @@ import { buildPatient, type NewPatientInput, type PatientSummary, type SearchInt
 import { MemoryAuditSink, type AuditSink } from '../../src/audit.js';
 import { buildApp, type AppDeps } from '../../src/app.js';
 import { SessionService } from '../../src/session.js';
-import type { CheckInOptions, ClinicStore, CompleteCommand, CompleteResult, Doctor, FinishedVisit, OpenResult, OutboxJob, PatientSearchResult, ReconcileResult, StoreFactory } from '../../src/store.js';
+import type { CheckInOptions, ClinicStore, CompleteCommand, CompleteResult, Doctor, FinishedVisit, OpenResult, OutboxJob, PatientSearchResult, ReconcileResult, ReminderContext, StoreFactory } from '../../src/store.js';
 import { parseTenantsFile } from '../../src/tenants.js';
 
 export const tenantsFile = parseTenantsFile({
@@ -163,6 +163,12 @@ export class FakeStore implements ClinicStore {
       history: [...this.history.values()].filter((h) => h.patientId === patient.id),
       previous: [],
     };
+  }
+  async reminderContext(id: string): Promise<ReminderContext | undefined> {
+    const v = this.visits.get(id);
+    const patient = v && this.patients.get(v.item.patientId);
+    if (!v || !patient) return undefined;
+    return { visit: v.item, patient: { id: patient.id, fullName: patient.fullName, ...(patient.phone ? { phone: patient.phone } : {}) } };
   }
   async completeVisit(cmd: CompleteCommand): Promise<CompleteResult> {
     if (this.forceComplete) return this.forceComplete;

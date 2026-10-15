@@ -152,6 +152,31 @@ describe('đăng ký từ xa trên Medplum thật', () => {
     expect(JSON.stringify(body)).not.toContain(PHONE);
   });
 
+  it('đăng ký từ xa trả ETA ngay trong phản hồi (màn xác nhận có giờ ước tính)', async () => {
+    await clearQueue();
+    const patientId = await newPatient('Bảy');
+    const res = await call('POST', '/api/queue', 'a-assistant', { clientUuid: randomUUID(), patientId, specialty: 'nhi', remote: true });
+    expect(res.statusCode).toBe(201);
+    const item = res.json().item as { status: string; etaAt?: string; etaRough?: boolean };
+    expect(item.status).toBe('planned-remote');
+    // ĐỎ-KHI-GỠ làm giàu ETA ở phản hồi đăng ký: thiếu enrichEta thì etaAt undefined và khẳng định này đỏ.
+    expect(typeof item.etaAt).toBe('string');
+    expect(item.etaRough).toBe(true);
+  });
+
+  it('reminder-preview: 409 khi lượt KHÔNG còn có thể nhắc (đang khám / đã xong / đã hủy)', async () => {
+    const patientId = await newPatient('Tám');
+    // Lượt đang khám (in-progress) → không plannable → 409.
+    const walkIn = (await call('POST', '/api/queue', 'a-assistant', { clientUuid: randomUUID(), patientId, specialty: 'noi' })).json().item as { id: string };
+    expect((await call('POST', `/api/visits/${walkIn.id}/open`, 'a-doctor')).statusCode).toBe(200);
+    // ĐỎ-KHI-GỠ chặn plannableVisits: bỏ kiểm tra thì route trả 200 và khẳng định này đỏ.
+    expect((await call('GET', `/api/queue/${walkIn.id}/reminder-preview`, 'a-assistant')).statusCode).toBe(409);
+    // Lượt đã hủy → 409.
+    const cancelled = (await call('POST', '/api/queue', 'a-assistant', { clientUuid: randomUUID(), patientId, specialty: 'noi', remote: true })).json().item as { id: string };
+    expect((await call('POST', `/api/queue/${cancelled.id}/cancel`, 'a-assistant')).statusCode).toBe(200);
+    expect((await call('GET', `/api/queue/${cancelled.id}/reminder-preview`, 'a-assistant')).statusCode).toBe(409);
+  });
+
   it('nhật ký remote-* và reminder-preview được ghi và KHÔNG chứa PII (SĐT/họ/nội dung tin)', async () => {
     const actions = new Set(audit.entries.filter((e) => e.tenant === tenantA.slug).map((e) => e.action));
     for (const a of ['remote-register', 'remote-arrive', 'remote-no-show', 'reminder-preview']) expect(actions).toContain(a);

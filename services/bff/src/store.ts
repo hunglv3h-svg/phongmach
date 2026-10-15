@@ -22,6 +22,15 @@ export interface PatientSearchResult {
   hasMore: boolean;
 }
 
+/**
+ * Ngữ cảnh TỐI THIỂU để dựng tin nhắc giờ chờ: chỉ Encounter (QueueItem) + tên/SĐT/id bệnh nhân.
+ * KHÔNG đọc dị ứng/tiền sử/lượt khám trước (tối thiểu hóa dữ liệu — tin nhắc không chứa dữ liệu sức khỏe).
+ */
+export interface ReminderContext {
+  visit: QueueItem;
+  patient: { id: string; fullName: string; phone?: string | undefined };
+}
+
 export interface Doctor {
   /** id Practitioner (có với bác sĩ, không có với phụ tá). */
   practitionerId?: string | undefined;
@@ -154,6 +163,8 @@ export interface ClinicStore extends OutboxStore {
   /** `openedAt`: mở lúc mất mạng, mốc theo máy khách (đã kiểm tra hợp lý). */
   openVisit(encounterId: string, doctor: Doctor, now: Date, openedAt?: Date): Promise<OpenResult>;
   readVisit(encounterId: string): Promise<VisitContext | undefined>;
+  /** Ngữ cảnh tối thiểu cho xem trước tin nhắc: chỉ Encounter + tên/SĐT/id bệnh nhân, KHÔNG đọc dị ứng/tiền sử/lượt trước. */
+  reminderContext(encounterId: string): Promise<ReminderContext | undefined>;
   completeVisit(command: CompleteCommand): Promise<CompleteResult>;
 
   listAllergies(patientId: string): Promise<AllergyView[]>;
