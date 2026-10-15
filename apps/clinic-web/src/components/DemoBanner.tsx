@@ -13,11 +13,11 @@ export function DemoBanner({ mode }: { mode?: 'demo' | 'real' }) {
       <span className="demo-banner-text">
         {mode === 'real' ? (
           <>
-            <strong>BẢN TRÌNH DIỄN M0</strong> · <strong>Mô phỏng</strong>: chữ ký số, cổng đơn thuốc quốc gia, gửi đơn qua Zalo (chỉ xem trước), OTP qua SMS · Chưa có: thu tiền, đặt lịch
+            <strong>BẢN TRÌNH DIỄN M0</strong> · <strong>Mô phỏng</strong>: chữ ký số, cổng đơn thuốc quốc gia, gửi đơn qua Zalo (chỉ xem trước), nhắc giờ chờ qua SMS/Zalo (chỉ xem trước), OTP qua SMS · Chưa có: thu tiền
           </>
         ) : (
           <>
-            <strong>BẢN TRÌNH DIỄN M0</strong> · Dữ liệu hoàn toàn là giả · Chế độ demo không có xác thực thật · <strong>Mô phỏng</strong>: chữ ký số, cổng đơn thuốc quốc gia, gửi đơn qua Zalo (chỉ xem trước) · Chưa có: thu tiền, đặt lịch
+            <strong>BẢN TRÌNH DIỄN M0</strong> · Dữ liệu hoàn toàn là giả · Chế độ demo không có xác thực thật · <strong>Mô phỏng</strong>: chữ ký số, cổng đơn thuốc quốc gia, gửi đơn qua Zalo (chỉ xem trước), nhắc giờ chờ qua SMS/Zalo (chỉ xem trước) · Chưa có: thu tiền
           </>
         )}
       </span>

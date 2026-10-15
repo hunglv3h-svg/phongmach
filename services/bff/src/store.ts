@@ -139,6 +139,12 @@ export interface ClinicStore extends OutboxStore {
 
   checkIn(input: CheckInInput, now: Date, options?: CheckInOptions): Promise<{ item: QueueItem; created: boolean } | undefined>;
   listQueue(day: string): Promise<QueueItem[]>;
+  /** Lễ tân check-in một lượt đăng ký từ xa (planned → arrived), đặt `checkedInAt`. */
+  arriveRemote(encounterId: string, now: Date): Promise<'ok' | 'not-found' | 'not-planned'>;
+  /** Bác sĩ gọi tiếp khi tới lượt mà lượt đăng ký từ xa chưa có mặt: đặt `noShowAt`, giữ `planned`. KHÔNG tự mở lượt kế. */
+  markNoShow(encounterId: string, now: Date): Promise<'ok' | 'not-found' | 'not-waiting'>;
+  /** p50 (giây) theo BÁC SĨ từ các lượt đã khám xong gần đây: Lớp 1 của ETA. KHÔNG trả all.p50. Một truy vấn (tái dùng finishedVisits). */
+  doctorP50(fromDay: string, limit: number): Promise<Map<string, number>>;
   /**
    * Tóm tắt và dị ứng của bệnh nhân đang chờ hoặc đang khám trong ngày (nạp trước cho lúc mất mạng, OFF-4).
    * `patientIds` chỉ lọc bớt: không bao giờ trả về người ngoài hàng chờ của ngày đó.

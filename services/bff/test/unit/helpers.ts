@@ -120,9 +120,28 @@ export class FakeStore implements ClinicStore {
   async cancelVisit(id: string) {
     const v = this.visits.get(id);
     if (!v) return 'not-found' as const;
-    if (v.item.status !== 'waiting') return 'not-waiting' as const;
+    if (v.item.status !== 'waiting' && v.item.status !== 'planned-remote') return 'not-waiting' as const;
     v.item = { ...v.item, status: 'cancelled' };
     return 'ok' as const;
+  }
+  async arriveRemote(id: string, now: Date) {
+    const v = this.visits.get(id);
+    if (!v) return 'not-found' as const;
+    if (v.item.status !== 'planned-remote') return 'not-planned' as const;
+    const { noShow: _noShow, ...rest } = v.item;
+    v.item = { ...rest, status: 'waiting', checkedInAt: now.toISOString() };
+    return 'ok' as const;
+  }
+  async markNoShow(id: string, now: Date) {
+    const v = this.visits.get(id);
+    if (!v) return 'not-found' as const;
+    if (v.item.status !== 'planned-remote') return 'not-waiting' as const;
+    void now;
+    v.item = { ...v.item, noShow: true };
+    return 'ok' as const;
+  }
+  async doctorP50(): Promise<Map<string, number>> {
+    return new Map();
   }
   async openVisit(id: string, doctor: Doctor, now: Date, openedAt?: Date): Promise<OpenResult> {
     this.opens.push({ id, openedAt });

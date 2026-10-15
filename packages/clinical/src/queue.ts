@@ -10,7 +10,7 @@ export function visitCode(day: string, number: number): string {
   return `${day.replaceAll('-', '')}-${String(number).padStart(3, '0')}`;
 }
 
-const STATUS: Record<string, QueueStatus> = { arrived: 'waiting', planned: 'waiting', 'in-progress': 'in-exam', finished: 'done', cancelled: 'cancelled' };
+const STATUS: Record<string, QueueStatus> = { arrived: 'waiting', planned: 'planned-remote', 'in-progress': 'in-exam', finished: 'done', cancelled: 'cancelled' };
 
 export interface CheckInInput {
   patientId: string;
@@ -18,6 +18,8 @@ export interface CheckInInput {
   specialty: Specialty;
   priority: QueuePriority;
   reason?: string | undefined;
+  /** Đăng ký từ xa: lượt được tạo ở trạng thái `planned` + đánh dấu nguồn `remote` (giữ chỗ, chưa tới quầy). */
+  remote?: boolean | undefined;
 }
 
 export function buildCheckIn(input: CheckInInput, ctx: { day: string; number: number; now: Date }): Encounter {
@@ -26,7 +28,8 @@ export function buildCheckIn(input: CheckInInput, ctx: { day: string; number: nu
   const reason = input.reason?.trim();
   return {
     resourceType: 'Encounter',
-    status: 'arrived',
+    // Đăng ký từ xa chưa tới quầy: 'planned'. Check-in tại quầy: 'arrived' (như cũ).
+    status: input.remote ? 'planned' : 'arrived',
     class: { system: ACT_CODE, code: 'AMB', display: 'ambulatory' },
     identifier: [
       { system: SYSTEMS.clientUuid, value: input.clientUuid.toLowerCase() },
@@ -37,7 +40,11 @@ export function buildCheckIn(input: CheckInInput, ctx: { day: string; number: nu
     priority: { coding: [{ system: SYSTEMS.priority, code: input.priority }] },
     period: { start: ctx.now.toISOString() },
     ...(reason ? { reasonCode: [{ text: reason }] } : {}),
-    extension: [{ url: EXTENSIONS.queueNumber, valueInteger: ctx.number }],
+    extension: [
+      { url: EXTENSIONS.queueNumber, valueInteger: ctx.number },
+      // Dấu hiệu bền để biết lượt là đăng ký từ xa, kể cả sau khi đã `arrived` (toQueueItem đọc từ đây, không suy từ status).
+      ...(input.remote ? [{ url: EXTENSIONS.origin, valueCode: 'remote' }] : []),
+    ],
   };
 }
 
@@ -67,6 +74,11 @@ export function toQueueItem(e: Encounter, patient: Patient | undefined): QueueIt
   const doctor = e.participant?.[0]?.individual?.display;
   const doctorUserId = e.participant?.[0]?.individual?.identifier?.value;
   const reason = e.reasonCode?.[0]?.text;
+  // Đăng ký từ xa: đọc từ extension origin (bền qua planned → arrived), KHÔNG suy từ status.
+  const remote = e.extension?.find((x) => x.url === EXTENSIONS.origin)?.valueCode === 'remote';
+  const checkedInAt = e.extension?.find((x) => x.url === EXTENSIONS.checkedInAt)?.valueDateTime;
+  const noShow = e.extension?.some((x) => x.url === EXTENSIONS.noShowAt) ?? false;
+  const lastNotifiedEtaAt = e.extension?.find((x) => x.url === EXTENSIONS.reminderLastEtaAt)?.valueDateTime;
   return {
     id: e.id,
     number,
@@ -82,23 +94,44 @@ export function toQueueItem(e: Encounter, patient: Patient | undefined): QueueIt
     ...(doctor ? { doctorName: doctor } : {}),
     ...(doctorUserId ? { doctorUserId } : {}),
     ...(reason ? { reason } : {}),
+    ...(remote ? { remote: true } : {}),
+    ...(checkedInAt ? { checkedInAt } : {}),
+    ...(noShow ? { noShow: true } : {}),
+    ...(lastNotifiedEtaAt ? { lastNotifiedEtaAt } : {}),
   };
 }
 
 const PRIORITY_RANK: Record<QueuePriority, number> = { urgent: 0, appointment: 1, normal: 2 };
 
+/** Nhóm trạng thái cho thứ tự gọi: đang khám → đang chờ (đã tới quầy) → đã đăng ký-chưa tới → đã xong/hủy. */
+const statusGroup = (s: QueueStatus): number => (s === 'in-exam' ? 0 : s === 'waiting' ? 1 : s === 'planned-remote' ? 2 : 3);
+/** Người vừa quay lại sau no-show (có `checkedInAt`) đứng trước người chưa từng lỡ lượt (chen ngay sau ca đang khám). */
+const recallRank = (i: QueueItem): number => (i.checkedInAt ? 0 : 1);
+
 /**
- * Thứ tự gọi: đang khám trước, rồi đang chờ (cấp cứu/ưu tiên → đã hẹn → thường, cùng nhóm theo số thứ tự), rồi đã xong/hủy.
+ * Thứ tự gọi: đang khám trước, rồi đang chờ (cấp cứu/ưu tiên → đã hẹn → thường), rồi đã đăng ký-chưa tới, rồi đã xong/hủy.
+ * Trong nhóm `waiting` cùng mức ưu tiên: người quay lại sau no-show chen "ngay sau ca đang khám" — nhưng khóa này CHỈ
+ * so sánh giữa các lượt CÙNG CHUYÊN KHOA (hàng là một dãy số chung; mỗi chuyên khoa một luồng bác sĩ ở M0). Khác chuyên khoa
+ * thì chỉ xếp theo số thứ tự, không để "ca đang khám" của chuyên khoa khác kéo người quay lại lên/xuống.
  * Quy tắc cơ bản của M0; ưu tiên theo giờ hẹn là việc của M1.
  */
 export function sortQueue(items: QueueItem[]): QueueItem[] {
-  const group = (s: QueueStatus) => (s === 'in-exam' ? 0 : s === 'waiting' ? 1 : 2);
-  return [...items].sort(
-    (a, b) =>
-      group(a.status) - group(b.status) ||
-      (a.status === 'waiting' ? PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority] : 0) ||
-      a.number - b.number
-  );
+  return [...items].sort((a, b) => {
+    const byGroup = statusGroup(a.status) - statusGroup(b.status);
+    if (byGroup) return byGroup;
+    if (a.status === 'waiting' && b.status === 'waiting') {
+      const byPriority = PRIORITY_RANK[a.priority] - PRIORITY_RANK[b.priority];
+      if (byPriority) return byPriority;
+      // Khóa "chen sau ca đang khám" chỉ có nghĩa giữa hai lượt cùng chuyên khoa.
+      if (a.specialty === b.specialty) {
+        const byRecall = recallRank(a) - recallRank(b);
+        if (byRecall) return byRecall;
+        // Cùng recall=0 (cùng quay lại): ai quay lại trước (checkedInAt sớm hơn) đứng trước.
+        if (a.checkedInAt && b.checkedInAt && a.checkedInAt !== b.checkedInAt) return a.checkedInAt < b.checkedInAt ? -1 : 1;
+      }
+    }
+    return a.number - b.number;
+  });
 }
 
 /** "Nguyễn Văn An" → "N.V.A": chỉ chữ cái đầu của từng từ. */
