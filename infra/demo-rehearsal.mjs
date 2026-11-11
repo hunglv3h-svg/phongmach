@@ -9,7 +9,6 @@
 //   5. dừng hai tiến trình vừa chạy. Script chỉ dừng tiến trình do chính nó chạy; thoát mã khác 0 nếu một nhịp hỏng.
 //
 //   pnpm demo:rehearsal                    (cần stack Medplum đang chạy; không cần BFF hay giao diện chạy sẵn)
-//   RECORD_VIDEO=1 pnpm demo:rehearsal     quay video bản chạy thật (ghi đường dẫn file .webm ở cuối)
 //
 // Biến môi trường: DEMO_BFF_PORT (8114), DEMO_WEB_PORT (4173), DEMO_SKIP_BUILD=1, DEMO_SEED_PATIENTS (mặc định 12), MEDPLUM_URL, CHROMIUM_PATH.
 // Dữ liệu hoàn toàn là giả. BFF chạy ở chế độ demo (chưa có xác thực thật), chỉ nghe trên localhost.
