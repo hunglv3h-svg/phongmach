@@ -22,6 +22,6 @@
     "trial": "pnpm --filter @phongmach/bff trial",
     "trial:up": "node infra/trial.mjs up",
     "trial:rehearsal": "node infra/trial.mjs rehearsal",
-    "demo:rehearsal": "pnpm --filter @phongmach/clinic-web e2e:demo"
+    "demo:rehearsal": "node infra/demo-rehearsal.mjs"
   }
 }

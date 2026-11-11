@@ -151,8 +151,44 @@ networks:
    - Làm đoạn này trên bản build (`preview`, xem trên): chỉ bản build có service worker giữ vỏ ứng dụng, nên tải lại trang trong lúc mất mạng vẫn mở được ứng dụng.
 5. Đăng nhập chủ phòng khám → "Thời gian khám" (đo ở máy chủ; lượt làm lúc mất mạng đo bằng đồng hồ máy khám và đếm riêng; so với mục tiêu 60/120 giây) và "Nhật ký truy cập". **Nói rõ khi mở "Thời gian khám": số p50/p90 đang xem tính từ dữ liệu demo mô phỏng, không phải số đo M0-1 với bác sĩ thật (M0-1 chưa đo)** — màn hình có nhãn và trang "Phạm vi" liệt kê ở mục "Chưa làm". Trang "Phạm vi" nêu rõ cái gì thật, cái gì mô phỏng, cái gì chưa làm.
 
-Kịch bản trình diễn 10 phút theo phút, cách ngắt mạng an toàn, và checklist máy dự phòng ở [`docs/kich-ban-trinh-dien.md`](docs/kich-ban-trinh-dien.md); bài diễn tập tự động đi hết kịch bản trên demo `:8081` là `pnpm demo:rehearsal` (M0-6).
+Kịch bản trình diễn 10 phút theo phút, cách ngắt mạng an toàn, và checklist máy dự phòng ở [`docs/kich-ban-trinh-dien.md`](docs/kich-ban-trinh-dien.md); bài diễn tập tự động đi hết 7 nhịp của kịch bản (kế hoạch, mục 5.3) trên bản build là `pnpm demo:rehearsal` (M0-6); danh sách kiểm tra máy dự phòng ở mục ngay dưới.
 
+## Danh sách kiểm tra máy dự phòng
+Máy dự phòng phải chạy được toàn bộ kịch bản 10 phút khi máy chính hỏng (quy trình chuyển máy và các sự cố đã gặp: [`docs/kich-ban-trinh-dien.md`](docs/kich-ban-trinh-dien.md)). Đánh dấu từng mục trên **chính máy dự phòng**, không suy từ máy chính.
+
+**Video quay sẵn: chưa có.** Phương án cuối nếu cả hai máy hỏng là một video quay màn hình bản chạy thật, nhưng video này **chưa được quay**; quay là việc của người (bài diễn tập tự động không thay thế nó). Khi quay xong, ghi đường dẫn thật vào `docs/kich-ban-trinh-dien.md` và cất file ngoài kho (USB hoặc đám mây), không commit.
+
+### 1. Cài đặt
+- [ ] Windows có **Git Bash** (Git for Windows). Chạy lệnh trong Git Bash, không dùng PowerShell hay cmd.
+- [ ] **Node >= 22** (`node -v`).
+- [ ] **pnpm 12.8.1** (`pnpm -v`); cài trực tiếp, không dựa vào shim Corepack. Đặt `COREPACK_ENABLE_DOWNLOAD_PROMPT=0`.
+- [ ] **Docker Desktop đang mở** và đã sẵn sàng (`docker info` không báo lỗi daemon). Medplum 5.2.0 chạy trong Docker; không `docker compose down -v` khi chưa hỏi chủ dự án.
+- [ ] `pnpm install` đã chạy trong kho.
+- [ ] **Chromium của Playwright** (`chrome-headless-shell`): `pnpm --filter @phongmach/clinic-web exec playwright-core install chromium-headless-shell` nếu `%LOCALAPPDATA%\ms-playwright` chưa có. Chỉ cần cho bài diễn tập tự động; không dùng Chrome của hệ thống cho bài đó.
+- [ ] Stack Medplum chạy: `pnpm stack:up`, rồi `http://localhost:8103/healthcheck` trả `{"ok":true}`.
+
+### 2. Dữ liệu demo
+- [ ] Có **hai phòng khám demo** (Nội tổng quát `noi-tong-quat` và Nhi `nhi`): `infra/dev-up.sh` nạp khi chưa có `services/bff/.demo-tenants.json` (`SEED_PATIENTS=5` để nạp nhanh; mặc định 400 mất vài phút). Có thể chép `.demo-tenants.json` từ máy chính sang để dùng đúng cặp phòng khám cũ (tệp chứa bí mật, **không commit**, chép bằng USB).
+- [ ] Đăng nhập được các người dùng của kịch bản: `noi-assistant`, `noi-doctor`, `noi-owner`, `nhi-owner` (màn hình đăng nhập có đủ hai phòng khám).
+- [ ] Hàng chờ Nội hôm nay có sẵn 6 ca (1 đang khám, 3 chờ, 2 xong); tìm `nguyen van an` ra bệnh nhân có dị ứng Penicillin.
+- [ ] Mở bản **build**, không phải bản dev (bản dev ghi đôi dòng "Mở hồ sơ"): `pnpm --filter @phongmach/clinic-web build && pnpm --filter @phongmach/clinic-web preview` rồi mở `http://127.0.0.1:4173` (cần BFF ở cổng 8110, do `infra/dev-up.sh` chạy).
+- [ ] Chạy **`pnpm demo:rehearsal`** trên máy này và thấy `Đạt 25/25 bước` (đủ 7 nhịp). Bài tự nạp cặp phòng khám tạm riêng, nên không làm lệch số thứ tự của hai phòng khám demo.
+- [ ] Lỗi 429 khi đăng nhập Medplum (5 lần/phút theo IP): chờ 1 phút rồi chạy lại, không phải lỗi mã.
+- [ ] Cổng 5173 bận (dự án khác): giao diện dev tự chạy ở 5183, e2e cần `E2E_URL`; `infra/dev-up.sh` không dừng tiến trình lạ.
+
+### 3. Tắt/bật mạng (nhịp ngoại tuyến)
+- [ ] Ngắt mạng **chỉ** bằng tắt Wi-Fi của máy hoặc DevTools (F12) → Network → "Offline". **Không** dừng container Medplum/BFF và không chặn cổng.
+- [ ] Làm nhịp này trên bản **build** (có service worker giữ vỏ ứng dụng) để tải lại trang lúc mất mạng vẫn mở được.
+- [ ] Thử một vòng trên máy dự phòng: có mạng, cấp số cho một bệnh nhân và mở "Hàng chờ" (máy nạp trước hồ sơ) → ngắt → thanh trên đổi "Mất mạng" → tạo bệnh nhân, cấp số có nhãn "(tạm)", khám, "Ký & In" ra tờ có nhãn "KÝ KHI MẤT MẠNG" → bật lại → thanh trên về "Đã đồng bộ hết".
+- [ ] Nếu thanh trên kẹt "Mất mạng" dù mạng đã ổn: bấm "Thử kết nối lại" hoặc F5. Ứng dụng cũng tự dò `GET /api/health` mỗi ~12 giây.
+- [ ] Sau buổi thử, hàng chờ còn người chờ thì dọn (hủy lượt chờ, kết thúc lượt đang khám) để số thứ tự về trạng thái đã biết.
+
+### 4. Máy in (đơn A5)
+- [ ] Máy in kết nối với **máy dự phòng** và là máy in mặc định của trình duyệt dùng để trình diễn; có sẵn **giấy A5** (hoặc khay giấy chọn được A5).
+- [ ] **In thử một đơn thật**: "Ký & In" cho một bệnh nhân demo → hộp thoại in của trình duyệt → chọn đúng máy in và khổ **A5** → in. Đơn phải vừa **một trang A5**, có mã QR đọc được và nhãn "BẢN MÔ PHỎNG" của chữ ký số. Bài diễn tập tự động chỉ kiểm tờ đơn xuất ra PDF đúng một trang A5; **không kiểm máy in thật**.
+- [ ] Thử thêm một tờ ở chế độ mất mạng (nhãn "KÝ KHI MẤT MẠNG") và "In lại đơn".
+- [ ] Không gọi `window.print()` trực tiếp ở bất kỳ kịch bản nào; mọi lần in đi qua nút "Ký & In" / "In lại đơn".
+- [ ] Mang theo vài tờ đơn đã in thử từ máy dự phòng nếu máy in có thể hỏng giữa buổi.
 ## Kiểm thử
 
 ```bash
@@ -162,7 +198,7 @@ pnpm --filter @phongmach/bff test:integration   # BFF với Medplum thật (cầ
 pnpm e2e                                        # Chromium thật, 13 + 26 + 16 + 14 bước (hai bài cuối ngắt mạng thật, bài cuối dùng hai máy); cần stack + seed + BFF + web đang chạy
 pnpm e2e:cycles                                 # M0-2: 20 chu kỳ ngắt và khôi phục mạng, đếm 0 mất, 0 trùng; chỉ cần stack đang chạy (tự dựng phần còn lại)
 pnpm trial:rehearsal                            # diễn tập kỹ thuật của phiên thử M0-1 trên một phòng khám diễn tập mới; chỉ cần stack đang chạy
-pnpm demo:rehearsal                             # M0-6: diễn tập tự động đi hết kịch bản 10 phút trên demo Docker :8081 (chỉ đọc, tự dọn, ASSERT từng nhịp); RECORD_VIDEO=1 để quay video bản chạy thật
+pnpm demo:rehearsal                             # M0-6: diễn tập tự động đi hết 7 nhịp kịch bản 5.3 trên BẢN BUILD (vite preview, http://127.0.0.1:4173); tự nạp hai phòng khám demo mới + BFF riêng ở cổng 8114, ASSERT từng nhịp, thoát mã khác 0 nếu một nhịp hỏng; chỉ cần stack Medplum đang chạy (mất ~3 phút, phần lớn là nạp dữ liệu)
 ```
 
 e2e mặc định mở `http://127.0.0.1:5173`; giao diện ở cổng khác thì đặt `E2E_URL` (`dev-up.sh` in ra giá trị đúng). Bài e2e tạo thêm bệnh nhân (tên bắt đầu bằng `Zq`) và các lượt khám trong hai phòng khám demo mỗi lần chạy, và tự dọn hàng chờ (kể cả sau lần chạy hỏng). Để chạy nhanh bước chèn lỗi cổng, khởi động BFF với `OUTBOX_BASE_MS=500 OUTBOX_CAP_MS=2000`. Muốn dữ liệu demo sạch: `pnpm stack:down`, xóa volume

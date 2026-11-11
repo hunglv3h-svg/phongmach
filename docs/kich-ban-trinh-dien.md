@@ -2,20 +2,22 @@
 
 > Mục tiêu: lát cắt dọc chạy **thật trên Medplum**, trung thực về phần nào mô phỏng.
 > Nền của kịch bản này là mục "Đi qua kịch bản trình diễn" trong `README.md` (bước 1–5) và mục "Giới hạn".
-> Dữ liệu, cổng đăng nhập và số liệu kỳ vọng khớp với bài diễn tập tự động `pnpm demo:rehearsal`
-> (`apps/clinic-web/e2e/demo-rehearsal.mjs`): mỗi nhịp dưới đây đều được bài đó lái và kiểm trên demo `:8081`.
+> Đây là bản chi tiết cho người nói của kịch bản 7 nhịp ở `docs/ke-hoach-trien-khai.md`, mục 5.3. Bài diễn tập tự động
+> `pnpm demo:rehearsal` (`apps/clinic-web/e2e/demo-rehearsal.mjs`) đi hết 7 nhịp đó bằng giao diện thật, trên **bản build**
+> (`vite preview`, http://127.0.0.1:4173), và thoát mã khác 0 nếu một nhịp hỏng. Danh sách kiểm tra máy dự phòng nằm ở mục
+> "Danh sách kiểm tra máy dự phòng" của `README.md`.
 
 ## Chuẩn bị trước khi lên sân khấu
 
-- Demo chạy bằng Docker, phục vụ ở **http://localhost:8081**:
+- Stack Medplum (project `phongmach-medplum`) phải đang chạy — xem mục "Sự cố đã xảy ra" cuối tài liệu. **Không bao giờ** `docker compose up/down` cho project đó.
+- Dựng BFF và giao diện rồi mở **bản build**, không phải bản dev (bản dev của React gọi mọi hiệu ứng hai lần nên nhật ký có dòng "Mở hồ sơ" đôi):
   ```bash
-  docker compose -p phongmach-demo -f infra/demo/docker-compose.yml up -d --build
+  infra/dev-up.sh                                                                           # Medplum, dữ liệu demo, BFF (cổng 8110)
+  pnpm --filter @phongmach/clinic-web build && pnpm --filter @phongmach/clinic-web preview   # http://127.0.0.1:4173
   ```
-  (Với project `phongmach-demo` thì `up -d --build` là ĐÚNG. Seed mất ~2 phút 38 giây với `SEED_PATIENTS=300`.)
-- Stack Medplum (project `phongmach-medplum`) phải đang chạy — xem checklist cuối tài liệu. **Không bao giờ** `docker compose up/down` cho project đó.
-- Mở sẵn hai tab trình duyệt (hoặc hai cửa sổ) ở `http://localhost:8081`: một cho **phụ tá/lễ tân**, một cho **bác sĩ**. Để sẵn DevTools (F12) ở tab bác sĩ cho nhịp ngoại tuyến.
-- Chạy `pnpm demo:rehearsal` một lần ngay trước buổi để chắc mọi nhịp còn lái được và dữ liệu còn đúng kỳ vọng.
-
+  Phương án khác: demo Docker ở http://localhost:8081 (`docker compose -p phongmach-demo -f infra/demo/docker-compose.yml up -d --build`), cũng là bản build.
+- Mở sẵn hai tab trình duyệt (hoặc hai cửa sổ) ở địa chỉ bản build: một cho **phụ tá/lễ tân**, một cho **bác sĩ**. Để sẵn DevTools (F12) ở tab bác sĩ cho nhịp ngoại tuyến.
+- Chạy `pnpm demo:rehearsal` một lần ngay trước buổi để chắc mọi nhịp còn lái được. Bài tự nạp một cặp phòng khám demo mới và chạy BFF riêng ở cổng 8114, nên không làm lệch hàng chờ và số thứ tự của hai phòng khám bạn sẽ trình diễn.
 ## Số liệu kỳ vọng (đã đo trên demo, dùng để nói đúng con số)
 
 | Thứ | Giá trị kỳ vọng |
@@ -103,40 +105,29 @@
 
 ## Ngắt mạng an toàn ở nhịp ngoại tuyến (ĐỌC KỸ)
 
-Có một lỗi **đã được đo** trong ứng dụng (báo cáo đầy đủ: `.agents/tasks/dieu-tra-che-do-mat-mang.md` ở repo gốc): chế độ **"Mất mạng" KHÔNG tự thoát khi hàng đợi đồng bộ rỗng**. Cơ chế: cờ "có mạng" là phép AND của `browserOnline` (chỉ đổi theo sự kiện `online`/`offline` của trình duyệt) và `sync.online`; khi hết mục chờ, bộ máy đồng bộ không hẹn lượt chạy nào nữa nên không có nguồn nào đặt lại "có mạng". Đã tái hiện: sau khi mạng hồi, trang gửi **0 yêu cầu /api trong 90 giây**, vẫn hiện "Mất mạng", nút "Đồng bộ ngay" bị khóa.
-
-**Lỗi này KHÔNG được sửa ở nhánh này** (thuộc một nhánh khác). Cách né:
-
-- **Ngắt mạng CHỈ bằng tắt Wi-Fi hoặc DevTools → Network → Offline.** Hai cách này làm trình duyệt phát sự kiện `offline`/`online`, nên bật lại là thoát bình thường, **không dính lỗi**.
-- **TUYỆT ĐỐI KHÔNG** ngắt bằng cách dừng container BFF/demo hay chặn cổng: cách đó giữ Wi-Fi còn mà máy chủ mất, trình duyệt không phát sự kiện nào, và ứng dụng **kẹt "Mất mạng" không có nút nào thoát**.
-
-**Xử lý sự cố giữa buổi:** nếu thanh trên kẹt ở **"Mất mạng" dù mạng đã ổn** (có thể do Wi-Fi hội trường chập một nhịp làm một yêu cầu lỗi lúc hàng đợi rỗng), cách thoát là **F5 (tải lại trang)** — mất khoảng **5 ms**. Người trình diễn phải biết trước điều này; không có nút nào khác thoát được.
+- **Ngắt mạng CHỈ bằng tắt Wi-Fi hoặc DevTools → Network → Offline.** Hai cách này làm trình duyệt phát sự kiện `offline`/`online`, nên bật lại là về "Có mạng" ngay. Bài diễn tập tự động ngắt bằng `context.setOffline`, cùng cơ chế.
+- **TUYỆT ĐỐI KHÔNG** ngắt bằng cách dừng container BFF/Medplum hoặc chặn cổng: trình duyệt không phát sự kiện nào, và dừng container Medplum có thể làm mất dữ liệu.
+- Trường hợp "Wi-Fi còn nhưng máy chủ không tới được" (không có sự kiện trình duyệt): ứng dụng tự thăm dò `GET /api/health` mỗi ~12 giây và tự về "Có mạng" khi máy chủ hồi, kể cả khi hàng đợi rỗng; nút "Thử kết nối lại" trong danh sách Chờ đồng bộ bấm được để thử ngay. Bài `e2e:offline` kiểm đúng ca này.
+- **Nếu thanh trên vẫn kẹt "Mất mạng" dù mạng đã ổn:** bấm "Thử kết nối lại", hoặc **F5** (tải lại trang). Dữ liệu chờ đồng bộ nằm trong kho mã hóa trên máy nên không mất khi tải lại.
 
 ---
 
-## Checklist máy dự phòng và sự cố đã xảy ra
+## Checklist trước buổi và sự cố đã xảy ra
 
-### Chuẩn bị trước (advance setup)
-- [ ] Máy chính và **máy dự phòng** đều cài sẵn Docker Desktop, đã `up -d --build` project `phongmach-demo`, mở được `http://localhost:8081`.
-- [ ] **Video quay sẵn** bản chạy thật đi hết kịch bản (phương án cuối nếu cả hai máy hỏng). Tạo bằng:
-  ```bash
-  RECORD_VIDEO=1 pnpm demo:rehearsal
-  ```
-  Lệnh in ra đường dẫn file `.webm` (trong `apps/clinic-web/e2e/video/`). **Chép file đó ra USB/đám mây và điền đường dẫn thật vào đây trước buổi:**
-  - Đường dẫn video dự phòng: `__________________________` (ví dụ `apps/clinic-web/e2e/video/page@….webm`, không commit vào git — xem ghi chú cuối).
-- [ ] Chạy `pnpm demo:rehearsal` trên **cả hai máy** và xác nhận 13/13 nhịp xanh.
-- [ ] Hai tab trình duyệt mở sẵn (phụ tá + bác sĩ), DevTools sẵn ở tab bác sĩ.
+Danh sách kiểm tra máy dự phòng đầy đủ (cài đặt, dữ liệu demo, tắt/bật mạng, máy in) nằm ở mục **"Danh sách kiểm tra máy dự phòng" của `README.md`**. Dưới đây chỉ là phần riêng của buổi diễn.
+
+### Video quay sẵn: CHƯA CÓ
+Phương án cuối nếu cả hai máy hỏng là một video quay màn hình bản chạy thật đi hết kịch bản. **Video này chưa được quay**; quay là việc của người, và bài diễn tập tự động không thay thế nó. Khi quay xong, điền đường dẫn thật ở đây và cất file ngoài kho (USB hoặc đám mây, không commit):
+- Đường dẫn video dự phòng: `__________________________` (chưa có)
 
 ### Kiểm tra ngay trước giờ diễn (pre-show)
-- [ ] Docker Desktop **đang mở** (nếu không, container không chạy).
-- [ ] 3 container Medplum **Up** (xem sự cố "Medplum down" bên dưới).
-- [ ] `http://localhost:8081/api/session/demo-users` trả 2 tenant.
-- [ ] Chạy `pnpm demo:rehearsal` một lần cuối: 13/13 nhịp xanh, hàng chờ demo không đổi.
+- [ ] Docker Desktop **đang mở**; 3 container Medplum **Up** (xem sự cố "Medplum down" bên dưới).
+- [ ] Bản build mở được ở địa chỉ trình diễn và đăng nhập được `noi-assistant`, `noi-doctor`, `noi-owner`.
+- [ ] Chạy `pnpm demo:rehearsal` một lần cuối: `Đạt 25/25 bước`.
 
-### Quy trình chuyển sang máy dự phòng / video
-1. Nếu máy chính kẹt (ứng dụng treo, mất mạng không thoát): **F5** trước. Vẫn kẹt → chuyển màn hình sang **máy dự phòng** (đã mở sẵn `:8081`), tiếp tục từ nhịp đang dở.
-2. Nếu cả hai máy không dùng được: chuyển sang **video quay sẵn** ở đường dẫn ghi trên, thuyết minh theo dàn nhịp.
-
+### Quy trình chuyển sang máy dự phòng
+1. Nếu máy chính kẹt (ứng dụng treo, mất mạng không thoát): **F5** trước. Vẫn kẹt → chuyển màn hình sang **máy dự phòng** (đã mở sẵn bản build), tiếp tục từ nhịp đang dở.
+2. Nếu cả hai máy không dùng được: dùng video quay sẵn **nếu đã có** (hiện CHƯA CÓ); nếu chưa, trình bày bằng ảnh chụp ở `apps/clinic-web/e2e/screenshots/` (do bài diễn tập sinh ra, không commit) và nói rõ với người nghe đây không phải bản chạy trực tiếp.
 ### Sự cố ĐÃ xảy ra và cách xử lý
 - **Medplum down** (đã từng tắt 32 giờ mà không ai biết): kiểm `docker ps -a --filter name=medplum`. Ba container phải Up:
   - `6bdd98a57bb8` phongmach-medplum-medplum-server-1 (cổng 8103)
@@ -145,21 +136,24 @@ Có một lỗi **đã được đo** trong ứng dụng (báo cáo đầy đủ
 
   Nếu Exited: `docker start 396bce70e6ed 75c24bc8cbaf`, chờ healthy, rồi `docker start 6bdd98a57bb8`, rồi chờ `http://localhost:8103/healthcheck` trả `{"ok":true}`. **TUYỆT ĐỐI KHÔNG** `docker compose up/down/down -v` cho project `phongmach-medplum` (recreate làm mất container id, mất dữ liệu). Chỉ `docker start`.
 - **Hạn mức đăng nhập Medplum: 5 lần/phút theo IP.** Đăng nhập dồn (hoặc chạy diễn tập liền mấy lần) có thể gặp **429** — chờ 1 phút rồi thử lại. **Không phải lỗi mã.**
-- **Cổng 5173 bận** (nếu chạy bản dev thay vì demo Docker): giao diện tự chạy ở **5183**, khi đó bài e2e cần đặt `E2E_URL` cho đúng cổng. (Demo Docker luôn ở `:8081`, không dính việc này.)
+- **Cổng 5173 bận** (nếu chạy bản dev): giao diện tự chạy ở **5183**, khi đó bài e2e cần đặt `E2E_URL` cho đúng cổng. `pnpm demo:rehearsal` dùng cổng 4173 (bản build) và 8114 (BFF); cổng đang bị tiến trình lạ giữ thì lệnh dừng và báo, đặt `DEMO_WEB_PORT`/`DEMO_BFF_PORT` sang cổng trống.
 - **Docker Desktop chưa mở:** `up`/`start` sẽ báo lỗi daemon. Mở Docker Desktop, chờ nó sẵn sàng, thử lại.
-- **Thanh trên kẹt "Mất mạng" dù mạng ổn:** **F5** (xem mục "Ngắt mạng an toàn"). ~5 ms.
+- **Thanh trên kẹt "Mất mạng" dù mạng ổn:** "Thử kết nối lại" hoặc **F5** (xem mục "Ngắt mạng an toàn").
+
+---
 
 ---
 
 ## Bài diễn tập tự động
 
 ```bash
-pnpm demo:rehearsal                 # đi hết kịch bản trên demo :8081, ASSERT từng nhịp, in thời lượng từng nhịp + tổng
-RECORD_VIDEO=1 pnpm demo:rehearsal   # như trên, kèm quay video bản chạy thật; in đường dẫn file .webm
-E2E_URL=http://localhost:8081 pnpm demo:rehearsal   # trỏ chỗ khác nếu cần
+pnpm demo:rehearsal                                  # ở gốc kho; cần stack Medplum đang chạy
+DEMO_SKIP_BUILD=1 pnpm demo:rehearsal                # dùng apps/clinic-web/dist đang có, bỏ bước build
+DEMO_WEB_PORT=4180 DEMO_BFF_PORT=8120 pnpm demo:rehearsal   # đổi cổng nếu 4173/8114 bận
 ```
 
-Bài **chỉ đọc** và **tự dọn** (gọi `resetQueue()` ở đầu và cuối), không tạo/ký/cấp số vào hai phòng khám demo nên không làm hỏng thứ tự hàng chờ. Khi một nhịp hỏng, bài in **tên nhịp** hỏng và chụp màn hình (`apps/clinic-web/e2e/screenshots/demo-FAILED.png`).
+Lệnh `infra/demo-rehearsal.mjs`: (1) nạp một cặp phòng khám demo mới (Nội tổng quát + Nhi, dữ liệu giả của `pnpm seed`, `DEMO_SEED_PATIENTS` mặc định 12) vào tệp phòng khám tạm ở `services/bff/.data/demo-rehearsal/`, (2) build giao diện, (3) chạy một BFF riêng ở cổng 8114 và `vite preview` ở **http://127.0.0.1:4173**, (4) chạy `apps/clinic-web/e2e/demo-rehearsal.mjs`, (5) dừng hai tiến trình do nó chạy. Mỗi lần chạy tạo thêm hai Project trong Medplum (như `pnpm e2e:cycles`); hai phòng khám demo dùng chung không bị đụng tới. Mất khoảng 3 phút, phần lớn là nạp dữ liệu (hạn mức FHIR mặc định của Medplum).
 
-### Ghi chú về quay video (kết quả thực tế trong môi trường này)
-Đã chạy `RECORD_VIDEO=1 pnpm demo:rehearsal` trên môi trường phát triển (Windows, chrome-headless-shell của Playwright): **quay được** file `.webm` của bản chạy thật đi hết 13 nhịp, Playwright in đường dẫn file ra stdout. File video **không commit vào git** (thư mục `apps/clinic-web/e2e/video/` đã nằm trong `.gitignore`): nó là nhị phân sinh ra khi chạy, hãy chép ra USB/đám mây cho buổi diễn và điền đường dẫn vào checklist ở trên.
+Bài đi hết 7 nhịp của kịch bản 5.3 bằng giao diện (bấm, gõ như người dùng) và kiểm từng nhịp: (1) tiếp đón: tìm theo tên không dấu và 4 số cuối, cấp số, màn hình chờ; (2) bác sĩ khám, cảnh báo dị ứng và trùng hoạt chất, sửa, "Ký & In", A5 + QR (PDF đúng một trang), đồng hồ phiên khám, Zalo (mô phỏng); (3) liên thông: "Đã gửi", chèn lỗi cổng, "Chờ gửi lại", tự gửi lại; (4) ngắt mạng trên một máy: tìm trong bộ đệm, tạo bệnh nhân, số tạm, khám, ký, in "KÝ KHI MẤT MẠNG", bật mạng, đúng 1 bệnh nhân/lượt khám/đơn; (5) cách ly phòng Nhi và nhật ký truy cập không có PII; (6) "Thời gian khám" kèm nhãn dữ liệu demo mô phỏng; (7) trang "Phạm vi" và bảng T1–T10 trong kế hoạch. Nhịp nào hỏng thì bài in bước đã hỏng, chụp ảnh `apps/clinic-web/e2e/screenshots/demo-FAILED.png` và thoát mã 1.
+
+Không tự động hóa được (người trình bày làm): chi phí hạ tầng trên mỗi phòng khám theo số đo, thư cam kết, rủi ro và phương án B (nội dung tài liệu); máy in thật (bài chỉ kiểm PDF A5). Bài **không quay video**.
