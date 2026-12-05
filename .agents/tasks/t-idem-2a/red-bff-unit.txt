@@ -1,0 +1,80 @@
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/compassionate-gauss-6103b4/services/bff
+
+ ❯ test/unit/conflict.test.ts (9 tests | 2 failed) 346ms
+   ❯ BFF khi kho báo bận (1)
+     × trả 503 `busy` kèm retry: true và Retry-After (không phải 500), log chỉ ghi loại lời ghi 331ms
+   ❯ dòng log mỗi lần thử lại vì xung đột (chính sách server.ts dùng) (1)
+     × mỗi lần thử lại một dòng warn "thử lại vì xung đột giao dịch" có loại lời ghi và lần thử, không có dữ liệu bệnh nhân 3ms
+ ❯ test/unit/quota.test.ts (3 tests | 2 failed) 373ms
+   ❯ BFF khi Medplum báo hết hạn mức FHIR (429) (3)
+     × lời ghi: 503 `busy` kèm Retry-After theo lúc Medplum mở lại hạn mức, log không có dữ liệu bệnh nhân 346ms
+     × lời đọc: 503 `busy` như lời ghi; Medplum không nói lúc mở lại thì chờ 1 giây 14ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/unit/conflict.test.ts > BFF khi kho báo bận > trả 503 `busy` kèm retry: true và Retry-After (không phải 500), log chỉ ghi loại lời ghi
+AssertionError: expected undefined to be '1' // Object.is equality
+
+- Expected:
+"1"
+
++ Received:
+undefined
+
+ ❯ test/unit/conflict.test.ts:109:40
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/4]⎯
+
+ FAIL  test/unit/conflict.test.ts > dòng log mỗi lần thử lại vì xung đột (chính sách server.ts dùng) > mỗi lần thử lại một dòng warn "thử lại vì xung đột giao dịch" có loại lời ghi và lần thử, không có dữ liệu bệnh nhân
+TypeError: loggedConflictRetry is not a function
+ ❯ test/unit/conflict.test.ts:121:40
+    119|     const c = makeApp({ logStream: logs.stream });
+    120|     // Đúng chính sách server.ts truyền cho MedplumTenants; chỉ thay h…
+    121|     const policy: ConflictRetry = { ...loggedConflictRetry(() => c.app…
+       |                                        ^
+    122|     expect([policy.retries, policy.baseMs]).toEqual([DEFAULT_CONFLICT_…
+    123|     expect(await retryOnConflict('patient', failing([conflict(), confl…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/4]⎯
+
+ FAIL  test/unit/quota.test.ts > BFF khi Medplum báo hết hạn mức FHIR (429) > lời ghi: 503 `busy` kèm Retry-After theo lúc Medplum mở lại hạn mức, log không có dữ liệu bệnh nhân
+AssertionError: expected 500 to be 503 // Object.is equality
+
+- Expected
++ Received
+
+- 503
++ 500
+
+ ❯ test/unit/quota.test.ts:37:28
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/4]⎯
+
+ FAIL  test/unit/quota.test.ts > BFF khi Medplum báo hết hạn mức FHIR (429) > lời đọc: 503 `busy` như lời ghi; Medplum không nói lúc mở lại thì chờ 1 giây
+AssertionError: expected 500 to be 503 // Object.is equality
+
+- Expected
++ Received
+
+- 503
++ 500
+
+ ❯ test/unit/quota.test.ts:51:28
+     49|     store.listQueue = () => real.listQueue('2026-12-05');
+     50|     const res = await c.app.inject({ method: 'GET', url: '/api/queue',…
+     51|     expect(res.statusCode).toBe(503);
+       |                            ^
+     52|     expect(res.headers['retry-after']).toBe('1');
+     53|     expect(res.json()).toMatchObject({ error: 'busy', retry: true });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[4/4]⎯
+
+
+ Test Files  2 failed (2)
+      Tests  4 failed | 8 passed (12)
+   Start at  09:01:59
+   Duration  2.67s (import 61%, transform 24%, tests 15%)
+

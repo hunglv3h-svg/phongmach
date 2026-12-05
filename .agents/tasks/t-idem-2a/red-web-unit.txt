@@ -1,0 +1,37 @@
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/compassionate-gauss-6103b4/apps/clinic-web
+
+ ❯ src/local/client.test.ts (29 tests | 1 failed) 752ms
+   ❯ máy chủ lỗi tạm lúc có mạng: kết quả nằm trên máy mang `serverError`, mất mạng thật thì không (2)
+     × tạo bệnh nhân, cấp số, mở hồ sơ, ký: máy chủ trả 5xx thì kết quả trên máy có `serverError` 14ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/local/client.test.ts > máy chủ lỗi tạm lúc có mạng: kết quả nằm trên máy mang `serverError`, mất mạng thật thì không > tạo bệnh nhân, cấp số, mở hồ sơ, ký: máy chủ trả 5xx thì kết quả trên máy có `serverError`
+AssertionError: expected { patient: { …(3) }, …(2) } to match object { tentative: true, serverError: true }
+(5 matching properties omitted from actual)
+
+- Expected
++ Received
+
+  {
+-   "serverError": true,
+    "tentative": true,
+  }
+
+ ❯ src/local/client.test.ts:759:125
+    757|   it('tạo bệnh nhân, cấp số, mở hồ sơ, ký: máy chủ trả 5xx thì kết quả…
+    758|     bff.fault(/^POST \/api\/patients$/, SERVER_ERROR);
+    759|     expect(await client.createPatient({ clientUuid: crypto.randomUUID(…
+       |                                                                                                                             ^
+    760|
+    761|     const waiting = serverVisit('Trần Thị Chờ', 2);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 28 passed (29)
+   Start at  09:06:04
+   Duration  2.36s (import 38%, tests 35%, transform 27%)
+
