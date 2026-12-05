@@ -274,6 +274,10 @@ try {
   await signWithTemplate();
   await page.getByTestId('offline-sign-result').waitFor();
   await page.unroute('**/api/visits/*/complete');
+  // Kế hoạch 5.9, giới hạn (m)(3): vẫn có mạng, chỉ máy chủ lỗi tạm, nên màn hình nói "máy chủ chưa nhận", không nói "mất mạng".
+  const busyTitle = await page.getByTestId('offline-sign-result').locator('h1').innerText();
+  assert.doesNotMatch(busyTitle, /mất mạng/i, `503 lúc có mạng không được báo mất mạng: "${busyTitle}"`);
+  assert.match(busyTitle, /máy chủ chưa nhận/i);
   const busyCode = await page.getByTestId('rx-code').innerText();
   assert.equal(busy, 1, 'yêu cầu hoàn tất tới máy chủ đúng một lần (503)');
   assert.ok((await lastPrintHtml(page)).includes('KÝ KHI MẤT MẠNG'), '503 lúc ký: in từ dữ liệu trên máy');
@@ -371,8 +375,27 @@ try {
   assert.ok(posts.n >= 3, `mục cấp số được gửi lại cùng UUID (đã gửi ${posts.n} lần)`);
   ok(`mất phản hồi khi cấp số, hàng chờ của máy chủ về trước khi mục cấp số gửi lại (${posts.n} lần gửi): hàng chờ hiện một dòng; "Tiếp tục khám" mở lại đúng bản nháp khám dở; máy chủ có 1 lượt khám, 1 đơn ${oneCode}`);
 
-  // ============================================================ Đăng xuất khi còn mục chờ (OFF-6)
+  // ============================================================ Máy chủ lỗi tạm khi tạo bệnh nhân lúc có mạng (5.9 (m)(3))
+  // Trước đây báo "Mất mạng: đã tạo bệnh nhân trên máy này…" dù mạng vẫn còn. Nay báo máy chủ chưa nhận; máy chủ hồi thì tự gửi lại.
   await page.getByTestId('back-to-queue').click();
+  const BUSY_NAME = `Zq Máy Chủ Bận ${tag}`;
+  d.expected = /status of 500/;
+  await page.route('**/api/patients', (route) =>
+    route.request().method() === 'POST' ? route.fulfill({ status: 500, contentType: 'application/json', body: '{"error":"internal"}' }) : route.continue()
+  );
+  await search(BUSY_NAME);
+  await page.getByTestId('new-patient').click();
+  await page.getByTestId('f-submit').click();
+  const busyNotice = page.getByTestId('notice').filter({ hasText: /Máy chủ chưa nhận/ });
+  await busyNotice.waitFor({ timeout: 10_000 });
+  assert.doesNotMatch(await busyNotice.innerText(), /Mất mạng/);
+  await page.unroute('**/api/patients');
+  await eventually(async () => (await doctor('GET', `/api/patients/search?q=${encodeURIComponent(BUSY_NAME)}`)).results.length === 1, 'máy chủ hồi: bệnh nhân được gửi lại, đúng một hồ sơ');
+  await syncedAll();
+  d.expected = undefined;
+  ok('máy chủ trả 500 khi tạo bệnh nhân lúc có mạng: báo "Máy chủ chưa nhận", không báo "Mất mạng"; máy chủ hồi thì tự gửi lại, đúng một hồ sơ');
+
+  // ============================================================ Đăng xuất khi còn mục chờ (OFF-6)
   await offline(true);
   await search(KEEP_NAME);
   await page.getByTestId('new-patient').click();
