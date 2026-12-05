@@ -51,16 +51,15 @@ export function App() {
   );
 
   // Đăng xuất: xóa dữ liệu trên máy của người này (bản nháp có dữ liệu lâm sàng) cùng khóa của nó.
-  // Còn mục chưa đồng bộ thì người dùng đã chọn "giữ dữ liệu đã mã hóa trên máy" (OFF-6): chỉ đóng kho, không xóa.
+  // Còn mục chưa đồng bộ thì người dùng đã chọn "giữ dữ liệu đã mã hóa trên máy" (OFF-6): không xóa; `useLocalStore` đóng kho
+  // khi phiên kết thúc, sau lượt đồng bộ đang chạy (OFF-8, rủi ro còn lại 3).
   const logout = async (keep: boolean) => {
     setNotice(undefined);
     setExpired(undefined);
     // Thu hồi phiên ở máy chủ (mode real có route logout; mode demo không có — bỏ qua lỗi).
     const token = authRef.current?.token;
     if (token) await api.logout(token).catch(() => undefined);
-    if (keep) {
-      store?.close();
-    } else {
+    if (!keep) {
       try {
         await store?.destroy();
       } catch {
