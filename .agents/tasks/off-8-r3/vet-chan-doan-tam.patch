@@ -1,0 +1,74 @@
+diff --git a/apps/clinic-web/src/api.ts b/apps/clinic-web/src/api.ts
+index bad6a04..9ff4deb 100644
+--- a/apps/clinic-web/src/api.ts
++++ b/apps/clinic-web/src/api.ts
+@@ -129,7 +129,7 @@ async function request<T>(method: string, path: string, options: { body?: unknow
+   } catch {
+     // phản hồi không phải JSON
+   }
+-  if (res.status === 401 && options.token) onUnauthorized?.();
++  if (res.status === 401 && options.token) { console.error('[diag]', performance.now().toFixed(1), '401 -> onUnauthorized', path); onUnauthorized?.(); }
+   throw new ApiError(res.status, code, message, parsed, res.headers.get('date') ?? undefined);
+ }
+ 
+diff --git a/apps/clinic-web/src/local/sync.ts b/apps/clinic-web/src/local/sync.ts
+index c458727..9c88541 100644
+--- a/apps/clinic-web/src/local/sync.ts
++++ b/apps/clinic-web/src/local/sync.ts
+@@ -392,7 +392,8 @@ export class SyncEngine {
+       if (this.stopped) return;
+       try {
+         await this.locks.request(this.lockName, () => this.runOnce());
+-      } catch {
++      } catch (diag) {
++        console.error('[diag] run threw', (diag as Error)?.name, (diag as Error)?.message, (diag as Error)?.stack);
+         // Kho lỗi giữa chừng (ví dụ quá hạn): mục nào chưa đánh dấu xong vẫn nằm trong kho; hẹn lần chạy sau, không bỏ cuộc.
+         this.emit({ sending: undefined });
+         if (!this.stopped) {
+@@ -550,9 +551,13 @@ export class SyncEngine {
+       // Mục tự nó đang cần xử lý (409/422/lỗi): không bao giờ chuyển. Mục bị GIỮ vì một mục trước cần xử lý thì VẪN chuyển
+       // (OFF-8: ký như khi mất mạng, in và in lại được từ bản giữ trên máy), vì nó sẽ không bao giờ tự gửi nếu không có đơn.
+       if (!promote || !op || isTerminal(op.meta.status) || ATTENTION.has(op.meta.status)) continue;
+-      const next = await promote(op.body.payload);
++      console.error('[diag]', performance.now().toFixed(1), 'settleFocus: promote start');
++      let next: Awaited<ReturnType<Promote>>;
++      try { next = await promote(op.body.payload); } catch (e) { console.error('[diag]', performance.now().toFixed(1), 'settleFocus: promote THREW', (e as Error)?.name); throw e; }
++      console.error('[diag]', performance.now().toFixed(1), 'settleFocus: promote done, commit start');
+       if (!this.dateFenceOk(op, next.payload)) continue;
+       await this.store.commit([{ table: 'ops', id, plain: op.meta, value: { ...op.body, payload: next.payload } }, ...(next.changes ?? [])]);
++      console.error('[diag]', performance.now().toFixed(1), 'settleFocus: commit done');
+       this.focus.set(id, undefined);
+       this.promoted.add(id);
+     }
+@@ -579,6 +584,7 @@ export class SyncEngine {
+ 
+   private async outcome(id: string): Promise<Outcome> {
+     const promoted = this.promoted.delete(id);
++    console.error('[diag]', performance.now().toFixed(1), 'outcome', id.slice(0,8), 'promoted=' + promoted);
+     this.focus.delete(id);
+     let ops: AnyOp[];
+     try {
+diff --git a/apps/clinic-web/src/local/useLocalStore.ts b/apps/clinic-web/src/local/useLocalStore.ts
+index 0324140..02fd295 100644
+--- a/apps/clinic-web/src/local/useLocalStore.ts
++++ b/apps/clinic-web/src/local/useLocalStore.ts
+@@ -25,6 +25,7 @@ export function useLocalStore(owner: Owner | undefined): DraftStore | undefined
+       });
+     return () => {
+       live = false;
++      console.error('[diag]', performance.now().toFixed(1), 'useLocalStore cleanup: close()', !!opened);
+       opened?.close();
+     };
+   }, [tenant, userId]);
+diff --git a/apps/clinic-web/src/visit/Visit.tsx b/apps/clinic-web/src/visit/Visit.tsx
+index e90fc6f..11483c5 100644
+--- a/apps/clinic-web/src/visit/Visit.tsx
++++ b/apps/clinic-web/src/visit/Visit.tsx
+@@ -130,6 +130,7 @@ function VisitEditor({
+       // Qua hàng đợi trên máy (N1): có mạng thì gửi ngay; mất mạng thì lưu bền trên máy rồi mới in từ dữ liệu trên máy.
+       out = await client.complete({ visit, patient: context.patient, draft, withRx, allergiesKnown: opened.allergiesKnown, acks: verdict.acknowledged.map(({ key, message, reason }) => ({ key, message, reason })) });
+     } catch (e) {
++      console.error('[diag] complete threw', (e as Error)?.name, (e as Error)?.message);
+       out = { kind: 'failed', message: e instanceof Error ? e.message : String(e) };
+     }
+     setSaving(false);
