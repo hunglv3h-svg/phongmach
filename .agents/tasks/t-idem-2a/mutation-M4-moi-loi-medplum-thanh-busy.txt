@@ -1,0 +1,9 @@
+# Đột biến M4-moi-loi-medplum-thanh-busy: trong services/bff/src/medplum.ts thay
+#   err instanceof OperationOutcomeError && err.outcome.id === 'too-many-requests' ?
+# bằng
+#   err instanceof OperationOutcomeError ?
+     × lỗi khác của Medplum vẫn là 500 (chỉ 429 mới thành `busy`) 19ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected 503 to be 500 // Object.is equality
+ Test Files  1 failed (1)
+      Tests  1 failed | 2 passed (3)

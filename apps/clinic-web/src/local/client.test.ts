@@ -746,3 +746,48 @@ describe('mất phản hồi ở cấp số rồi tải được hàng chờ c�
     expect((await rowsOf()).map((i) => [i.id, i.number, i.local])).toEqual([[server.id, server.number, undefined]]);
   });
 });
+
+// Kế hoạch 5.9, giới hạn (m)(3): máy chủ trả 5xx lúc vẫn có mạng thì thao tác nằm lại trên máy như khi mất mạng, nhưng màn hình
+// phải báo "máy chủ chưa nhận", không báo "Mất mạng". Máy khách đánh dấu `serverError` trên mọi kết quả nằm lại trên máy vì máy chủ.
+describe('máy chủ lỗi tạm lúc có mạng: kết quả nằm trên máy mang `serverError`, mất mạng thật thì không', () => {
+  const SERVER_ERROR = { status: 500, body: { error: 'internal' } };
+  /** Giờ máy chủ cùng ngày giờ Việt Nam với đồng hồ giả (bắt đầu 2026-10-20T03:00:00Z): hàng rào ngày A-1 cho chuyển và in. */
+  const SAME_DAY_UTC = '2026-10-20T05:00:00.000Z';
+
+  it('tạo bệnh nhân, cấp số, mở hồ sơ, ký: máy chủ trả 5xx thì kết quả trên máy có `serverError`', async () => {
+    bff.fault(/^POST \/api\/patients$/, SERVER_ERROR);
+    expect(await client.createPatient({ clientUuid: crypto.randomUUID(), fullName: 'Zq Lê Văn Bận', phone: '0901234500' })).toMatchObject({ tentative: true, serverError: true });
+
+    const waiting = serverVisit('Trần Thị Chờ', 2);
+    bff.fault(/^POST \/api\/queue$/, { status: 503, body: { error: 'busy', retry: true } });
+    expect(await client.checkIn({ id: waiting.patientId, fullName: waiting.patientName }, { clientUuid: crypto.randomUUID(), specialty: 'noi', priority: 'normal' })).toMatchObject({ tentative: true, serverError: true });
+
+    const item = serverVisit();
+    bff.fault(/open$/, SERVER_ERROR);
+    const opened = await client.openVisit(item);
+    expect(opened).toMatchObject({ offline: true, serverError: true });
+
+    const draft = signedDraft({ ...newDraft(), openedAt: opened.openedAt, openedOffline: true });
+    await store.putDraft(item.id, draft);
+    bff.fault(/complete$/, { ...SERVER_ERROR, date: SAME_DAY_UTC });
+    const out = await client.complete({ visit: opened.context.visit, patient: opened.context.patient, draft, withRx: true, allergiesKnown: false, acks: [] });
+    expect(out).toMatchObject({ kind: 'offline', serverError: true });
+    expect(client.online).toBe(true);
+  });
+
+  it('lỗi mạng khi gửi, hoặc trình duyệt báo mất mạng: kết quả trên máy KHÔNG có `serverError` (màn hình báo "Mất mạng")', async () => {
+    bff.fault(/^POST \/api\/patients$/, 'network');
+    const lost = await client.createPatient({ clientUuid: crypto.randomUUID(), fullName: 'Zq Lê Văn Mạng', phone: '0901234501' });
+    expect([lost.tentative, lost.serverError]).toEqual([true, undefined]);
+
+    const item = serverVisit();
+    goOffline();
+    const created = await client.createPatient({ clientUuid: crypto.randomUUID(), fullName: 'Zq Lê Văn Tắt', phone: '0901234502' });
+    const queued = await client.checkIn({ id: item.patientId, fullName: item.patientName }, { clientUuid: crypto.randomUUID(), specialty: 'noi', priority: 'normal' });
+    const opened = await client.openVisit(item);
+    const draft = signedDraft({ ...newDraft(), openedAt: opened.openedAt, openedOffline: true });
+    await store.putDraft(item.id, draft);
+    const out = await client.complete({ visit: opened.context.visit, patient: opened.context.patient, draft, withRx: true, allergiesKnown: false, acks: [] });
+    expect([created.serverError, queued.serverError, opened.serverError, out.kind, (out as { serverError?: boolean }).serverError]).toEqual([undefined, undefined, undefined, 'offline', undefined]);
+  });
+});

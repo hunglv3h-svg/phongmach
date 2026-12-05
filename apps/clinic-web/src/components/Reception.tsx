@@ -199,10 +199,12 @@ export function Reception({ token }: { token: string }) {
             token={token}
             initial={panel.initial}
             onCancel={() => setPanel({ kind: 'none' })}
-            onCreated={(patient, created, tentative) => {
+            onCreated={(patient, created, tentative, serverError) => {
               setNotice(
                 tentative
-                  ? 'Mất mạng: đã tạo bệnh nhân trên máy này (đã mã hóa), sẽ gửi lên máy chủ khi có mạng.'
+                  ? serverError
+                    ? 'Máy chủ chưa nhận (đang bận hoặc lỗi): đã tạo bệnh nhân trên máy này (đã mã hóa), máy sẽ tự gửi lại.'
+                    : 'Mất mạng: đã tạo bệnh nhân trên máy này (đã mã hóa), sẽ gửi lên máy chủ khi có mạng.'
                   : created
                     ? 'Đã tạo bệnh nhân mới.'
                     : 'Bệnh nhân này đã được tạo trước đó, không tạo trùng.'

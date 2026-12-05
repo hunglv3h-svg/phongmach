@@ -1,0 +1,11 @@
+# Đột biến M1-bo-boc-han-muc: trong services/bff/src/medplum.ts thay
+#   this.medplum = quotaAsBusy(medplum);
+# bằng
+#   this.medplum = medplum;
+     × lời ghi: 503 `busy` kèm Retry-After theo lúc Medplum mở lại hạn mức, log không có dữ liệu bệnh nhân 288ms
+     × lời đọc: 503 `busy` như lời ghi; Medplum không nói lúc mở lại thì chờ 1 giây 12ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected 500 to be 503 // Object.is equality
+AssertionError: expected 500 to be 503 // Object.is equality
+ Test Files  1 failed (1)
+      Tests  2 failed | 1 passed (3)

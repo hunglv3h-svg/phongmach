@@ -1,7 +1,7 @@
 import { loadConfig } from './config.js';
 import { NdjsonAuditSink } from './audit.js';
 import { buildApp } from './app.js';
-import { DEFAULT_CONFLICT_RETRY } from './conflict.js';
+import { loggedConflictRetry } from './conflict.js';
 import { SimulatedGateway } from './gateway.js';
 import { identityFromFile } from './identity/index.js';
 import { MedplumTenants } from './medplum.js';
@@ -21,7 +21,7 @@ if (config.mode === 'demo' && config.host !== '127.0.0.1' && config.host !== 'lo
 const tenants = loadTenantsFile(config.tenantsFile);
 const audit = new NdjsonAuditSink(config.auditFile);
 const retry = { baseMs: config.outbox.baseMs, capMs: config.outbox.capMs, maxAttempts: config.outbox.maxAttempts, leaseMs: 60_000 };
-const conflict = { ...DEFAULT_CONFLICT_RETRY, onRetry: (info: { what: string; attempt: number }) => app.log.warn(info, 'thử lại vì xung đột giao dịch') };
+const conflict = loggedConflictRetry(() => app.log);
 const stores = new MedplumTenants(config.medplumUrl, tenants.tenants, retry, conflict).store;
 const simulator = config.simulateGateway ? new SimulatedGateway() : undefined;
 
