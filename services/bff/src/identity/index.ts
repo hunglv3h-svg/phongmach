@@ -1,4 +1,4 @@
-import { readFileSync, writeFileSync } from 'node:fs';
+import { readFileSync, statSync, writeFileSync } from 'node:fs';
 import type { Role } from '../tenants.js';
 import { decryptSecret, encryptSecret, hashPassword, verifyPassword } from './crypto.js';
 import { LoginRateLimiter } from './rateLimit.js';
@@ -33,8 +33,10 @@ export type PasswordResult =
 export interface IdentityStoreOptions {
   staff: StaffRecord[];
   totpEncKey: string;
-  /** Lưu lại khi tạo/sửa hồ sơ (ví dụ ghi STAFF_FILE). Thiếu ⇒ chỉ trong bộ nhớ (test). */
-  persist?: (staff: StaffRecord[]) => void;
+  /** Lưu MỘT hồ sơ vừa tạo/sửa (ví dụ gộp vào STAFF_FILE). Thiếu ⇒ chỉ trong bộ nhớ (test). */
+  persist?: (changed: StaffRecord) => void;
+  /** Đọc lại danh sách khi nguồn đã đổi (ví dụ `pnpm tenant create` thêm chủ phòng khám vào STAFF_FILE). Trả undefined nếu không đổi. */
+  reload?: () => StaffRecord[] | undefined;
   /** Giới hạn tốc độ đăng nhập; mặc định 5 lần/phút. */
   rateLimit?: { maxFailures: number; windowMs: number };
 }
@@ -45,9 +47,21 @@ export class IdentityStore {
   private readonly limiter: LoginRateLimiter;
 
   constructor(private readonly opts: IdentityStoreOptions) {
-    for (const s of opts.staff) this.add(s);
+    this.load(opts.staff);
     const rl = opts.rateLimit ?? { maxFailures: 5, windowMs: 60_000 };
     this.limiter = new LoginRateLimiter(rl.maxFailures, rl.windowMs);
+  }
+
+  private load(staff: StaffRecord[]): void {
+    this.staff.clear();
+    this.byLogin.clear();
+    for (const s of staff) this.add(s);
+  }
+
+  /** Nạp lại nếu nguồn đã đổi. Gọi ở đầu mọi thao tác công khai. */
+  private sync(): void {
+    const fresh = this.opts.reload?.();
+    if (fresh) this.load(fresh);
   }
 
   private add(s: StaffRecord): void {
@@ -55,11 +69,12 @@ export class IdentityStore {
     this.byLogin.set(s.loginId, s.userId);
   }
 
-  private save(): void {
-    this.opts.persist?.([...this.staff.values()]);
+  private save(changed: StaffRecord): void {
+    this.opts.persist?.(changed);
   }
 
   get(userId: string): StaffRecord | undefined {
+    this.sync();
     return this.staff.get(userId);
   }
 
@@ -73,6 +88,7 @@ export class IdentityStore {
    * `now`: thời điểm (tiêm cho test). Trả 'locked' nếu đang bị chặn.
    */
   async authenticate(loginId: string, password: string, now: Date, rateKey?: string): Promise<PasswordResult> {
+    this.sync();
     const key = rateKey ?? loginId;
     const nowMs = now.getTime();
     if (this.limiter.isLocked(key, nowMs)) return { kind: 'locked' };
@@ -91,7 +107,7 @@ export class IdentityStore {
 
   /** Bước 2a — kiểm mã TOTP đã đăng ký. Trả claim nếu đúng. */
   async verifyMfaCode(userId: string, code: string, now: Date): Promise<StaffClaim | undefined> {
-    const s = this.staff.get(userId);
+    const s = this.get(userId);
     if (!s?.totpEnc) return undefined;
     const secret = decryptSecret(s.totpEnc, this.opts.totpEncKey);
     if (!verifyTotp(secret, code, now)) return undefined;
@@ -100,7 +116,7 @@ export class IdentityStore {
 
   /** Bắt đầu đăng ký TOTP (forced-enrollment): sinh bí mật, trả URI otpauth. Chưa lưu tới khi xác minh. */
   beginEnroll(userId: string): { secret: string; otpauth: string } | undefined {
-    const s = this.staff.get(userId);
+    const s = this.get(userId);
     if (!s) return undefined;
     const secret = newTotpSecret();
     return { secret, otpauth: otpauthUri(secret, s.loginId) };
@@ -108,16 +124,17 @@ export class IdentityStore {
 
   /** Hoàn tất đăng ký TOTP: xác minh một mã trước khi lưu bí mật đã mã hóa. Trả claim nếu thành công. */
   async completeEnroll(userId: string, secret: string, code: string, now: Date): Promise<StaffClaim | undefined> {
-    const s = this.staff.get(userId);
+    const s = this.get(userId);
     if (!s) return undefined;
     if (!verifyTotp(secret, code, now)) return undefined;
     s.totpEnc = encryptSecret(secret, this.opts.totpEncKey);
-    this.save();
+    this.save(s);
     return this.claimOf(s);
   }
 
   // ---- Quản trị (owner): tạo nhân viên, gán vai trò/tenant (§9) ----
   async createStaff(input: { userId: string; loginId: string; name: string; role: Role; tenants: string[]; password: string; practitionerId?: string }): Promise<StaffRecord> {
+    this.sync();
     if (this.staff.has(input.userId)) throw Object.assign(new Error('nhân viên đã tồn tại'), { statusCode: 409, code: 'exists' });
     if (this.byLogin.has(input.loginId)) throw Object.assign(new Error('loginId đã dùng'), { statusCode: 409, code: 'exists' });
     const rec: StaffRecord = {
@@ -132,36 +149,67 @@ export class IdentityStore {
       ...(input.practitionerId ? { practitionerId: input.practitionerId } : {}),
     };
     this.add(rec);
-    this.save();
+    this.save(rec);
     return rec;
   }
 
   assignRole(userId: string, role: Role, tenants: string[]): StaffRecord | undefined {
-    const s = this.staff.get(userId);
+    const s = this.get(userId);
     if (!s) return undefined;
     s.role = role;
     s.tenants = tenants;
-    this.save();
+    this.save(s);
     return s;
   }
 
   /** Danh sách nhân viên (không lộ băm mật khẩu/bí mật TOTP). */
   list(): Array<{ userId: string; loginId: string; name: string; role: Role; tenants: string[]; mfaEnrolled: boolean }> {
+    this.sync();
     return [...this.staff.values()].map((s) => ({ userId: s.userId, loginId: s.loginId, name: s.name, role: s.role, tenants: s.tenants, mfaEnrolled: Boolean(s.totpEnc) }));
   }
 }
 
-/** Dựng IdentityStore từ STAFF_FILE; persist ghi lại chính file đó. */
-export function identityFromFile(path: string, totpEncKey: string): IdentityStore {
-  let staff: StaffRecord[] = [];
+/** Đọc STAFF_FILE; thiếu hoặc hỏng ⇒ undefined. */
+export function readStaffFile(path: string): StaffRecord[] | undefined {
   try {
-    staff = staffFileSchema.parse(JSON.parse(readFileSync(path, 'utf8'))).staff;
+    return staffFileSchema.parse(JSON.parse(readFileSync(path, 'utf8'))).staff;
   } catch {
-    staff = [];
+    return undefined;
   }
+}
+
+/**
+ * Thêm hoặc thay MỘT hồ sơ trong STAFF_FILE (đọc, gộp theo userId, ghi). Dùng chung cho BFF và `pnpm tenant create`, để hai bên
+ * không ghi đè hồ sơ của nhau.
+ * ponytail: không khóa giữa hai tiến trình; hai lời ghi trong cùng vài mili giây có thể mất một. Chuyển sang IdP / CSDL ở T-IDP-2.
+ */
+export function upsertStaffFile(path: string, changed: StaffRecord): void {
+  const staff = (readStaffFile(path) ?? []).filter((s) => s.userId !== changed.userId);
+  writeFileSync(path, JSON.stringify({ staff: [...staff, changed] }, null, 2), { encoding: 'utf8', mode: 0o600 });
+}
+
+/** Dựng IdentityStore từ STAFF_FILE: ghi từng hồ sơ vào chính file đó, đọc lại khi file đổi. */
+export function identityFromFile(path: string, totpEncKey: string): IdentityStore {
+  const mtime = () => {
+    try {
+      return statSync(path).mtimeMs;
+    } catch {
+      return -1;
+    }
+  };
+  let seen = mtime();
   return new IdentityStore({
-    staff,
+    staff: readStaffFile(path) ?? [],
     totpEncKey,
-    persist: (all) => writeFileSync(path, JSON.stringify({ staff: all }, null, 2), 'utf8'),
+    // Không cập nhật `seen` sau khi ghi: lần sync sau đọc lại cả tệp, gồm cả hồ sơ tiến trình khác vừa thêm.
+    persist: (changed) => upsertStaffFile(path, changed),
+    reload: () => {
+      const m = mtime();
+      if (m === seen) return undefined;
+      const staff = readStaffFile(path);
+      // Tệp đang ghi dở thì giữ bản cũ, đọc lại ở lần sau.
+      if (staff) seen = m;
+      return staff;
+    },
   });
 }

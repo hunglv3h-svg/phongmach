@@ -14,7 +14,7 @@ import type { Session, SessionService } from './session.js';
 import type { SessionStore } from './sessionStore.js';
 import type { Role } from './tenants.js';
 import { BusyError, type StoreFactory } from './store.js';
-import type { TenantsFile } from './tenants.js';
+import { tenantActive, type TenantsFile } from './tenants.js';
 
 declare module 'fastify' {
   interface FastifyRequest {
@@ -148,12 +148,16 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       ...(fields.tenant ? { tenant: fields.tenant } : {}),
     });
 
+  const active = (slug: string) => tenantActive(deps.tenants, slug);
+
   async function requireSession(req: FastifyRequest, reply: FastifyReply) {
     const header = req.headers.authorization;
     const token = header?.startsWith('Bearer ') ? header.slice(7) : undefined;
     const session = token ? await deps.sessions.verify(token) : undefined;
     // verify() đã kiểm chữ ký + hết hạn + typ + thu hồi sid (mọi route, gồm route đọc). Thiếu/sai ⇒ 401.
     if (!session) return reply.code(401).send({ error: 'unauthenticated' });
+    // Phòng khám tạm khóa (T-TEN): từ chối cả phiên đang mở. Tenant vẫn lấy từ phiên; ở đây chỉ hỏi sổ xem nó còn hoạt động không.
+    if (!active(session.tenant)) return reply.code(403).send({ error: 'tenant-suspended' });
     req.session = session;
   }
 
@@ -183,6 +187,10 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       if (!user) {
         await recordLogin(req, 'denied');
         return reply.code(401).send({ error: 'invalid-login' });
+      }
+      if (!active(user.tenant)) {
+        await recordLogin(req, 'denied', { userId: user.id, role: user.role, tenant: user.tenant });
+        return reply.code(403).send({ error: 'tenant-suspended' });
       }
       const session: Session = { userId: user.id, userName: user.name, role: user.role, tenant: user.tenant };
       req.session = session;
@@ -214,11 +222,17 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     };
 
     // Sau khi đã qua mật khẩu (+MFA): một tenant ⇒ cấp phiên; nhiều tenant ⇒ pre-tenant token (§4.1).
+    // Phòng khám tạm khóa bị bỏ khỏi danh sách; không còn phòng khám nào thì từ chối đăng nhập.
     const afterAuth = async (req: FastifyRequest, reply: FastifyReply, claim: StaffClaim) => {
-      await recordLogin(req, 'ok', { userId: claim.sub, role: claim.role, ...(claim.tenants.length === 1 ? { tenant: claim.tenants[0]! } : {}) });
-      if (claim.tenants.length === 1) return grant(reply, claim, claim.tenants[0]!);
-      const pretenantToken = await deps.sessions.signPretenant({ userId: claim.sub, userName: claim.name, role: claim.role, allow: claim.tenants });
-      return { chooseTenant: claim.tenants.map(tenantInfo), pretenantToken };
+      const tenants = claim.tenants.filter(active);
+      if (tenants.length === 0) {
+        await recordLogin(req, 'denied', { userId: claim.sub, role: claim.role });
+        return reply.code(403).send({ error: 'tenant-suspended' });
+      }
+      await recordLogin(req, 'ok', { userId: claim.sub, role: claim.role, ...(tenants.length === 1 ? { tenant: tenants[0]! } : {}) });
+      if (tenants.length === 1) return grant(reply, claim, tenants[0]!);
+      const pretenantToken = await deps.sessions.signPretenant({ userId: claim.sub, userName: claim.name, role: claim.role, allow: tenants });
+      return { chooseTenant: tenants.map(tenantInfo), pretenantToken };
     };
 
     api.post('/api/session', async (req, reply) => {
@@ -270,6 +284,10 @@ export function buildApp(deps: AppDeps): FastifyInstance {
         await recordLogin(req, 'denied', { userId: ticket.userId, role: ticket.role });
         return reply.code(403).send({ error: 'forbidden-tenant' });
       }
+      if (!active(body.tenant)) {
+        await recordLogin(req, 'denied', { userId: ticket.userId, role: ticket.role, tenant: body.tenant });
+        return reply.code(403).send({ error: 'tenant-suspended' });
+      }
       await recordLogin(req, 'ok', { userId: ticket.userId, role: ticket.role, tenant: body.tenant });
       return grant(reply, { sub: ticket.userId, name: ticket.userName, role: ticket.role, tenants: ticket.allow }, body.tenant);
     });
@@ -292,8 +310,10 @@ export function buildApp(deps: AppDeps): FastifyInstance {
         return reply.code(401).send({ error: 'invalid-refresh' });
       }
       const session: Session = { userId: rec.userId, userName: rec.name, role: rec.role, tenant: sidInfo.tenant, sid: r.sid };
-      const token = await deps.sessions.sign(session);
       reply.setCookie(REFRESH_COOKIE, r.refresh, { httpOnly: true, secure: true, sameSite: 'strict', path: '/api/session', maxAge: Math.floor(refreshTtlMs / 1000) });
+      // Tạm khóa: không cấp access mới nhưng giữ phiên (cookie refresh đã xoay ở trên), để mở lại là dùng tiếp được.
+      if (!active(sidInfo.tenant)) return reply.code(403).send({ error: 'tenant-suspended' });
+      const token = await deps.sessions.sign(session);
       return { token, user: { id: rec.userId, name: rec.name, role: rec.role }, tenant: tenantInfo(sidInfo.tenant) };
     });
 
