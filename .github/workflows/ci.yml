@@ -26,6 +26,8 @@ jobs:
       - run: pnpm install --frozen-lockfile
       - run: pnpm typecheck
       - run: pnpm test
+      - name: Quét bí mật trong kho mã (T-SEC0)
+        run: pnpm scan:secrets
       - run: pnpm build
 
   integration:
@@ -46,6 +48,12 @@ jobs:
       - name: Chờ Medplum sẵn sàng
         run: curl --silent --fail --retry 60 --retry-delay 3 --retry-connrefused --retry-all-errors http://localhost:8103/healthcheck
       - run: pnpm --filter @phongmach/bff test:integration
+      # Stack mới từ setup.mjs không có admin@example.com. Đổi mật khẩu siêu quản trị theo quy trình không gọi HIBP
+      # (băm bằng image Medplum, PATCH User, thu hồi phiên cũ), rồi smoke test: tài khoản mặc định và tự đăng ký bị từ chối.
+      - name: Đổi mật khẩu siêu quản trị không gọi HIBP, smoke test bảo mật (T-SEC0)
+        run: |
+          node infra/medplum/secure-admin.mjs --rotate
+          node infra/medplum/check-security.mjs
       - name: Nhật ký Medplum khi lỗi
         if: failure()
         run: docker compose -f infra/medplum/docker-compose.yml logs --tail 200 medplum-server

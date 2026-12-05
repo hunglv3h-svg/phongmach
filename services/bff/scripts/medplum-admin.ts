@@ -2,13 +2,14 @@
 import { randomBytes } from 'node:crypto';
 import { MedplumClient } from '@medplum/core';
 import type { ClientApplication } from '@medplum/fhirtypes';
+import { adminCredentials } from '../../../infra/medplum/admin-credentials.mjs';
 import type { Tenant } from '../src/tenants.js';
 
 export const MEDPLUM_URL = (process.env['MEDPLUM_URL'] ?? 'http://localhost:8103').replace(/\/$/, '');
 
 export async function adminClient(baseUrl = MEDPLUM_URL): Promise<MedplumClient> {
-  const email = process.env['MEDPLUM_ADMIN_EMAIL'] ?? 'admin@example.com';
-  const password = process.env['MEDPLUM_ADMIN_PASSWORD'] ?? 'medplum_admin';
+  // Không có mật khẩu mặc định (T-SEC0): biến môi trường hoặc .env của stack, xem admin-credentials.mjs.
+  const { email, password } = adminCredentials(baseUrl);
   const verifier = randomBytes(32).toString('base64url');
   const login = await fetch(`${baseUrl}/auth/login`, {
     method: 'POST',
@@ -17,7 +18,7 @@ export async function adminClient(baseUrl = MEDPLUM_URL): Promise<MedplumClient>
   });
   const code = ((await login.json()) as { code?: string }).code;
   if (!login.ok || !code) {
-    throw new Error(`Đăng nhập siêu quản trị thất bại (HTTP ${login.status}). Stack Medplum đã chạy chưa? Đặt MEDPLUM_ADMIN_EMAIL/MEDPLUM_ADMIN_PASSWORD nếu đã đổi mật khẩu mặc định.`);
+    throw new Error(`Đăng nhập siêu quản trị thất bại (HTTP ${login.status}). Stack Medplum đã chạy chưa? Thông tin đăng nhập đọc được không khớp với stack ở ${baseUrl} (xem infra/medplum/admin-credentials.mjs).`);
   }
   const token = await fetch(`${baseUrl}/oauth2/token`, {
     method: 'POST',
