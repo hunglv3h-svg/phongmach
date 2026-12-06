@@ -35,7 +35,7 @@ Hoặc từng bước:
 pnpm install
 pnpm stack:up                 # PostgreSQL 16, Redis 7, Medplum 5.2.0; lần đầu mất khoảng 1 phút
 node infra/medplum/secure-admin.mjs   # chỉ cần với stack dựng trước T-SEC0: khóa admin@example.com (dev-up.sh tự chạy)
-pnpm seed                     # 2 phòng khám demo, mỗi phòng 400 bệnh nhân giả (mất vài phút vì hạn mức mặc định của Medplum),
+pnpm seed                     # 2 phòng khám demo (cấp như `pnpm tenant create`), mỗi phòng 400 bệnh nhân giả (mất vài phút),
                               # kèm dị ứng, tiền sử và vài lượt khám cũ có đơn; SEED_PATIENTS=5 để nạp nhanh
 AUTH_MODE=demo pnpm dev:bff   # BFF ở http://127.0.0.1:8110 (chế độ demo, có nhãn; cổng đơn thuốc MÔ PHỎNG, hộp thư đi chạy nền)
 pnpm dev:web                  # giao diện ở http://127.0.0.1:5173
@@ -46,6 +46,24 @@ pnpm dev:web                  # giao diện ở http://127.0.0.1:5173
 ```bash
 pnpm --filter @phongmach/clinic-web build && pnpm --filter @phongmach/clinic-web preview   # http://127.0.0.1:4173
 ```
+
+## Cấp phòng khám (T-TEN)
+
+Một lệnh tạo phòng khám: Project riêng trên Medplum có `Project.link` tới project danh mục dùng chung, hạn mức FHIR riêng (1.000.000 điểm/phút), AccessPolicy `phongmach-bff` gắn vào tài khoản máy của BFF (chỉ những loại tài nguyên BFF dùng), tài khoản máy, và chủ phòng khám đầu tiên. Kết quả ghi vào sổ phòng khám `TENANTS_FILE` (mặc định `services/bff/.demo-tenants.json`; chứa bí mật tài khoản máy, không commit). BFF đang chạy đọc lại sổ khi tệp đổi: phòng khám mới dùng được ngay, tạm khóa có hiệu lực ngay, không cần khởi động lại.
+
+```bash
+pnpm tenant create an-binh Phòng khám An Bình   # chạy lại được: cập nhật cho khớp, không tạo trùng
+pnpm tenant suspend an-binh                     # BFF từ chối mọi yêu cầu của phòng khám, kể cả phiên đang mở (403 tenant-suspended)
+pnpm tenant reopen an-binh                      # dùng tiếp; phiên cũ còn hạn vẫn dùng được
+pnpm tenant list                                # không in bí mật
+```
+
+- Chế độ demo (không đặt `STAFF_FILE`): chủ phòng khám là người dùng demo `<slug>-owner` trong sổ.
+- Chế độ thật: đặt `STAFF_FILE` (cùng tệp BFF dùng) và `OWNER_LOGIN` (mã đăng nhập, thường là số điện thoại), tùy chọn `OWNER_NAME`. Lệnh in mật khẩu ban đầu **một lần**; lần đăng nhập đầu chủ phòng khám phải đăng ký TOTP.
+- Chỉ `create` cần tài khoản siêu quản trị Medplum (`MEDPLUM_ADMIN_EMAIL`, `MEDPLUM_ADMIN_PASSWORD`), vì Medplum chỉ cho siêu quản trị tạo Project. Tạm khóa và mở lại chỉ sửa sổ, không gọi Medplum. BFF khi chạy không cầm quyền siêu quản trị.
+- `pnpm tenant delete` chưa làm: xóa phòng khám thuộc T-OFFB.
+- BFF dùng thêm loại tài nguyên FHIR mới: thêm vào `CLINIC_TYPES` trong `services/bff/scripts/medplum-admin.ts`, rồi chạy lại `pnpm tenant create <slug> <tên>` cho từng phòng khám để cập nhật AccessPolicy. Thiếu bước này thì Medplum trả 403 cho loại mới.
+- `pnpm seed`, kiểm thử tích hợp, `pnpm e2e:cycles` và phiên thử cấp phòng khám qua cùng đường này.
 
 ## Chạy trên Windows
 

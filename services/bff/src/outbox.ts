@@ -3,7 +3,8 @@ import { GatewayError, type Gateway } from './gateway.js';
 import type { StoreFactory } from './store.js';
 
 export interface OutboxDeps {
-  tenants: string[];
+  /** Danh sách cố định, hoặc hàm đọc sổ phòng khám sống để phòng khám vừa tạo được gửi mà không cần khởi động lại. */
+  tenants: string[] | (() => string[]);
   stores: StoreFactory;
   gateway: Gateway;
   audit: AuditSink;
@@ -25,7 +26,7 @@ export interface OutboxRun {
 export async function runOutboxOnce(deps: OutboxDeps): Promise<OutboxRun> {
   const run: OutboxRun = { sent: 0, failed: 0 };
   const now = deps.now ?? (() => new Date());
-  for (const tenant of deps.tenants) {
+  for (const tenant of typeof deps.tenants === 'function' ? deps.tenants() : deps.tenants) {
     try {
       const store = await deps.stores(tenant);
       for (const job of await store.dueSends(now(), deps.batch ?? 20)) {
