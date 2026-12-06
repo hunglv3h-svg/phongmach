@@ -704,12 +704,14 @@ export class MedplumTenants {
   private client(slug: string): Promise<MedplumClient> {
     const tenant = (typeof this.tenants === 'function' ? this.tenants() : this.tenants).find((t) => t.slug === slug);
     if (!tenant) return Promise.reject(new Error(`Phòng khám không tồn tại: ${slug}`));
-    let client = this.clients.get(slug);
+    // Khóa theo cả tài khoản máy: sổ đổi tài khoản máy / bí mật / Project của slug (sổ đọc lại khi tệp đổi) thì đăng nhập lại.
+    const key = [slug, tenant.projectId, tenant.clientId, tenant.secret].join('|');
+    let client = this.clients.get(key);
     if (!client) {
       client = this.login(tenant);
-      this.clients.set(slug, client);
+      this.clients.set(key, client);
       // Đăng nhập lỗi thì lần sau thử lại thay vì giữ kết quả lỗi mãi.
-      client.catch(() => this.clients.delete(slug));
+      client.catch(() => this.clients.delete(key));
     }
     return client;
   }

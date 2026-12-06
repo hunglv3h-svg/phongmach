@@ -1,5 +1,5 @@
-import { readFileSync, statSync, writeFileSync } from 'node:fs';
-import type { Role } from '../tenants.js';
+import { existsSync, readFileSync } from 'node:fs';
+import { fileVersion, writeFileAtomic, type Role } from '../tenants.js';
 import { decryptSecret, encryptSecret, hashPassword, verifyPassword } from './crypto.js';
 import { LoginRateLimiter } from './rateLimit.js';
 import { newTotpSecret, otpauthUri, verifyTotp } from './totp.js';
@@ -184,31 +184,27 @@ export function readStaffFile(path: string): StaffRecord[] | undefined {
  * ponytail: không khóa giữa hai tiến trình; hai lời ghi trong cùng vài mili giây có thể mất một. Chuyển sang IdP / CSDL ở T-IDP-2.
  */
 export function upsertStaffFile(path: string, changed: StaffRecord): void {
-  const staff = (readStaffFile(path) ?? []).filter((s) => s.userId !== changed.userId);
-  writeFileSync(path, JSON.stringify({ staff: [...staff, changed] }, null, 2), { encoding: 'utf8', mode: 0o600 });
+  const current = existsSync(path) ? readStaffFile(path) : [];
+  // Tệp có mà đọc không được: dừng, đừng ghi đè cả danh sách nhân viên bằng một hồ sơ.
+  if (!current) throw new Error(`Không đọc được ${path}; không ghi để tránh mất hồ sơ nhân viên`);
+  const staff = current.filter((s) => s.userId !== changed.userId);
+  writeFileAtomic(path, JSON.stringify({ staff: [...staff, changed] }, null, 2));
 }
 
 /** Dựng IdentityStore từ STAFF_FILE: ghi từng hồ sơ vào chính file đó, đọc lại khi file đổi. */
 export function identityFromFile(path: string, totpEncKey: string): IdentityStore {
-  const mtime = () => {
-    try {
-      return statSync(path).mtimeMs;
-    } catch {
-      return -1;
-    }
-  };
-  let seen = mtime();
+  let seen = fileVersion(path);
   return new IdentityStore({
     staff: readStaffFile(path) ?? [],
     totpEncKey,
     // Không cập nhật `seen` sau khi ghi: lần sync sau đọc lại cả tệp, gồm cả hồ sơ tiến trình khác vừa thêm.
     persist: (changed) => upsertStaffFile(path, changed),
     reload: () => {
-      const m = mtime();
-      if (m === seen) return undefined;
+      const v = fileVersion(path);
+      if (v === seen) return undefined;
       const staff = readStaffFile(path);
-      // Tệp đang ghi dở thì giữ bản cũ, đọc lại ở lần sau.
-      if (staff) seen = m;
+      // Tệp hỏng thì giữ bản cũ, đọc lại ở lần sau.
+      if (staff) seen = v;
       return staff;
     },
   });

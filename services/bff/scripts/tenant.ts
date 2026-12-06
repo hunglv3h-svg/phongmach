@@ -14,13 +14,13 @@
 //   OWNER_NAME     tên chủ phòng khám, mặc định "Chủ <tên phòng khám>".
 //   MEDPLUM_URL, MEDPLUM_ADMIN_EMAIL, MEDPLUM_ADMIN_PASSWORD   chỉ `create` cần (Medplum chỉ cho siêu quản trị tạo Project).
 import { randomBytes } from 'node:crypto';
-import { chmodSync, existsSync, writeFileSync } from 'node:fs';
+import { existsSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import type { MedplumClient } from '@medplum/core';
 import { hashPassword } from '../src/identity/crypto.js';
 import { readStaffFile, upsertStaffFile } from '../src/identity/index.js';
-import { loadTenantsFile, parseTenantsFile, type Tenant, type TenantsFile } from '../src/tenants.js';
+import { loadTenantsFile, parseTenantsFile, writeFileAtomic, type DemoUser, type Tenant, type TenantsFile } from '../src/tenants.js';
 import { adminClient, provisionTenant } from './medplum-admin.js';
 
 export interface TenantFiles {
@@ -42,9 +42,23 @@ function readRegistry(path: string): TenantsFile {
 }
 
 function writeRegistry(path: string, file: TenantsFile): void {
-  // parseTenantsFile kiểm lại cả tệp trước khi ghi: không bao giờ để lại một sổ mà BFF không đọc được.
-  writeFileSync(path, JSON.stringify(parseTenantsFile(file), null, 2), { mode: 0o600 });
-  chmodSync(path, 0o600);
+  // parseTenantsFile kiểm lại cả tệp trước khi ghi: không bao giờ để lại một sổ mà BFF không đọc được. Ghi nguyên tử (tệp tạm + đổi tên).
+  writeFileAtomic(path, JSON.stringify(parseTenantsFile(file), null, 2));
+}
+
+/**
+ * Ghi MỘT phòng khám (và người dùng demo của nó nếu có) vào sổ: đọc lại sổ ngay lúc ghi rồi chỉ thay mục của slug này, để không
+ * ghi đè thay đổi mà lệnh khác vừa làm trong lúc lệnh này chờ Medplum. Trạng thái (`suspend` / `reopen`) lấy theo sổ lúc ghi.
+ * ponytail: không khóa giữa hai tiến trình; cửa sổ còn lại là một lần đọc-ghi đồng bộ (vài mili giây). Sổ chuyển vào CSDL thì dùng giao dịch.
+ */
+export function saveTenant(path: string, tenant: Tenant, user?: DemoUser): Tenant {
+  const registry = readRegistry(path);
+  const status = registry.tenants.find((t) => t.slug === tenant.slug)?.status ?? tenant.status;
+  writeRegistry(path, {
+    tenants: [...registry.tenants.filter((t) => t.slug !== tenant.slug), { ...tenant, status }],
+    users: user && !registry.users.some((u) => u.id === user.id) ? [...registry.users, user] : registry.users,
+  });
+  return { ...tenant, status };
 }
 
 /**
@@ -56,10 +70,8 @@ export async function createTenant(admin: MedplumClient, files: TenantFiles, spe
   if (!spec.name.trim()) throw new Error('Thiếu tên phòng khám');
   const registry = readRegistry(files.tenantsFile);
   const existing = registry.tenants.find((t) => t.slug === spec.slug);
-  const tenant = await provisionTenant(admin, spec, existing);
-  const tenants: Tenant[] = [...registry.tenants.filter((t) => t.slug !== spec.slug), tenant];
   // Ghi sổ ngay sau khi Medplum xong: bước chủ phòng khám có lỗi (trùng mã đăng nhập...) thì chạy lại vẫn dùng đúng Project này.
-  writeRegistry(files.tenantsFile, { tenants, users: registry.users });
+  const tenant = saveTenant(files.tenantsFile, await provisionTenant(admin, spec, existing));
 
   const name = owner.name?.trim() || `Chủ ${spec.name}`;
   let ownerPassword: string | undefined;
@@ -81,8 +93,8 @@ export async function createTenant(admin: MedplumClient, files: TenantFiles, spe
         trustedDeviceEpoch: 0,
       });
     }
-  } else if (!registry.users.some((u) => u.id === ownerId(spec.slug))) {
-    writeRegistry(files.tenantsFile, { tenants, users: [...registry.users, { id: ownerId(spec.slug), name, role: 'owner', tenant: spec.slug }] });
+  } else {
+    saveTenant(files.tenantsFile, tenant, { id: ownerId(spec.slug), name, role: 'owner', tenant: spec.slug });
   }
   return { tenant, created: !existing, ownerId: ownerId(spec.slug), ownerPassword };
 }

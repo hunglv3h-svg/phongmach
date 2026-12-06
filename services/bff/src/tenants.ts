@@ -1,4 +1,4 @@
-import { readFileSync, statSync } from 'node:fs';
+import { readFileSync, renameSync, statSync, writeFileSync } from 'node:fs';
 import { z } from 'zod';
 
 export const ROLES = ['owner', 'doctor', 'assistant'] as const;
@@ -60,13 +60,13 @@ export const tenantActive = (file: TenantsFile, slug: string): boolean => file.t
  */
 export function watchTenantsFile(path: string): TenantsFile {
   let file = loadTenantsFile(path);
-  let mtime = statSync(path).mtimeMs;
+  let seen = fileVersion(path);
   const current = (): TenantsFile => {
     try {
-      const m = statSync(path).mtimeMs;
-      if (m !== mtime) {
+      const v = fileVersion(path);
+      if (v !== seen) {
         file = loadTenantsFile(path);
-        mtime = m;
+        seen = v;
       }
     } catch {
       // giữ bản đã đọc được gần nhất
@@ -81,4 +81,24 @@ export function watchTenantsFile(path: string): TenantsFile {
       return current().users;
     },
   };
+}
+
+/**
+ * Dấu phiên bản của tệp để biết tệp đã đổi chưa: inode + mtime + cỡ. Người ghi dùng `writeFileAtomic` (mỗi lần ghi là một tệp mới,
+ * inode mới) nên hai lần ghi rơi vào cùng một nhịp mtime vẫn khác dấu. Không có tệp ⇒ '-'.
+ */
+export function fileVersion(path: string): string {
+  try {
+    const s = statSync(path, { bigint: true });
+    return `${s.ino}:${s.mtimeNs}:${s.size}`;
+  } catch {
+    return '-';
+  }
+}
+
+/** Ghi nguyên tử: ghi ra tệp tạm cùng thư mục rồi đổi tên đè lên. Người đọc thấy bản cũ hoặc bản mới, không bao giờ thấy bản ghi dở. */
+export function writeFileAtomic(path: string, text: string): void {
+  const tmp = `${path}.${process.pid}.tmp`;
+  writeFileSync(tmp, text, { encoding: 'utf8', mode: 0o600 });
+  renameSync(tmp, path);
 }

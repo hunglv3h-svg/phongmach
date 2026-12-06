@@ -16,6 +16,9 @@ import type { Role } from './tenants.js';
 import { BusyError, type StoreFactory } from './store.js';
 import { tenantActive, type TenantsFile } from './tenants.js';
 
+/** Phòng khám tạm khóa (T-TEN). `message` để giao diện hiện thẳng cho người dùng. */
+const SUSPENDED = { error: 'tenant-suspended', message: 'Phòng khám đang tạm khóa. Liên hệ người quản trị hệ thống.' } as const;
+
 declare module 'fastify' {
   interface FastifyRequest {
     session?: Session;
@@ -157,7 +160,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
     // verify() đã kiểm chữ ký + hết hạn + typ + thu hồi sid (mọi route, gồm route đọc). Thiếu/sai ⇒ 401.
     if (!session) return reply.code(401).send({ error: 'unauthenticated' });
     // Phòng khám tạm khóa (T-TEN): từ chối cả phiên đang mở. Tenant vẫn lấy từ phiên; ở đây chỉ hỏi sổ xem nó còn hoạt động không.
-    if (!active(session.tenant)) return reply.code(403).send({ error: 'tenant-suspended' });
+    if (!active(session.tenant)) return reply.code(403).send(SUSPENDED);
     req.session = session;
   }
 
@@ -190,7 +193,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       }
       if (!active(user.tenant)) {
         await recordLogin(req, 'denied', { userId: user.id, role: user.role, tenant: user.tenant });
-        return reply.code(403).send({ error: 'tenant-suspended' });
+        return reply.code(403).send(SUSPENDED);
       }
       const session: Session = { userId: user.id, userName: user.name, role: user.role, tenant: user.tenant };
       req.session = session;
@@ -227,7 +230,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       const tenants = claim.tenants.filter(active);
       if (tenants.length === 0) {
         await recordLogin(req, 'denied', { userId: claim.sub, role: claim.role });
-        return reply.code(403).send({ error: 'tenant-suspended' });
+        return reply.code(403).send(SUSPENDED);
       }
       await recordLogin(req, 'ok', { userId: claim.sub, role: claim.role, ...(tenants.length === 1 ? { tenant: tenants[0]! } : {}) });
       if (tenants.length === 1) return grant(reply, claim, tenants[0]!);
@@ -286,7 +289,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       }
       if (!active(body.tenant)) {
         await recordLogin(req, 'denied', { userId: ticket.userId, role: ticket.role, tenant: body.tenant });
-        return reply.code(403).send({ error: 'tenant-suspended' });
+        return reply.code(403).send(SUSPENDED);
       }
       await recordLogin(req, 'ok', { userId: ticket.userId, role: ticket.role, tenant: body.tenant });
       return grant(reply, { sub: ticket.userId, name: ticket.userName, role: ticket.role, tenants: ticket.allow }, body.tenant);
@@ -312,7 +315,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       const session: Session = { userId: rec.userId, userName: rec.name, role: rec.role, tenant: sidInfo.tenant, sid: r.sid };
       reply.setCookie(REFRESH_COOKIE, r.refresh, { httpOnly: true, secure: true, sameSite: 'strict', path: '/api/session', maxAge: Math.floor(refreshTtlMs / 1000) });
       // Tạm khóa: không cấp access mới nhưng giữ phiên (cookie refresh đã xoay ở trên), để mở lại là dùng tiếp được.
-      if (!active(sidInfo.tenant)) return reply.code(403).send({ error: 'tenant-suspended' });
+      if (!active(sidInfo.tenant)) return reply.code(403).send(SUSPENDED);
       const token = await deps.sessions.sign(session);
       return { token, user: { id: rec.userId, name: rec.name, role: rec.role }, tenant: tenantInfo(sidInfo.tenant) };
     });

@@ -1,12 +1,12 @@
 // T-TEN: tạm khóa / mở lại phòng khám, sổ phòng khám đọc lại khi tệp đổi, STAFF_FILE ghi gộp từng hồ sơ.
-import { mkdtempSync, readFileSync, utimesSync, writeFileSync } from 'node:fs';
+import { mkdtempSync, readFileSync, statSync, utimesSync, writeFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { describe, expect, it } from 'vitest';
 import { hashPassword } from '../../src/identity/crypto.js';
 import { identityFromFile, readStaffFile, upsertStaffFile, type StaffRecord } from '../../src/identity/index.js';
-import { parseTenantsFile, watchTenantsFile, type TenantsFile } from '../../src/tenants.js';
-import { deleteTenant, setTenantStatus } from '../../scripts/tenant.js';
+import { parseTenantsFile, watchTenantsFile, writeFileAtomic, type TenantsFile } from '../../src/tenants.js';
+import { deleteTenant, saveTenant, setTenantStatus } from '../../scripts/tenant.js';
 import { login, makeApp, tenantsFile } from './helpers.js';
 import { makeReal, realTenants, refreshCookie } from './real-helpers.js';
 
@@ -133,6 +133,37 @@ describe('sổ phòng khám đọc lại khi tệp đổi', () => {
     expect(live.tenants.map((t) => t.slug)).toEqual(['a', 'b']);
   });
 
+  it('hai lần ghi rơi vào cùng một nhịp mtime và cùng cỡ tệp vẫn được thấy (ghi nguyên tử đổi inode)', () => {
+    const path = join(tmp(), 'tenants.json');
+    const entry = (status: string) => JSON.stringify({ tenants: [{ slug: 'a', name: 'A', projectId: 'pa', clientId: 'ca', secret: 'sa', status }] });
+    writeFileAtomic(path, entry('active'));
+    const live = watchTenantsFile(path);
+    const { atime, mtime } = statSync(path);
+    // Lần ghi thứ hai và thứ ba đặt cùng mtime và cùng cỡ tệp (đổi tên A → B), chỉ khác nội dung và inode.
+    writeFileAtomic(path, entry('suspended'));
+    utimesSync(path, atime, mtime);
+    expect(live.tenants[0]!.status).toBe('suspended');
+    writeFileAtomic(path, JSON.stringify({ tenants: [{ slug: 'a', name: 'B', projectId: 'pa', clientId: 'ca', secret: 'sa', status: 'suspended' }] }));
+    utimesSync(path, atime, mtime);
+    expect(live.tenants[0]!.name).toBe('B');
+  });
+
+  it('lệnh create ghi sổ không xóa thay đổi lệnh khác vừa làm (suspend chạy trong lúc create chờ Medplum)', () => {
+    const path = join(tmp(), 'tenants.json');
+    const t = (slug: string) => ({ slug, name: slug, projectId: `p${slug}`, clientId: `c${slug}`, secret: `s${slug}`, status: 'active' as const });
+    writeFileSync(path, JSON.stringify({ tenants: [t('a'), t('b')] }));
+    // create b đọc sổ, chờ Medplum; trong lúc đó có người suspend a và suspend b.
+    setTenantStatus({ tenantsFile: path }, 'a', 'suspended');
+    setTenantStatus({ tenantsFile: path }, 'b', 'suspended');
+    const saved = saveTenant(path, { ...t('b'), name: 'B mới' }, { id: 'b-owner', name: 'Chủ B', role: 'owner', tenant: 'b' });
+    expect(saved.status).toBe('suspended');
+    const file = JSON.parse(readFileSync(path, 'utf8')) as TenantsFile;
+    expect(file.tenants.map((x) => [x.slug, x.status, x.name])).toEqual([['a', 'suspended', 'a'], ['b', 'suspended', 'B mới']]);
+    expect(file.users.map((u) => u.id)).toEqual(['b-owner']);
+    saveTenant(path, t('b'), { id: 'b-owner', name: 'Chủ B', role: 'owner', tenant: 'b' });
+    expect((JSON.parse(readFileSync(path, 'utf8')) as TenantsFile).users).toHaveLength(1);
+  });
+
   it('pnpm tenant suspend / reopen chỉ sửa trạng thái trong sổ; delete chưa làm (T-OFFB)', () => {
     const path = join(tmp(), 'tenants.json');
     writeFileSync(path, JSON.stringify({ tenants: [{ slug: 'a', name: 'A', projectId: 'pa', clientId: 'ca', secret: 'sa' }] }));
@@ -171,5 +202,12 @@ describe('STAFF_FILE ghi gộp từng hồ sơ', () => {
     // BFF ghi một hồ sơ của nó: hồ sơ do lệnh kia thêm vẫn còn trong tệp.
     await identity.createStaff({ userId: 'bs', loginId: '0900000102', name: 'BS', role: 'doctor', tenants: ['a'], password: PASS });
     expect((readStaffFile(path) ?? []).map((s) => s.userId).sort()).toEqual(['bs', 'cu', 'moi-owner']);
+  });
+
+  it('tệp có mà đọc không được (hỏng, đang ghi dở): không ghi đè cả danh sách bằng một hồ sơ', async () => {
+    const path = join(tmp(), 'staff.json');
+    writeFileSync(path, '{"staff": [');
+    expect(() => upsertStaffFile(path, { userId: 'x', loginId: '0900000200', name: 'x', role: 'owner', tenants: ['a'], passwordHash: 'h', recoveryHashes: [], trustedDeviceEpoch: 0 })).toThrow(/không ghi/);
+    expect(readFileSync(path, 'utf8')).toBe('{"staff": [');
   });
 });
