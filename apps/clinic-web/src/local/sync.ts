@@ -119,6 +119,18 @@ function defaultLocks(): Locks {
   return { request: <T>(name: string, fn: () => Promise<T>) => locks.request(name, fn) as Promise<T> };
 }
 
+/** Khóa đồng bộ của kho một người: mọi tab của người đó dùng chung, mỗi lúc chỉ một lượt gửi giữ khóa. */
+const syncLockName = (owner: Owner) => `phongmach-sync:${dbName(owner)}`;
+
+/**
+ * Đóng kho của một người SAU lượt đồng bộ đang chạy (chờ cùng khóa với bộ máy). OFF-8, rủi ro còn lại 3: 401 đúng lúc ký làm giao
+ * diện đăng xuất và đóng kho ngay, trong lúc bộ máy còn giữ khóa và đang chuyển mục sang dạng ngoại tuyến; đóng ngay thì lần ghi đó
+ * hỏng, `complete()` ném lỗi và bác sĩ không có tờ đơn nào. Chờ khóa thì việc chuyển (ghi trong lúc giữ khóa) luôn xong trước.
+ */
+export function closeAfterSync(store: LocalStore, owner: Owner, locks: Locks = defaultLocks()): Promise<void> {
+  return locks.request(syncLockName(owner), async () => store.close());
+}
+
 /** Phân loại phản hồi theo OFF-7. */
 export function classify(err: unknown): { verdict: 'network' | 'retry' | 'paused' | 'conflict' | 'rules' | 'error'; error: OpError } {
   if (!(err instanceof ApiError)) {
@@ -196,7 +208,7 @@ export class SyncEngine {
     this.probeFn = opts.probe;
     this.probeMs = opts.probeMs ?? 12_000;
     this.canProbe = opts.canProbe ?? (() => true);
-    this.lockName = `phongmach-sync:${dbName(this.owner)}`;
+    this.lockName = syncLockName(this.owner);
     this.current.online = this.isOnline();
   }
 

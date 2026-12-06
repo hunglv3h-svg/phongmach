@@ -1,0 +1,30 @@
+$ M1: closeAfterSync đóng kho ngay (như trước khi sửa), không chờ khóa đồng bộ
+@@ -128,7 +128,7 @@
+  * hỏng, `complete()` ném lỗi và bác sĩ không có tờ đơn nào. Chờ khóa thì việc chuyển (ghi trong lúc giữ khóa) luôn xong trước.
+  */
+ export function closeAfterSync(store: LocalStore, owner: Owner, locks: Locks = defaultLocks()): Promise<void> {
+-  return locks.request(syncLockName(owner), async () => store.close());
++  store.close(); return Promise.resolve();
+ }
+ 
+ /** Phân loại phản hồi theo OFF-7. */
+
+$ npx vitest run src/local/useLocalStore.test.tsx
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/magical-kirch-214226/apps/clinic-web
+
+ ❯ src/local/useLocalStore.test.tsx (1 test | 1 failed) 65ms
+   × 401 đúng lúc ký làm giao diện đóng kho TRƯỚC khi chuyển xong: kho chờ bộ máy xong lượt đang chạy, vẫn trả offline để in từ máy 63ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/local/useLocalStore.test.tsx > 401 đúng lúc ký làm giao diện đóng kho TRƯỚC khi chuyển xong: kho chờ bộ máy xong lượt đang chạy, vẫn trả offline để in từ máy
+DatabaseClosedError: DatabaseClosedError Database has been closed
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  09:45:21
+   Duration  3.16s (environment 59%, import 23%, transform 16%, tests 2%)
+
