@@ -139,6 +139,8 @@ export function classify(err: unknown): { verdict: 'network' | 'retry' | 'paused
   const error: OpError = { status: err.status, code: err.code, message: err.message, ...(err.body !== undefined ? { body: err.body } : {}), ...(err.serverDate !== undefined ? { serverDate: err.serverDate } : {}) };
   if (err.status === 0) return { verdict: 'network', error };
   if (err.status === 401) return { verdict: 'paused', error };
+  // Phòng khám tạm khóa (T-TEN): lỗi tạm, giữ mục và gửi lại theo nhịp chờ; mở lại là tự lên, không thành "cần xử lý".
+  if (err.status === 403 && err.code === 'tenant-suspended') return { verdict: 'retry', error };
   if (err.status === 409) return { verdict: 'conflict', error };
   if (err.status === 422 && err.code === 'rules-not-satisfied') return { verdict: 'rules', error };
   if (err.status === 429 || err.status >= 500) return { verdict: 'retry', error };

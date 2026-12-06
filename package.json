@@ -13,6 +13,7 @@
     "stack:up": "node infra/medplum/setup.mjs 2>/dev/null; docker compose -f infra/medplum/docker-compose.yml up -d",
     "stack:down": "docker compose -f infra/medplum/docker-compose.yml down",
     "seed": "pnpm --filter @phongmach/bff seed",
+    "tenant": "pnpm --filter @phongmach/bff tenant",
     "dev:bff": "pnpm --filter @phongmach/bff dev",
     "dev:web": "pnpm --filter @phongmach/clinic-web dev",
     "e2e": "pnpm --filter @phongmach/clinic-web e2e && pnpm --filter @phongmach/clinic-web e2e:visit && pnpm --filter @phongmach/clinic-web e2e:offline && pnpm --filter @phongmach/clinic-web e2e:conflict",

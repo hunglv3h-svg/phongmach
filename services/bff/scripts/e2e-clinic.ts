@@ -19,7 +19,7 @@ import { randomBytes } from 'node:crypto';
 import { chmodSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import type { Practitioner, Project } from '@medplum/fhirtypes';
+import type { Practitioner } from '@medplum/fhirtypes';
 import { parseTenantsFile } from '../src/tenants.js';
 import { MEDPLUM_URL, adminClient, createTenantProject, tenantClient } from './medplum-admin.js';
 
@@ -35,12 +35,8 @@ async function main() {
   const run = randomBytes(4).toString('hex');
   const slug = `thu-${run}`;
   const admin = await adminClient();
-  const tenant = await createTenantProject(admin, slug, `Phòng khám thử M0-2 (${run})`);
-  const project = await admin.readResource('Project', tenant.projectId);
-  await admin.updateResource<Project>({
-    ...project,
-    systemSetting: [...(project.systemSetting ?? []), { name: 'userFhirQuota', valueInteger: FHIR_QUOTA }, { name: 'totalFhirQuota', valueInteger: FHIR_QUOTA }],
-  });
+  // Cấp như phòng khám thật (T-TEN: AccessPolicy, link danh mục), hạn mức đặt ở bước cấp.
+  const tenant = await createTenantProject(admin, slug, `Phòng khám thử M0-2 (${run})`, FHIR_QUOTA);
   const medplum = await tenantClient(MEDPLUM_URL, tenant);
   const practitioner = await medplum.createResource<Practitioner>({ resourceType: 'Practitioner', name: [{ family: 'Đỗ', given: ['Thử', 'Nghiệm'] }] });
   const file = parseTenantsFile({
