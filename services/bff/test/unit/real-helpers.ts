@@ -8,7 +8,7 @@ import { generateTotp } from '../../src/identity/totp.js';
 import { SessionService } from '../../src/session.js';
 import { SqliteSessionStore } from '../../src/sessionStore.js';
 import type { StoreFactory } from '../../src/store.js';
-import { parseTenantsFile } from '../../src/tenants.js';
+import { parseTenantsFile, type TenantsFile } from '../../src/tenants.js';
 import { FakeStore } from './helpers.js';
 
 export const TOTP_ENC_KEY = 'k'.repeat(40);
@@ -35,6 +35,7 @@ export interface MakeRealOptions {
   accessTtlMinutes?: number;
   refreshTtlMs?: number;
   rateLimit?: { maxFailures: number; windowMs: number };
+  tenants?: TenantsFile;
 }
 
 export async function makeReal(options: MakeRealOptions = {}) {
@@ -67,7 +68,7 @@ export async function makeReal(options: MakeRealOptions = {}) {
 
   const app = buildApp({
     mode: 'real',
-    tenants: realTenants,
+    tenants: options.tenants ?? realTenants,
     stores: factory,
     audit,
     sessions,

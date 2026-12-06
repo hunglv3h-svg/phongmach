@@ -151,6 +151,24 @@ describe('gửi lại sau lỗi', () => {
     expect(Object.values(await statuses(e))).toEqual(['done', 'done', 'done']);
   });
 
+  it('phòng khám tạm khóa (403 tenant-suspended): lỗi tạm, giữ mục, mở lại thì tự gửi; 403 khác vẫn là "cần xử lý"', async () => {
+    const store = await openStore();
+    const e = engine(store);
+    bff.fault(/POST/, { status: 403, body: { error: 'tenant-suspended', message: 'Phòng khám đang tạm khóa' } });
+    bff.fault(/POST/, { status: 403, body: { error: 'tenant-suspended', message: 'Phòng khám đang tạm khóa' } });
+    await e.enqueue([patientOp('Trần Thị Bình'), patientOp('Lê Văn Cường')]);
+    await e.run();
+    expect(Object.values(await statuses(e))).toEqual(['retry', 'retry']);
+    expect(e.state.attention).toBe(0);
+    await e.syncNow();
+    expect(Object.values(await statuses(e))).toEqual(['done', 'done']);
+
+    bff.fault(/POST/, { status: 403, body: { error: 'forbidden', message: 'Không có quyền' } });
+    await e.enqueue([patientOp('Phạm Thị Dung')]);
+    await e.run();
+    expect(Object.values(await statuses(e))).toContain('error');
+  });
+
   it('trình duyệt sập giữa "lưu" và "gửi": mở lại thì gửi đúng một lần', async () => {
     const before = await openStore();
     const crashed = engine(before);

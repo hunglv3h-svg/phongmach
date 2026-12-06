@@ -266,7 +266,7 @@ export class FakeStore implements ClinicStore {
   }
 }
 
-export function makeApp(options: { audit?: AuditSink; logStream?: Writable; simulator?: AppDeps['simulator']; now?: () => Date; rules?: AppDeps['rules'] } = {}) {
+export function makeApp(options: { audit?: AuditSink; logStream?: Writable; simulator?: AppDeps['simulator']; now?: () => Date; rules?: AppDeps['rules']; tenants?: AppDeps['tenants'] } = {}) {
   const stores = new Map<string, FakeStore>();
   const requested: string[] = [];
   const factory: StoreFactory = async (slug) => {
@@ -278,7 +278,7 @@ export function makeApp(options: { audit?: AuditSink; logStream?: Writable; simu
   const sessions = new SessionService('x'.repeat(40), 60);
   const app = buildApp({
     mode: 'demo',
-    tenants: tenantsFile,
+    tenants: options.tenants ?? tenantsFile,
     stores: factory,
     audit,
     sessions,
