@@ -13,6 +13,7 @@
 //   OWNER_LOGIN    mã đăng nhập (số điện thoại) của chủ phòng khám; bắt buộc khi có STAFF_FILE.
 //   OWNER_NAME     tên chủ phòng khám, mặc định "Chủ <tên phòng khám>".
 //   MEDPLUM_URL, MEDPLUM_ADMIN_EMAIL, MEDPLUM_ADMIN_PASSWORD   chỉ `create` cần (Medplum chỉ cho siêu quản trị tạo Project).
+//                  Không đặt tài khoản thì đọc .env của stack (infra/medplum/admin-credentials.mjs, T-SEC0).
 import { randomBytes } from 'node:crypto';
 import { existsSync } from 'node:fs';
 import { fileURLToPath, pathToFileURL } from 'node:url';

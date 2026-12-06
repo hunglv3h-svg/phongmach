@@ -10,7 +10,8 @@ Cần Docker (có `docker compose`), Node >= 18 và `openssl`.
 ```bash
 node infra/medplum/setup.mjs                                   # sinh .env + config/medplum.config.json (không commit)
 docker compose -f infra/medplum/docker-compose.yml up -d       # postgres 16, redis 7, medplum-server 5.2.0
-node infra/medplum/smoke-test.mjs                              # kiểm tra
+node infra/medplum/check-security.mjs                          # smoke test bảo mật (tài khoản mặc định, tự đăng ký)
+node infra/medplum/smoke-test.mjs                              # kiểm tra đầy đủ
 ```
 
 Lần khởi động đầu mất khoảng 1 phút (chạy ~100 migration). Server ở `http://localhost:8103`
@@ -25,9 +26,23 @@ Thử nghiệm hiệu năng và vòng đời phòng khám: xem [`experiments/`](
 - **Medplum không có trên npm dưới dạng `@medplum/server`.** Server được phát hành dưới dạng image Docker
   `medplum/medplum-server` (hoặc build từ mã nguồn). Các gói `@medplum/core`, `@medplum/fhirtypes`… có trên npm
   và dùng cho client / lớp Việt Nam hóa. Phiên bản được ghim ở `5.2.0`.
-- **Tài khoản siêu quản trị mặc định `admin@example.com` / `medplum_admin` hoạt động trên bản cài mới.**
-  Smoke test báo `FAIL` có chủ đích cho đến khi đổi mật khẩu. Đổi mật khẩu qua API cũng gọi kiểm tra
-  `api.pwnedpasswords.com` (xem dưới).
+- **Siêu quản trị (T-SEC0).** Bản cài Medplum mặc định có `admin@example.com` / `medplum_admin` (F1). `setup.mjs` đặt
+  `defaultSuperAdminEmail` / `defaultSuperAdminPassword` trong cấu hình nên Medplum tạo siêu quản trị
+  `superadmin@phongmach.local` với mật khẩu ngẫu nhiên ngay ở lần khởi động đầu; tài khoản mặc định không bao giờ có.
+  Tài khoản nằm ở `.env` (`MEDPLUM_ADMIN_EMAIL`, `MEDPLUM_ADMIN_PASSWORD`, không commit). Script dev (seed, kiểm thử tích
+  hợp, smoke test, thử nghiệm) đọc qua `admin-credentials.mjs`: biến môi trường nếu có, không thì `.env` của stack có
+  `MEDPLUM_PORT` trùng cổng của `MEDPLUM_URL`, ở thư mục này hoặc ở checkout gốc (worktree dùng chung stack dev).
+  Không còn mật khẩu mặc định trong mã.
+- **Stack dựng trước T-SEC0** (volume đã có `admin@example.com`): `node infra/medplum/secure-admin.mjs` đổi email và mật
+  khẩu của tài khoản đó, ghi tài khoản mới vào `.env` của stack, thu hồi các phiên còn hạn. `infra/dev-up.sh` tự chạy
+  bước này (stack đã khóa thì chỉ kiểm, một lần đăng nhập). Sau khi khóa stack dùng chung, nhánh nào chưa có T-SEC0 sẽ
+  đăng nhập siêu quản trị thất bại cho đến khi rebase lên `main`; demo Docker phải dựng lại với `--env-file` (README gốc).
+- **Đổi mật khẩu siêu quản trị không cần HIBP:** `node infra/medplum/secure-admin.mjs --rotate` (định kỳ hoặc khi nghi
+  lộ). Script băm bcrypt bằng chính image `medplum/medplum-server` đang ghim (`docker run`, mật khẩu qua biến môi trường)
+  rồi siêu quản trị `PATCH` `User` của mình (`passwordHash`), thu hồi các `Login` trong 15 ngày gần nhất (refresh token
+  sống 2 tuần) như Medplum tự làm khi đổi mật khẩu. Đã chạy thử khi chặn `api.pwnedpasswords.com` trong container
+  (`extra_hosts` trỏ về 127.0.0.1): `/auth/changepassword` của Medplum trả 500 `fetch failed`, còn script đổi được và mật
+  khẩu cũ bị từ chối. Cần Docker có image Medplum trên máy chạy script.
 - **Medplum gọi `api.pwnedpasswords.com` mỗi lần tạo user hoặc đặt mật khẩu**, không có công tắc cấu hình
   (quan sát trong mã nguồn server 5.2.0: `newuser`, `setpassword`, `changepassword`; thử thật với `newuser`). Mạng không ra được host đó thì các thao tác
   này lỗi `fetch failed`. Bản cấu hình ở đây tắt tự đăng ký (`registerEnabled: false`).
@@ -50,14 +65,18 @@ Thử nghiệm hiệu năng và vòng đời phòng khám: xem [`experiments/`](
 
 ## Smoke test kiểm tra gì
 
-Server lên, FHIR R4, tạo 2 phòng khám (mỗi phòng khám một `Project` + một `ClientApplication`), tạo
+`check-security.mjs` (chạy ở CI sau kiểm thử tích hợp, chỉ đọc): đăng nhập `admin@example.com` / `medplum_admin` bị
+từ chối; `/auth/newuser` và `/auth/newproject` bị từ chối vì `registerEnabled: false`. Ba yêu cầu này cùng hạn mức đăng
+nhập 5 lần/phút; gặp 429 thì script chờ một phút rồi thử lại.
+
+`smoke-test.mjs`: server lên, FHIR R4, tạo 2 phòng khám (mỗi phòng khám một `Project` + một `ClientApplication`), tạo
 Patient/Encounter/Condition/MedicationRequest, tìm theo số điện thoại và CCCD, cách ly dữ liệu giữa hai phòng
 khám (đọc/tìm/sửa chéo đều bị chặn), `AuditEvent`, lịch sử phiên bản, và tài khoản mặc định.
 Mã thoát 1 nếu có mục `FAIL`; `WARN` không làm hỏng kết quả.
 
 ## Trước khi đưa lên production (chưa làm)
 
-Đổi/vô hiệu tài khoản mặc định; TLS và reverse proxy (phải chuyển tiếp IP thật của client, vì hạn mức đăng nhập tính theo IP);
-Postgres có sao lưu liên tục (WAL/PITR) và bản sao; Redis bền vững; quản lý bí mật (không để khóa ký trong file);
-kiểm soát egress; giám sát và cảnh báo; chạy nhiều bản server sau bộ cân bằng tải. Không hạng mục nào ở đây đã
+Kho bí mật thật cho cấu hình Medplum (khóa ký JWT, mật khẩu CSDL đang nằm trong `config/medplum.config.json`, không
+commit nhưng là tệp rõ; T-IAC); TLS và reverse proxy (phải chuyển tiếp IP thật của client, vì hạn mức đăng nhập tính theo IP);
+Postgres có sao lưu liên tục (WAL/PITR) và bản sao; Redis bền vững; kiểm soát egress; giám sát và cảnh báo; chạy nhiều bản server sau bộ cân bằng tải. Không hạng mục nào ở đây đã
 được kiểm chứng.

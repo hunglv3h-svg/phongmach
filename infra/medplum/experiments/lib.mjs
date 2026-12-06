@@ -1,9 +1,8 @@
 // Hàm dùng chung cho các script thử nghiệm. Chỉ dùng cho dev/thử nghiệm.
 import { randomBytes } from 'node:crypto';
+import { adminCredentials } from '../admin-credentials.mjs';
 
 export const BASE = (process.env.MEDPLUM_URL ?? 'http://localhost:8103').replace(/\/$/, '');
-const ADMIN_EMAIL = process.env.MEDPLUM_ADMIN_EMAIL ?? 'admin@example.com';
-const ADMIN_PASSWORD = process.env.MEDPLUM_ADMIN_PASSWORD ?? 'medplum_admin';
 
 export async function http(method, path, { token, body, form, raw, contentType, headers } = {}) {
   const h = { ...(headers ?? {}) };
@@ -33,6 +32,7 @@ export async function http(method, path, { token, body, form, raw, contentType, 
 
 // Đăng nhập siêu quản trị. Đăng nhập bị giới hạn 5 lần/phút theo IP, nên gọi một lần mỗi script.
 export async function adminToken() {
+  const { email: ADMIN_EMAIL, password: ADMIN_PASSWORD } = adminCredentials(BASE);
   const verifier = randomBytes(32).toString('base64url');
   const login = await http('POST', '/auth/login', {
     body: { email: ADMIN_EMAIL, password: ADMIN_PASSWORD, scope: 'openid', codeChallenge: verifier, codeChallengeMethod: 'plain' },
