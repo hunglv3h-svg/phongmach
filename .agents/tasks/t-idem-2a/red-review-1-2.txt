@@ -1,0 +1,98 @@
+$ npx vitest run test/unit/quota.test.ts (services/bff)
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/compassionate-gauss-6103b4/services/bff
+
+ ❯ test/unit/quota.test.ts (4 tests | 1 failed) 3327ms
+   ❯ BFF khi Medplum báo hết hạn mức FHIR (429) (4)
+     × lỗi mã `throttled` không mang id của Medplum: vẫn 503 `busy` kèm Retry-After 16ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/unit/quota.test.ts > BFF khi Medplum báo hết hạn mức FHIR (429) > lỗi mã `throttled` không mang id của Medplum: vẫn 503 `busy` kèm Retry-After
+AssertionError: expected 500 to be 503 // Object.is equality
+
+- Expected
++ Received
+
+- 503
++ 500
+
+ ❯ test/unit/quota.test.ts:68:28
+     66|     store.listQueue = () => real.listQueue('2026-12-05');
+     67|     const res = await c.app.inject({ method: 'GET', url: '/api/queue',…
+     68|     expect(res.statusCode).toBe(503);
+       |                            ^
+     69|     expect(res.headers['retry-after']).toBe('1');
+     70|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 3 passed (4)
+   Start at  10:17:30
+   Duration  11.26s (import 56%, tests 32%, transform 12%)
+
+$ npx vitest run src/local/client.test.ts -t "có mạng mà" (apps/clinic-web)
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/compassionate-gauss-6103b4/apps/clinic-web
+
+ ❯ src/local/client.test.ts (31 tests | 2 failed | 20 skipped) 342ms
+   ❯ máy chủ lỗi tạm lúc có mạng: kết quả nằm trên máy mang `serverError`, mất mạng thật thì không (4)
+     × có mạng mà đồng bộ dừng (401): ký và tạo bệnh nhân mang `blocked`, không mang `serverError` 22ms
+     × có mạng mà mục bị giữ (mở hồ sơ đã xung đột 409): ký mang `blocked`, không mang `serverError` 12ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/local/client.test.ts > máy chủ lỗi tạm lúc có mạng: kết quả nằm trên máy mang `serverError`, mất mạng thật thì không > có mạng mà đồng bộ dừng (401): ký và tạo bệnh nhân mang `blocked`, không mang `serverError`
+AssertionError: expected [ 'offline', true, undefined ] to deeply equal [ 'offline', undefined, true ]
+
+- Expected
++ Received
+
+  [
+    "offline",
+-   undefined,
+    true,
++   undefined,
+  ]
+
+ ❯ src/local/client.test.ts:804:106
+    802|     const out = await client.complete({ visit: opened.context.visit, p…
+    803|     expect(engine.state.paused).toBe('unauthorized');
+    804|     expect([out.kind, (out as { serverError?: true }).serverError, (ou…
+       |                                                                                                          ^
+    805|     const created = await client.createPatient({ clientUuid: crypto.ra…
+    806|     expect([created.tentative, created.serverError, created.blocked]).…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/local/client.test.ts > máy chủ lỗi tạm lúc có mạng: kết quả nằm trên máy mang `serverError`, mất mạng thật thì không > có mạng mà mục bị giữ (mở hồ sơ đã xung đột 409): ký mang `blocked`, không mang `serverError`
+AssertionError: expected [ 'offline', true, undefined ] to deeply equal [ 'offline', undefined, true ]
+
+- Expected
++ Received
+
+  [
+    "offline",
+-   undefined,
+    true,
++   undefined,
+  ]
+
+ ❯ src/local/client.test.ts:820:106
+    818|     const out = await client.complete({ visit: opened.context.visit, p…
+    819|     expect(client.online).toBe(true);
+    820|     expect([out.kind, (out as { serverError?: true }).serverError, (ou…
+       |                                                                                                          ^
+    821|   });
+    822| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 9 passed | 20 skipped (31)
+   Start at  10:17:45
+   Duration  2.66s (import 64%, transform 22%, tests 14%)
+

@@ -1,0 +1,31 @@
+$ node e2e/offline-sign.mjs
+✓  1. tự thoát "Mất mạng" khi hết mục chờ: cắt /api ở tầng mạng (không sự kiện trình duyệt), bỏ chặn, thăm dò /api/health đưa về "Có mạng" trong ~30s
+✓  2. có mạng: cấp số 1 cho Nguyễn Văn An; máy đã nạp trước hàng chờ và hồ sơ (bộ đệm mã hóa)
+✓  3. mất mạng: tìm "nguyen van an" trong bộ đệm ("Mất mạng: chỉ tìm trong 1 hồ sơ trên máy này"), mở hồ sơ từ máy, vẫn thấy dị ứng Penicillin
+✓  4. mất mạng: tạo "Zq Ngoại Tuyến 2zkrc" và cấp số 002 (tạm); tìm lại được bằng CCCD trong bộ đệm
+✓  5. hàng chờ và màn hình chờ khi mất mạng: gộp ảnh chụp với lượt cấp trên máy, số có nhãn "tạm"; nút "Hủy" bị khóa (cần mạng)
+✓  6. gọi vào khám khi mất mạng: máy không có dị ứng của người mới nên đòi xác nhận "allergy-unknown"; tiền sử "chưa tải"
+✓  7. ký khi mất mạng: mã PM-261205-4Y1REP sinh ở máy, trang in có nhãn "KÝ KHI MẤT MẠNG", xuất PDF đúng 1 trang A5
+✓  8. đọc thẳng IndexedDB: 6 mục chờ và bộ đệm, không có tên, số điện thoại, CCCD, triệu chứng, thuốc ở dạng rõ
+✓  9. mất mạng: "Gửi đơn qua Zalo" (mô phỏng) vẫn mở bản xem trước từ dữ liệu trên máy, số đã che, không thuốc hay chẩn đoán, 0 yêu cầu mạng; Esc đóng
+✓ 10. có mạng lại: tự đồng bộ hết; máy chủ có đúng 1 bệnh nhân, 1 lượt khám, 1 đơn mã PM-261205-4Y1REP, giữ số 2
+✓ 11. mất phản hồi khi ký (máy chủ đã ghi): in từ máy, gửi lại cùng UUID, máy chủ vẫn chỉ có 1 lượt khám mới, mã PM-261205-1W89J3 trùng
+
+✗ Hỏng ở bước 12 
+ AssertionError [ERR_ASSERTION]: 503 lúc có mạng không được báo mất mạng: "Đã ký đơn khi mất mạng"
+    at file:///D:/My%20Documents%20D/UNIGIS/PM/phongmach/.claude/worktrees/compassionate-gauss-6103b4/apps/clinic-web/e2e/offline-sign.mjs:279:10 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 'Đã ký đơn khi mất mạng',
+  expected: /mất mạng/i,
+  operator: 'doesNotMatch',
+  diff: 'simple'
+}
+[ELIFECYCLE] Command failed with exit code 1.
+Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL
+
+  × "pnpm recursive run" failed in D:\My Documents
+  │ D\UNIGIS\PM\phongmach\.claude\worktrees\compassionate-gauss-
+  │ 6103b4\apps\clinic-web
+
+exit=1

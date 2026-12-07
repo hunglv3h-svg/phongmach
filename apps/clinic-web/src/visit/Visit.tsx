@@ -202,7 +202,15 @@ function VisitEditor({
                   : 'Trình duyệt không cho lưu trên máy: nháp chỉ giữ trong tab này, mất khi tải lại'}
           </small>
           {loadError && <small className="error draft-state" role="alert">{loadError}</small>}
-          {opened.offline && <small className="offline-note draft-state" data-testid="opened-offline">Mở khi mất mạng: dùng dữ liệu trên máy này; ký xong sẽ đồng bộ khi có mạng.</small>}
+          {opened.offline && (
+            <small className="offline-note draft-state" data-testid="opened-offline">
+              {opened.blocked
+                ? 'Chưa gửi lên máy chủ được: mở bằng dữ liệu trên máy này. Đồng bộ đang dừng hoặc có mục cần xử lý: xem danh sách chờ đồng bộ.'
+                : opened.serverError
+                  ? 'Máy chủ chưa nhận (đang bận hoặc lỗi): mở bằng dữ liệu trên máy này; ký xong máy sẽ tự gửi lại.'
+                  : 'Mở khi mất mạng: dùng dữ liệu trên máy này; ký xong sẽ đồng bộ khi có mạng.'}
+            </small>
+          )}
         </div>
         <div className="timer" role="timer" aria-label="Thời gian khám" data-testid="visit-timer">
           <span>Đã khám</span>

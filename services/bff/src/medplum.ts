@@ -1,4 +1,4 @@
-import { MedplumClient, OperationOutcomeError, isNotFound, normalizeOperationOutcome } from '@medplum/core';
+import { MedplumClient, OperationOutcomeError, getRateLimitReset, isNotFound, normalizeOperationOutcome } from '@medplum/core';
 import type { AllergyIntolerance, Bundle, ClinicalImpression, Condition, Encounter, List, MedicationRequest, Observation, Patient, Resource, Task } from '@medplum/fhirtypes';
 import {
   DEFAULT_RETRY,
@@ -73,6 +73,30 @@ const refId = (ref: string | undefined, type: string): string | undefined => (re
 const locationId = (location: string | undefined, type: string): string | undefined => refId(location, type)?.split('/')[0] || undefined;
 const ifMatch = (r: Resource): { headers: Record<string, string> } | undefined => (r.meta?.versionId ? { headers: { 'If-Match': `W/"${r.meta.versionId}"` } } : undefined);
 
+/**
+ * Medplum báo hết hạn mức FHIR (429 `too-many-requests`; `@medplum/core` đã tự thử lại nếu chỉ phải chờ ngắn) thì ném
+ * `BusyError` mang số giây tới lúc Medplum mở lại hạn mức: BFF trả 503 `busy` kèm Retry-After như khi hết lượt thử lại xung đột,
+ * không phải 500 (kế hoạch 5.9, giới hạn (m)(2)). Bọc cả client nên mọi lời gọi của kho đi qua một chỗ. Lời ghi của kho gửi
+ * lại được (`clientUuid` + `ifNoneExist`, F11); lời đọc thì đọc lại.
+ */
+export function quotaAsBusy(medplum: MedplumClient): MedplumClient {
+  const busy = (err: unknown): unknown =>
+    // ponytail: 429 có thân không phải OperationOutcome (ví dụ proxy trả HTML) không nhận ra được vì `@medplum/core` bỏ mã HTTP khi
+    // ném lỗi; khi đặt proxy trước Medplum thì bắt mã 429 qua tùy chọn `fetch` của MedplumClient.
+    err instanceof OperationOutcomeError && (err.outcome.id === 'too-many-requests' || err.outcome.issue?.[0]?.code === 'throttled') ? new BusyError('fhir-quota', Math.max(1, Math.ceil((getRateLimitReset(err.outcome) ?? 0) / 1000))) : err;
+  return new Proxy(medplum, {
+    get(target, key) {
+      const value: unknown = Reflect.get(target, key);
+      if (typeof value !== 'function') return value;
+      return (...args: unknown[]) => {
+        const out: unknown = value.apply(target, args);
+        // `search`, `readResource`… trả ReadablePromise (không phải Promise) nên nhận mọi thứ có `then`.
+        return typeof (out as PromiseLike<unknown> | undefined)?.then === 'function' ? Promise.resolve(out).catch((err: unknown) => Promise.reject(busy(err))) : out;
+      };
+    },
+  });
+}
+
 /** Bỏ bản trùng theo id, giữ lần xuất hiện đầu (thứ tự xếp hạng). */
 function uniqueById<T extends { id: string }>(items: T[]): T[] {
   const seen = new Set<string>();
@@ -88,11 +112,15 @@ function entries<T extends Resource>(bundle: Bundle, type: T['resourceType']): T
 }
 
 export class MedplumClinicStore implements ClinicStore {
+  private readonly medplum: MedplumClient;
+
   constructor(
-    private readonly medplum: MedplumClient,
+    medplum: MedplumClient,
     private readonly policy: RetryPolicy = DEFAULT_RETRY,
     private readonly conflict: ConflictRetry = DEFAULT_CONFLICT_RETRY
-  ) {}
+  ) {
+    this.medplum = quotaAsBusy(medplum);
+  }
 
   // ---------------------------------------------------------------------------------------------------- bệnh nhân
 
