@@ -34,6 +34,7 @@ Hoặc từng bước:
 ```bash
 pnpm install
 pnpm stack:up                 # PostgreSQL 16, Redis 7, Medplum 5.2.0; lần đầu mất khoảng 1 phút
+node infra/medplum/secure-admin.mjs   # chỉ cần với stack dựng trước T-SEC0: khóa admin@example.com (dev-up.sh tự chạy)
 pnpm seed                     # 2 phòng khám demo (cấp như `pnpm tenant create`), mỗi phòng 400 bệnh nhân giả (mất vài phút),
                               # kèm dị ứng, tiền sử và vài lượt khám cũ có đơn; SEED_PATIENTS=5 để nạp nhanh
 AUTH_MODE=demo pnpm dev:bff   # BFF ở http://127.0.0.1:8110 (chế độ demo, có nhãn; cổng đơn thuốc MÔ PHỎNG, hộp thư đi chạy nền)
@@ -88,8 +89,10 @@ infra/dev-up.sh --stop
 Dành cho buổi trình diễn với khách hàng: dựng giao diện và BFF trong Docker, **tái dùng** stack Medplum đang chạy sẵn trên máy (`phongmach-medplum`), **không** dựng lại backend. Cần Docker Desktop đang mở, Medplum đang chạy (`docker compose ls` thấy `phongmach-medplum running(3)`) và máy ra được Internet lúc seed (Medplum gọi `api.pwnedpasswords.com` và kiểm tra phiên bản). Một dòng:
 
 ```bash
-docker compose -p phongmach-demo -f infra/demo/docker-compose.yml up -d --build
+docker compose -p phongmach-demo --env-file "<thư mục đã dựng stack Medplum>/infra/medplum/.env" -f infra/demo/docker-compose.yml up -d --build
 ```
+
+`--env-file` đưa tài khoản siêu quản trị của stack Medplum (`MEDPLUM_ADMIN_EMAIL`, `MEDPLUM_ADMIN_PASSWORD`) vào bước seed; tệp compose không chứa bí mật nào (T-SEC0). Trên máy dev này stack dùng chung dựng từ checkout gốc, nên là `infra/medplum/.env` ở đó. Stack còn tài khoản mặc định thì chạy `node infra/medplum/secure-admin.mjs` trước. Khóa ký phiên của BFF trong container không cố định: khởi động lại container thì đăng nhập lại; muốn giữ phiên thì đặt `SESSION_SECRET` (>= 32 ký tự) trong môi trường khi chạy lệnh trên. Sau mỗi lần đổi mật khẩu siêu quản trị (`secure-admin.mjs`), chạy lại lệnh trên để container `seed` nhận tài khoản mới (Docker khởi động lại thì `seed` chạy lại với tài khoản lưu lúc tạo container).
 
 Lệnh này dựng hai thứ trong project **riêng** `phongmach-demo`:
 
@@ -220,3 +223,4 @@ pnpm trial:rehearsal              # diễn tập: hai bác sĩ thử đi trọn 
 - Nhật ký truy cập ghi vào file cục bộ (`services/bff/.data/`); chuyển ra kho bất biến ở M1 (T-AUD).
 - Service worker của PWA chỉ lưu vỏ ứng dụng, **không** lưu phản hồi API (có dữ liệu bệnh nhân). Dữ liệu dùng khi mất mạng nằm trong kho mã hóa nói trên.
 - `services/bff/.demo-tenants.json` chứa bí mật của các tài khoản máy Medplum; đã nằm trong `.gitignore`, không commit.
+- Bí mật (T-SEC0): tài khoản siêu quản trị Medplum, mật khẩu CSDL và khóa ký JWT nằm trong `infra/medplum/.env` và `config/` (sinh bởi `setup.mjs`, không commit); khóa phiên, khóa refresh và `TOTP_ENC_KEY` của BFF đọc từ biến môi trường (`services/bff/src/config.ts`, bắt buộc ở `AUTH_MODE=real`). `pnpm scan:secrets` quét kho mã tìm bí mật lọt vào (CI chạy mỗi lần đẩy). Chưa có kho bí mật thật (KMS/Vault) cho production: T-IAC.

@@ -36,7 +36,7 @@ describe('mã hóa bí mật TOTP', () => {
 describe('TOTP RFC 6238', () => {
   // Vector chuẩn RFC 6238, bí mật ASCII "12345678901234567890" (SHA1, 8 chữ số). Thư viện mặc định 6 chữ số
   // nên ta kiểm tính nhất quán sinh/kiểm tại cùng thời điểm + cửa sổ ±1 bước, không sleep.
-  const secret = 'JBSWY3DPEHPK3PXP';
+  const secret = 'JBSWY3DPEHPK3PXP'; // scan-secrets: allow — bí mật TOTP mẫu công khai, chỉ dùng trong kiểm thử
   it('mã sinh ra tự xác thực tại cùng thời điểm', () => {
     const t = new Date('2026-10-05T08:00:00Z');
     const code = generateTotp(secret, t);

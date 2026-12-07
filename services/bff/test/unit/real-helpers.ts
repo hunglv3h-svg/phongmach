@@ -15,7 +15,7 @@ export const TOTP_ENC_KEY = 'k'.repeat(40);
 export const ACCESS_SECRET = 'A'.repeat(40);
 export const REFRESH_SECRET = 'R'.repeat(40);
 /** Bí mật TOTP đã biết trước cho test tất định (base32). */
-export const KNOWN_TOTP_SECRET = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
+export const KNOWN_TOTP_SECRET = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP'; // scan-secrets: allow — bí mật TOTP mẫu công khai, chỉ dùng trong kiểm thử
 
 export const realTenants = parseTenantsFile({
   tenants: [

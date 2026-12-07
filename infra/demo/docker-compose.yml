@@ -2,7 +2,11 @@
 # Dựng seed + web (web GỘP cả BFF trong cùng container) và nối vào Medplum ĐANG CHẠY
 # qua host.docker.internal:8103. KHÔNG định nghĩa lại / recreate backend Medplum.
 #
-#   docker compose -p phongmach-demo -f infra/demo/docker-compose.yml up -d --build
+#   docker compose -p phongmach-demo --env-file <thư mục đã dựng stack Medplum>/infra/medplum/.env \
+#     -f infra/demo/docker-compose.yml up -d --build
+#
+# --env-file đưa vào tài khoản siêu quản trị của stack Medplum (MEDPLUM_ADMIN_EMAIL / MEDPLUM_ADMIN_PASSWORD, do
+# setup.mjs hoặc secure-admin.mjs ghi). Tệp này không commit; tệp compose này không chứa bí mật nào (T-SEC0).
 #
 # .demo-tenants.json do service 'seed' sinh được truyền sang BFF qua named volume dùng
 # chung 'demo-tenants' (mount tại /demo trong cả hai service, env TENANTS_FILE trỏ vào đó).
@@ -21,8 +25,9 @@ services:
       # Số bệnh nhân mỗi phòng khám. 300 cho bản demo dày; đổi bằng biến môi trường cùng tên khi cần
       # (ví dụ SEED_PATIENTS=50 docker compose ... up -d để dựng nhanh).
       SEED_PATIENTS: "${SEED_PATIENTS:-300}"
-      MEDPLUM_ADMIN_EMAIL: admin@example.com
-      MEDPLUM_ADMIN_PASSWORD: medplum_admin
+      # Lấy từ môi trường hoặc --env-file khi chạy compose (không có giá trị ở đây). Thiếu thì seed dừng và báo trong log.
+      MEDPLUM_ADMIN_EMAIL:
+      MEDPLUM_ADMIN_PASSWORD:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
@@ -48,9 +53,10 @@ services:
       # "Nhật ký truy cập" sẽ trắng. Nhật ký không chứa dữ liệu bệnh nhân (chỉ loại truy vấn, số kết
       # quả, id tài nguyên) và vẫn chỉ nằm trong volume Docker, không vào repo.
       AUDIT_FILE: /demo/audit.ndjson
-      # Bí mật phiên CỐ ĐỊNH chỉ cho demo (>=32 ký tự) để không mất phiên đăng nhập
-      # khi container restart. KHÔNG dùng ngoài demo.
-      SESSION_SECRET: phongmach-demo-session-secret-0123456789
+      # Khóa ký phiên lấy từ môi trường khi chạy compose (không commit). Không đặt: BFF tự sinh mỗi lần container
+      # chạy, khởi động lại thì phải đăng nhập lại. Muốn giữ phiên qua các lần khởi động lại: đặt SESSION_SECRET
+      # (>= 32 ký tự, ví dụ `openssl rand -hex 32`) trong môi trường hoặc trong tệp --env-file.
+      SESSION_SECRET:
     extra_hosts:
       - "host.docker.internal:host-gateway"
     volumes:
