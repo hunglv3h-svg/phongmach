@@ -37,12 +37,17 @@ Thử nghiệm hiệu năng và vòng đời phòng khám: xem [`experiments/`](
   khẩu của tài khoản đó, ghi tài khoản mới vào `.env` của stack, thu hồi các phiên còn hạn. `infra/dev-up.sh` tự chạy
   bước này (stack đã khóa thì chỉ kiểm, một lần đăng nhập). Sau khi khóa stack dùng chung, nhánh nào chưa có T-SEC0 sẽ
   đăng nhập siêu quản trị thất bại cho đến khi rebase lên `main`; demo Docker phải dựng lại với `--env-file` (README gốc).
+  Stack dựng từ thư mục khác (không thấy `.env` ở đây lẫn ở checkout gốc): script chỉ kiểm được, bằng
+  `MEDPLUM_ADMIN_EMAIL` / `MEDPLUM_ADMIN_PASSWORD` trong môi trường; muốn đổi thì chạy ở thư mục đã dựng stack.
 - **Đổi mật khẩu siêu quản trị không cần HIBP:** `node infra/medplum/secure-admin.mjs --rotate` (định kỳ hoặc khi nghi
   lộ). Script băm bcrypt bằng chính image `medplum/medplum-server` đang ghim (`docker run`, mật khẩu qua biến môi trường)
   rồi siêu quản trị `PATCH` `User` của mình (`passwordHash`), thu hồi các `Login` trong 15 ngày gần nhất (refresh token
   sống 2 tuần) như Medplum tự làm khi đổi mật khẩu. Đã chạy thử khi chặn `api.pwnedpasswords.com` trong container
   (`extra_hosts` trỏ về 127.0.0.1): `/auth/changepassword` của Medplum trả 500 `fetch failed`, còn script đổi được và mật
   khẩu cũ bị từ chối. Cần Docker có image Medplum trên máy chạy script.
+  Trong lúc đổi, `.env` giữ cả tài khoản cũ (`MEDPLUM_ADMIN_EMAIL_PREVIOUS`, `MEDPLUM_ADMIN_PASSWORD_PREVIOUS`) cho tới khi
+  tài khoản mới đăng nhập được. PATCH báo lỗi thì script hỏi máy chủ bằng cả hai tài khoản: còn nhận tài khoản cũ thì
+  trả lại `.env` cũ, nhận tài khoản mới thì đi tiếp, không rõ thì để nguyên cả hai và lần chạy sau thử cả hai.
 - **Medplum gọi `api.pwnedpasswords.com` mỗi lần tạo user hoặc đặt mật khẩu**, không có công tắc cấu hình
   (quan sát trong mã nguồn server 5.2.0: `newuser`, `setpassword`, `changepassword`; thử thật với `newuser`). Mạng không ra được host đó thì các thao tác
   này lỗi `fetch failed`. Bản cấu hình ở đây tắt tự đăng ký (`registerEnabled: false`).

@@ -28,6 +28,10 @@ export const RULES = [
   // NAME=giá trị (tệp .env) / NAME: giá trị (YAML), không có dấu nháy. Chỉ bắt chuỗi kiểu token đứng hết dòng,
   // để không nhầm với mã (`token: a.token,`, `password: z.string()`).
   ['gán giá trị chữ cho tên bí mật', new RegExp(String.raw`^\s*(?:export\s+)?${NAME}\s*[:=]\s*([A-Za-z0-9_+/=-]{8,})\s*$`, 'i')],
+  // Giá trị chữ làm mặc định khi thiếu biến môi trường: process.env.NAME ?? 'giá trị' / || "giá trị" (JS),
+  // ${NAME:-giá trị} (shell, compose). Chính kiểu mật khẩu mặc định mà T-SEC0 gỡ khỏi mã.
+  ['giá trị mặc định chữ cho tên bí mật', new RegExp(String.raw`\b${NAME}\b.*?(?:\?\?|\|\|)\s*['"\`]([^'"\`\s$]{8,})['"\`]`, 'i')],
+  ['giá trị mặc định chữ cho tên bí mật', new RegExp(String.raw`\$\{${NAME}:?-([^}'"\`\s$]{8,})\}`, 'i')],
 ];
 
 const ALLOW = 'scan-secrets: allow';
