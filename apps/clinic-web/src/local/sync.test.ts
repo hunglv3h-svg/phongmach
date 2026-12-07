@@ -151,6 +151,24 @@ describe('gửi lại sau lỗi', () => {
     expect(Object.values(await statuses(e))).toEqual(['done', 'done', 'done']);
   });
 
+  it('phòng khám tạm khóa (403 tenant-suspended): lỗi tạm, giữ mục, mở lại thì tự gửi; 403 khác vẫn là "cần xử lý"', async () => {
+    const store = await openStore();
+    const e = engine(store);
+    bff.fault(/POST/, { status: 403, body: { error: 'tenant-suspended', message: 'Phòng khám đang tạm khóa' } });
+    bff.fault(/POST/, { status: 403, body: { error: 'tenant-suspended', message: 'Phòng khám đang tạm khóa' } });
+    await e.enqueue([patientOp('Trần Thị Bình'), patientOp('Lê Văn Cường')]);
+    await e.run();
+    expect(Object.values(await statuses(e))).toEqual(['retry', 'retry']);
+    expect(e.state.attention).toBe(0);
+    await e.syncNow();
+    expect(Object.values(await statuses(e))).toEqual(['done', 'done']);
+
+    bff.fault(/POST/, { status: 403, body: { error: 'forbidden', message: 'Không có quyền' } });
+    await e.enqueue([patientOp('Phạm Thị Dung')]);
+    await e.run();
+    expect(Object.values(await statuses(e))).toContain('error');
+  });
+
   it('trình duyệt sập giữa "lưu" và "gửi": mở lại thì gửi đúng một lần', async () => {
     const before = await openStore();
     const crashed = engine(before);
@@ -303,7 +321,7 @@ describe('máy chủ từ chối (OFF-7)', () => {
 
   it('401: tạm dừng, không gửi gì thêm, không bỏ mục nào; đăng nhập lại (token mới) thì gửi tiếp', async () => {
     const store = await openStore();
-    let session: Session = { ...docSession, token: 'tok-expired' };
+    let session: Session = { ...docSession, token: 'tok-expired' }; // scan-secrets: allow — token giả của kiểm thử
     const e = engine(store, { session: () => session });
     const chain = offlineChain();
     await e.enqueue(chain.all);
@@ -428,7 +446,7 @@ describe('chỉ gửi mục của chính người đang đăng nhập (OFF-6)', 
     let session: Session | undefined = docSession;
     const e = engine(store, { session: () => session });
     const op = patientOp();
-    session = { token: 'tok-assistant', tenant: 'noi', userId: 'assistant' };
+    session = { token: 'tok-assistant', tenant: 'noi', userId: 'assistant' }; // scan-secrets: allow — token giả của kiểm thử
     await e.enqueue([op]);
     await e.syncNow();
     expect(bff.requests).toHaveLength(0);
@@ -443,7 +461,7 @@ describe('chỉ gửi mục của chính người đang đăng nhập (OFF-6)', 
     const assistant = { tenant: 'noi', userId: 'assistant' };
     bff.tokens.set('tok-assistant', { userId: 'assistant', name: 'Phụ tá' });
     const theirs = await openStore(assistant);
-    const e = engine(theirs, { owner: assistant, session: () => ({ token: 'tok-assistant', ...assistant }) });
+    const e = engine(theirs, { owner: assistant, session: () => ({ token: 'tok-assistant', ...assistant }) }); // scan-secrets: allow — token giả của kiểm thử
     await e.syncNow();
     expect(bff.requests).toHaveLength(0);
     expect(await mine.pendingCount()).toBe(1);
@@ -541,7 +559,7 @@ describe('OFF-8: chuyển mục chưa dứt điểm trong lúc giữ khóa, C1 �
     let session: Session | undefined = docSession;
     const e = engine(store, { session: () => session });
     const { op, promote } = completeOp();
-    session = { token: 'tok-assistant', tenant: 'noi', userId: 'assistant' };
+    session = { token: 'tok-assistant', tenant: 'noi', userId: 'assistant' }; // scan-secrets: allow — token giả của kiểm thử
     await e.enqueue([op]);
     const out = await e.submit(op.id, promote);
     expect(out).toEqual({ kind: 'offline' });
@@ -809,7 +827,7 @@ describe('thăm dò máy chủ khi mất mạng (lỗi "không tự thoát khi h
     // Phiên hết hạn: không thăm dò (để không che "Phiên đã hết hạn"). Dựng unauthorized bằng 401 thật rồi mất mạng.
     {
       const store = await openStore();
-      let session: Session = { ...docSession, token: 'tok-expired' };
+      let session: Session = { ...docSession, token: 'tok-expired' }; // scan-secrets: allow — token giả của kiểm thử
       const { e, reach } = withProbe(store, { session: () => session });
       await e.enqueue([patientOp()]);
       await e.run();

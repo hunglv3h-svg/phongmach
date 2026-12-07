@@ -4,7 +4,7 @@
 import { createHash } from 'node:crypto';
 import { chmodSync, copyFileSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname } from 'node:path';
-import type { Bundle, BundleEntry, Patient, Practitioner, Project } from '@medplum/fhirtypes';
+import type { Bundle, BundleEntry, Patient, Practitioner } from '@medplum/fhirtypes';
 import { getDrug, getIcd10, resolveLine } from '@phongmach/catalogs';
 import { makePrescriptionCode, vnDay, type SignedLine } from '@phongmach/clinical';
 import { buildPatient, clientUuidQuery, type NewPatientInput } from '@phongmach/fhir-vn-model';
@@ -55,12 +55,8 @@ async function reuse(): Promise<TenantsFile | undefined> {
 
 async function create(): Promise<TenantsFile> {
   const admin = await adminClient();
-  const tenant = await createTenantProject(admin, SLUG, CLINIC_NAME);
-  const project = await admin.readResource('Project', tenant.projectId);
-  await admin.updateResource<Project>({
-    ...project,
-    systemSetting: [...(project.systemSetting ?? []), { name: 'userFhirQuota', valueInteger: FHIR_QUOTA }, { name: 'totalFhirQuota', valueInteger: FHIR_QUOTA }],
-  });
+  // Cấp như phòng khám thật (T-TEN: AccessPolicy, link danh mục), hạn mức đặt ở bước cấp.
+  const tenant = await createTenantProject(admin, SLUG, CLINIC_NAME, FHIR_QUOTA);
   const medplum = await tenantClient(MEDPLUM_URL, tenant);
   const users: TenantsFile['users'] = [];
   for (const u of USERS) {

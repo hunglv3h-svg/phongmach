@@ -175,7 +175,7 @@ describe('B3 — audit login/denied fail-closed, không PII', () => {
     const logs = captureLogs();
     const { app } = await makeReal({ ...staff(), logStream: logs.stream });
     await app.inject({ method: 'POST', url: '/api/session', payload: { loginId: '0900000001' } }); // thiếu password → 400
-    await app.inject({ method: 'POST', url: '/api/session', payload: { loginId: '0900000001', password: 'secretpw999' } });
+    await app.inject({ method: 'POST', url: '/api/session', payload: { loginId: '0900000001', password: 'secretpw999' } }); // scan-secrets: allow — mật khẩu giả của kiểm thử
     const text = logs.text();
     for (const secret of ['secretpw999', '0900000001', PASS]) expect(text).not.toContain(secret);
   });
@@ -236,7 +236,7 @@ describe('quản trị owner tạo nhân viên', () => {
       method: 'POST',
       url: '/api/staff',
       headers: { authorization: `Bearer ${ownerToken}` },
-      payload: { userId: 'new1', loginId: '0911111111', name: 'NV Mới', role: 'assistant', tenants: ['a'], password: 'mkManh12345' },
+      payload: { userId: 'new1', loginId: '0911111111', name: 'NV Mới', role: 'assistant', tenants: ['a'], password: 'mkManh12345' }, // scan-secrets: allow — mật khẩu giả của kiểm thử
     });
     expect(created.statusCode).toBe(201);
     const { token: assistantToken } = await loginAssistant(app);
@@ -244,7 +244,7 @@ describe('quản trị owner tạo nhân viên', () => {
       method: 'POST',
       url: '/api/staff',
       headers: { authorization: `Bearer ${assistantToken}` },
-      payload: { userId: 'new2', loginId: '0922222222', name: 'x', role: 'assistant', tenants: ['a'], password: 'mkManh12345' },
+      payload: { userId: 'new2', loginId: '0922222222', name: 'x', role: 'assistant', tenants: ['a'], password: 'mkManh12345' }, // scan-secrets: allow — mật khẩu giả của kiểm thử
     });
     expect(denied.statusCode).toBe(403);
   });

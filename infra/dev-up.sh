@@ -139,6 +139,12 @@ else
   [ "$(http "$MEDPLUM/healthcheck")" = 200 ] || fail "Medplum không sẵn sàng sau 3 phút (docker compose -f infra/medplum/docker-compose.yml logs medplum-server)"
 fi
 
+# 3b. Tài khoản siêu quản trị (T-SEC0). Stack dựng bằng setup.mjs từ T-SEC0 đã có tài khoản riêng: chỉ kiểm.
+# Stack dựng trước đó còn admin@example.com / medplum_admin: đổi email và mật khẩu (không gọi HIBP), ghi vào .env của stack
+# (stack dùng chung dựng từ checkout gốc thì ghi vào .env ở đó). Seed và kiểm thử đọc tài khoản qua infra/medplum/admin-credentials.mjs.
+say "kiểm tài khoản siêu quản trị Medplum"
+node infra/medplum/secure-admin.mjs || fail "infra/medplum/secure-admin.mjs lỗi (xem thông báo ở trên)"
+
 # 4. Dữ liệu demo. Chạy lại seed an toàn (không tạo trùng) nhưng mất thời gian, nên chỉ nạp khi chưa có file phòng khám.
 if [ ! -f services/bff/.demo-tenants.json ]; then
   say "nạp dữ liệu demo (SEED_PATIENTS=${SEED_PATIENTS:-5})"

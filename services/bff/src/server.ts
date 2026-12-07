@@ -8,7 +8,7 @@ import { MedplumTenants } from './medplum.js';
 import { startOutboxWorker } from './outbox.js';
 import { SessionService } from './session.js';
 import { SqliteSessionStore } from './sessionStore.js';
-import { loadTenantsFile } from './tenants.js';
+import { watchTenantsFile } from './tenants.js';
 
 // loadConfig ném nếu AUTH_MODE thiếu/sai hoặc (ở real) thiếu khóa bắt buộc ⇒ thoát trước khi listen.
 const config = loadConfig();
@@ -18,11 +18,12 @@ if (config.mode === 'demo' && config.host !== '127.0.0.1' && config.host !== 'lo
   process.exit(1);
 }
 
-const tenants = loadTenantsFile(config.tenantsFile);
+// Sổ phòng khám sống: `pnpm tenant create|suspend|reopen` có hiệu lực ngay, không cần khởi động lại BFF (T-TEN).
+const tenants = watchTenantsFile(config.tenantsFile);
 const audit = new NdjsonAuditSink(config.auditFile);
 const retry = { baseMs: config.outbox.baseMs, capMs: config.outbox.capMs, maxAttempts: config.outbox.maxAttempts, leaseMs: 60_000 };
 const conflict = loggedConflictRetry(() => app.log);
-const stores = new MedplumTenants(config.medplumUrl, tenants.tenants, retry, conflict).store;
+const stores = new MedplumTenants(config.medplumUrl, () => tenants.tenants, retry, conflict).store;
 const simulator = config.simulateGateway ? new SimulatedGateway() : undefined;
 
 // Ở mode 'real': kho phiên có thu hồi + danh tính nhân viên; access ngắn, refresh dài, verify kiểm thu hồi sid.
@@ -48,7 +49,7 @@ const app = buildApp({
 });
 const outbox = simulator
   ? startOutboxWorker(
-      { tenants: tenants.tenants.map((t) => t.slug), stores, gateway: simulator, audit, onError: (tenant, err) => app.log.error({ tenant, errName: err.name, errMessage: err.message }, 'hộp thư đi lỗi') },
+      { tenants: () => tenants.tenants.map((t) => t.slug), stores, gateway: simulator, audit, onError: (tenant, err) => app.log.error({ tenant, errName: err.name, errMessage: err.message }, 'hộp thư đi lỗi') },
       config.outbox.pollMs
     )
   : undefined;

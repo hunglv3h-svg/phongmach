@@ -8,14 +8,14 @@ import { generateTotp } from '../../src/identity/totp.js';
 import { SessionService } from '../../src/session.js';
 import { SqliteSessionStore } from '../../src/sessionStore.js';
 import type { StoreFactory } from '../../src/store.js';
-import { parseTenantsFile } from '../../src/tenants.js';
+import { parseTenantsFile, type TenantsFile } from '../../src/tenants.js';
 import { FakeStore } from './helpers.js';
 
 export const TOTP_ENC_KEY = 'k'.repeat(40);
 export const ACCESS_SECRET = 'A'.repeat(40);
 export const REFRESH_SECRET = 'R'.repeat(40);
 /** Bí mật TOTP đã biết trước cho test tất định (base32). */
-export const KNOWN_TOTP_SECRET = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP';
+export const KNOWN_TOTP_SECRET = 'JBSWY3DPEHPK3PXPJBSWY3DPEHPK3PXP'; // scan-secrets: allow — bí mật TOTP mẫu công khai, chỉ dùng trong kiểm thử
 
 export const realTenants = parseTenantsFile({
   tenants: [
@@ -35,6 +35,7 @@ export interface MakeRealOptions {
   accessTtlMinutes?: number;
   refreshTtlMs?: number;
   rateLimit?: { maxFailures: number; windowMs: number };
+  tenants?: TenantsFile;
 }
 
 export async function makeReal(options: MakeRealOptions = {}) {
@@ -67,7 +68,7 @@ export async function makeReal(options: MakeRealOptions = {}) {
 
   const app = buildApp({
     mode: 'real',
-    tenants: realTenants,
+    tenants: options.tenants ?? realTenants,
     stores: factory,
     audit,
     sessions,

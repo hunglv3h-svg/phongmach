@@ -4,8 +4,13 @@
 //   node infra/medplum/setup.mjs [--force] [--no-rate-limits] [--dir <thư mục>]
 //
 // Tạo ra (cả hai đã nằm trong .gitignore, KHÔNG commit):
-//   .env                         mật khẩu Postgres / Redis, dùng bởi docker-compose.yml
+//   .env                         mật khẩu Postgres / Redis (docker-compose.yml dùng) và tài khoản siêu quản trị
+//                                MEDPLUM_ADMIN_EMAIL / MEDPLUM_ADMIN_PASSWORD (script dev đọc qua admin-credentials.mjs)
 //   config/medplum.config.json   cấu hình server Medplum, gồm khóa ký JWT
+//
+// Siêu quản trị: Medplum tạo tài khoản này ở lần khởi động đầu (seed) từ defaultSuperAdminEmail/Password, nên stack
+// mới không bao giờ có admin@example.com / medplum_admin (T-SEC0, phát hiện F1). Seed băm mật khẩu tại chỗ, không gọi
+// HIBP (F2). Stack dựng trước T-SEC0 thì chạy secure-admin.mjs.
 //
 // Không ghi đè nếu file đã có (đổi mật khẩu sẽ làm hỏng volume Postgres cũ) trừ khi có --force.
 // --no-rate-limits tắt hạn mức FHIR và đăng nhập, chỉ để đo hiệu năng / nạp dữ liệu thử (xem experiments/).
@@ -19,6 +24,7 @@ import { randomBytes, randomUUID } from 'node:crypto';
 import { chmodSync, existsSync, mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
+import { ADMIN_EMAIL } from './admin-credentials.mjs';
 
 const dirArg = process.argv.indexOf('--dir');
 const dir = dirArg > 0 && process.argv[dirArg + 1] ? resolve(process.argv[dirArg + 1]) : dirname(fileURLToPath(import.meta.url));
@@ -36,6 +42,7 @@ const secret = () => randomBytes(18).toString('base64url');
 const pgPassword = secret();
 const redisPassword = secret();
 const keyPassphrase = secret();
+const adminPassword = randomBytes(24).toString('base64url');
 
 // Khóa ký JWT: RSA 2048 mã hóa bằng passphrase (định dạng PKCS#8 mà Medplum đọc được).
 const signingKey = execFileSync(
@@ -64,6 +71,8 @@ const config = {
   signingKey,
   signingKeyPassphrase: keyPassphrase,
   supportEmail: 'support@localhost',
+  defaultSuperAdminEmail: ADMIN_EMAIL,
+  defaultSuperAdminPassword: adminPassword,
   database: { host: 'postgres', port: 5432, dbname: 'medplum', username: 'medplum', password: pgPassword },
   redis: { host: 'redis', port: 6379, password: redisPassword },
   // Lưu AuditEvent cho mọi thao tác đọc/ghi (mặc định Medplum chỉ ghi vào log). Xem kế hoạch, mục T-AUD.
@@ -75,7 +84,12 @@ const config = {
 };
 
 mkdirSync(join(dir, 'config'), { recursive: true });
-writeFileSync(envPath, `POSTGRES_PASSWORD=${pgPassword}\nREDIS_PASSWORD=${redisPassword}\nMEDPLUM_PORT=${port}\n`, { mode: 0o600 });
+writeFileSync(
+  envPath,
+  `POSTGRES_PASSWORD=${pgPassword}\nREDIS_PASSWORD=${redisPassword}\nMEDPLUM_PORT=${port}\n` +
+    `MEDPLUM_ADMIN_EMAIL=${ADMIN_EMAIL}\nMEDPLUM_ADMIN_PASSWORD=${adminPassword}\n`,
+  { mode: 0o600 }
+);
 // Container chạy bằng uid 1000 nên file cấu hình phải đọc được; chứa bí mật nên chỉ dùng cho dev.
 writeFileSync(configPath, JSON.stringify(config, null, 2) + '\n', { mode: 0o644 });
 chmodSync(envPath, 0o600);

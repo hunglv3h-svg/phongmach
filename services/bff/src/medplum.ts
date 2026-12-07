@@ -718,28 +718,28 @@ export class MedplumClinicStore implements ClinicStore {
 /** Mỗi phòng khám một MedplumClient đăng nhập bằng tài khoản máy riêng (client credentials). */
 export class MedplumTenants {
   private readonly clients = new Map<string, Promise<MedplumClient>>();
-  private readonly tenants: Map<string, Tenant>;
 
   constructor(
     private readonly baseUrl: string,
-    tenants: Tenant[],
+    /** Danh sách cố định, hoặc hàm đọc sổ phòng khám sống (`watchTenantsFile`) để phòng khám vừa tạo dùng được ngay. */
+    private readonly tenants: readonly Tenant[] | (() => readonly Tenant[]),
     private readonly policy: RetryPolicy = DEFAULT_RETRY,
     private readonly conflict: ConflictRetry = DEFAULT_CONFLICT_RETRY
-  ) {
-    this.tenants = new Map(tenants.map((t) => [t.slug, t]));
-  }
+  ) {}
 
   readonly store: StoreFactory = async (slug) => new MedplumClinicStore(await this.client(slug), this.policy, this.conflict);
 
   private client(slug: string): Promise<MedplumClient> {
-    const tenant = this.tenants.get(slug);
+    const tenant = (typeof this.tenants === 'function' ? this.tenants() : this.tenants).find((t) => t.slug === slug);
     if (!tenant) return Promise.reject(new Error(`Phòng khám không tồn tại: ${slug}`));
-    let client = this.clients.get(slug);
+    // Khóa theo cả tài khoản máy: sổ đổi tài khoản máy / bí mật / Project của slug (sổ đọc lại khi tệp đổi) thì đăng nhập lại.
+    const key = [slug, tenant.projectId, tenant.clientId, tenant.secret].join('|');
+    let client = this.clients.get(key);
     if (!client) {
       client = this.login(tenant);
-      this.clients.set(slug, client);
+      this.clients.set(key, client);
       // Đăng nhập lỗi thì lần sau thử lại thay vì giữ kết quả lỗi mãi.
-      client.catch(() => this.clients.delete(slug));
+      client.catch(() => this.clients.delete(key));
     }
     return client;
   }
