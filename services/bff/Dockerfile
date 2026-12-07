@@ -13,6 +13,8 @@ WORKDIR /app
 COPY package.json pnpm-workspace.yaml pnpm-lock.yaml tsconfig.base.json ./
 COPY packages/ ./packages/
 COPY services/bff/ ./services/bff/
+# scripts/medplum-admin.ts (seed) đọc tài khoản siêu quản trị qua tệp này; trong container chỉ từ biến môi trường.
+COPY infra/medplum/admin-credentials.mjs ./infra/medplum/
 # --frozen-lockfile đòi MỌI importer trong lockfile có mặt. apps/clinic-web là một
 # workspace project; chỉ cần manifest của nó (KHÔNG cần source) để pnpm giải workspace.
 COPY apps/clinic-web/package.json ./apps/clinic-web/package.json

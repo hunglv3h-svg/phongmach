@@ -8,11 +8,12 @@
 // Yêu cầu Node >= 18 (fetch có sẵn). Không cần cài thêm gói nào.
 // Script tạo 2 project (phòng khám A, B) trên server đang chạy, mỗi project có một
 // ClientApplication (tài khoản máy) — đúng cách lớp "Việt Nam hóa" sẽ gọi Medplum.
-// Cần quyền siêu quản trị để tạo project; mặc định dùng tài khoản của bản cài mới,
-// hoặc đặt MEDPLUM_ADMIN_EMAIL / MEDPLUM_ADMIN_PASSWORD.
+// Cần quyền siêu quản trị để tạo project: MEDPLUM_ADMIN_EMAIL / MEDPLUM_ADMIN_PASSWORD hoặc .env của stack
+// (admin-credentials.mjs). Tài khoản mặc định của Medplum đã bị khóa (T-SEC0), mục 8 kiểm điều đó.
 // Chỉ chạy trên môi trường dev/thử nghiệm.
 
 import { randomBytes, randomUUID } from 'node:crypto';
+import { adminCredentials } from './admin-credentials.mjs';
 
 const BASE = (process.argv[2] ?? 'http://localhost:8103').replace(/\/$/, '');
 const results = [];
@@ -48,8 +49,8 @@ async function http(method, path, { token, body, form } = {}) {
   return { status: res.status, json, text, ms };
 }
 
-const ADMIN_EMAIL = process.env.MEDPLUM_ADMIN_EMAIL ?? 'admin@example.com';
-const ADMIN_PASSWORD = process.env.MEDPLUM_ADMIN_PASSWORD ?? 'medplum_admin';
+const { email: ADMIN_EMAIL, password: ADMIN_PASSWORD } = adminCredentials(BASE);
+const DEFAULT_PASSWORD = 'medplum_admin'; // scan-secrets: allow — mật khẩu mặc định công khai của Medplum, mục 8 kiểm rằng nó bị từ chối
 
 async function superAdminToken() {
   const verifier = randomBytes(32).toString('base64url');
@@ -210,11 +211,11 @@ async function main() {
   // 8. Tài khoản siêu quản trị mặc định của bản cài mới (admin@example.com / medplum_admin).
   //    Nếu script vừa đăng nhập bằng đúng thông tin mặc định thì tài khoản đó đang hoạt động — không cần thử lại.
   //    (Đăng nhập bị giới hạn 5 lần/phút, HTTP 429 KHÔNG chứng minh tài khoản đã bị vô hiệu.)
-  const usingDefaults = ADMIN_EMAIL === 'admin@example.com' && ADMIN_PASSWORD === 'medplum_admin';
+  const usingDefaults = ADMIN_EMAIL === 'admin@example.com' && ADMIN_PASSWORD === DEFAULT_PASSWORD;
   let defaultStatus = 200;
   if (!usingDefaults) {
     const probe = await http('POST', '/auth/login', {
-      body: { email: 'admin@example.com', password: 'medplum_admin', scope: 'openid', codeChallenge: 'x', codeChallengeMethod: 'plain' },
+      body: { email: 'admin@example.com', password: DEFAULT_PASSWORD, scope: 'openid', codeChallenge: 'x', codeChallengeMethod: 'plain' },
     });
     defaultStatus = probe.status;
   }
