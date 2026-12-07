@@ -53,6 +53,22 @@ describe('BFF khi Medplum báo hết hạn mức FHIR (429)', () => {
     expect(res.json()).toMatchObject({ error: 'busy', retry: true });
   });
 
+  // Review PR #31, điểm 2: OperationOutcome bị chặn theo hạn mức (mã `throttled`) mà không mang id `too-many-requests` của
+  // Medplum (ví dụ do một lớp khác trả, hay đã qua chuẩn hóa) cũng phải thành `busy`.
+  it('lỗi mã `throttled` không mang id của Medplum: vẫn 503 `busy` kèm Retry-After', async () => {
+    const c = makeApp();
+    const token = await login(c.app, 'a', 'a-assistant');
+    const store = (await c.factory('a')) as FakeStore;
+    const throttledOnly = async () => {
+      throw new OperationOutcomeError({ resourceType: 'OperationOutcome', issue: [{ severity: 'error', code: 'throttled', details: { text: 'Too Many Requests' } }] });
+    };
+    const real = new MedplumClinicStore({ search: throttledOnly, searchResources: throttledOnly } as unknown as MedplumClient);
+    store.listQueue = () => real.listQueue('2026-12-05');
+    const res = await c.app.inject({ method: 'GET', url: '/api/queue', headers: { authorization: `Bearer ${token}` } });
+    expect(res.statusCode).toBe(503);
+    expect(res.headers['retry-after']).toBe('1');
+  });
+
   it('lỗi khác của Medplum vẫn là 500 (chỉ 429 mới thành `busy`)', async () => {
     const c = makeApp();
     const token = await login(c.app, 'a', 'a-assistant');

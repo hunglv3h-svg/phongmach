@@ -790,4 +790,33 @@ describe('máy chủ lỗi tạm lúc có mạng: kết quả nằm trên máy m
     const out = await client.complete({ visit: opened.context.visit, patient: opened.context.patient, draft, withRx: true, allergiesKnown: false, acks: [] });
     expect([created.serverError, queued.serverError, opened.serverError, out.kind, (out as { serverError?: boolean }).serverError]).toEqual([undefined, undefined, undefined, 'offline', undefined]);
   });
+
+  // Review PR #31, điểm 1: có mạng nhưng máy KHÔNG tự gửi (đồng bộ dừng vì 401, hoặc mục bị mục cần xử lý giữ lại) thì không được
+  // báo "máy chủ chưa nhận… máy sẽ tự gửi lại": kết quả mang `blocked`, không mang `serverError`.
+  it('có mạng mà đồng bộ dừng (401): ký và tạo bệnh nhân mang `blocked`, không mang `serverError`', async () => {
+    const item = serverVisit();
+    const opened = await client.openVisit(item);
+    const draft = signedDraft({ ...newDraft(), openedAt: opened.openedAt, openedOffline: false });
+    await store.putDraft(item.id, draft);
+    bff.tokens.delete('tok-doc');
+    const out = await client.complete({ visit: opened.context.visit, patient: opened.context.patient, draft, withRx: true, allergiesKnown: true, acks: [] });
+    expect(engine.state.paused).toBe('unauthorized');
+    expect([out.kind, (out as { serverError?: true }).serverError, (out as { blocked?: true }).blocked]).toEqual(['offline', undefined, true]);
+    const created = await client.createPatient({ clientUuid: crypto.randomUUID(), fullName: 'Zq Lê Văn Dừng', phone: '0901234503' });
+    expect([created.tentative, created.serverError, created.blocked]).toEqual([true, undefined, true]);
+  });
+
+  it('có mạng mà mục bị giữ (mở hồ sơ đã xung đột 409): ký mang `blocked`, không mang `serverError`', async () => {
+    const item = serverVisit();
+    goOffline();
+    const opened = await client.openVisit(item);
+    const draft = signedDraft({ ...newDraft(), openedAt: opened.openedAt, openedOffline: true });
+    await store.putDraft(item.id, draft);
+    const visit = bff.visits.get(item.id)!;
+    visit.item = { ...visit.item, status: 'in-exam', doctorUserId: 'khac', doctorName: 'BS. Khác' };
+    await goOnline();
+    const out = await client.complete({ visit: opened.context.visit, patient: opened.context.patient, draft, withRx: true, allergiesKnown: opened.allergiesKnown, acks: [] });
+    expect(client.online).toBe(true);
+    expect([out.kind, (out as { serverError?: true }).serverError, (out as { blocked?: true }).blocked]).toEqual(['offline', undefined, true]);
+  });
 });
