@@ -7,8 +7,8 @@ packages/rules typecheck$ tsc -p tsconfig.json
 packages/rules typecheck: Done
 packages/clinical typecheck$ tsc -p tsconfig.json
 packages/clinical typecheck: Done
-packages/print typecheck$ tsc -p tsconfig.json
 packages/trial typecheck$ tsc -p tsconfig.json
+packages/print typecheck$ tsc -p tsconfig.json
 packages/print typecheck: Done
 packages/trial typecheck: Done
 services/bff typecheck$ tsc -p tsconfig.json

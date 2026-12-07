@@ -1,0 +1,9 @@
+# Đột biến M9-bo-nhan-ma-throttled: trong services/bff/src/medplum.ts thay
+#    || err.outcome.issue?.[0]?.code === 'throttled'
+# bằng
+#   
+     × lỗi mã `throttled` không mang id của Medplum: vẫn 503 `busy` kèm Retry-After 13ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected 500 to be 503 // Object.is equality
+ Test Files  1 failed (1)
+      Tests  1 failed | 3 passed (4)

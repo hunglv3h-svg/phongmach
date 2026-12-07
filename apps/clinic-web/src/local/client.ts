@@ -8,6 +8,7 @@ import { ApiError, api, type AuthState, type CompleteRequest, type CompleteRespo
 import { localPrescriptionCode, printLocal } from '../print';
 import { parseNum, toCompleteRequest, toLineInput, type Draft } from '../visit/draft';
 import { adoptedVisits, mergeQueue, nextLocalNumber, searchLocal, type CachedPatient, type LocalQueueItem, type QueueSnapshot, type SignedOffline } from './cache';
+import { depState } from './deps';
 import { isTmp, newTmpId, type AnyOp, type NewOp, type Op, type OpDisplay, type Payloads } from './ops';
 import { isTerminal, type Change, type LocalStore } from './store';
 import type { Outcome, SyncEngine } from './sync';
@@ -28,8 +29,9 @@ export interface Opened {
   /** Lúc mở theo đồng hồ của máy này (OFF-3). */
   openedAt: string;
   offline: boolean;
-  /** Mở bằng dữ liệu trên máy vì máy chủ chưa nhận (lỗi tạm lúc vẫn có mạng), không phải vì mất mạng. */
+  /** Vì sao mở bằng dữ liệu trên máy khi vẫn có mạng (xem `NotSent`). */
   serverError?: true;
+  blocked?: true;
   /** false: máy không có dữ liệu dị ứng của bệnh nhân này, phải xác nhận `allergy-unknown`. */
   allergiesKnown: boolean;
   /** false: tiền sử và lịch sử khám chưa có trên máy ("chưa tải"). */
@@ -41,11 +43,18 @@ export interface Opened {
   cccdKnown: boolean;
 }
 
+/**
+ * Vì sao một kết quả nằm lại trên máy khi vẫn có mạng (kế hoạch 5.9, giới hạn (m)(3)). Không có trường nào: mất mạng.
+ * `serverError`: máy chủ lỗi tạm (5xx, 503 `busy`, 429) hoặc mục trước còn chờ máy chủ; máy tự gửi lại.
+ * `blocked`: đồng bộ đang dừng (401, phiên không phải chủ kho) hoặc mục bị một mục cần xử lý giữ lại; máy KHÔNG tự gửi.
+ */
+export type NotSent = { serverError?: true; blocked?: true };
+
 export type SignOutcome =
   /** Máy chủ đã nhận (có mạng): như trước M0-S3. */
   | { kind: 'online'; response: CompleteResponse; detail?: PrescriptionDetail }
   /** Ký khi mất mạng: đã lưu bền trên máy rồi mới in từ dữ liệu trên máy; chờ đồng bộ. `serverError`: vì máy chủ chưa nhận, không vì mất mạng. */
-  | { kind: 'offline'; opId: string; detail?: PrescriptionDetail; printError?: string; serverError?: true }
+  | ({ kind: 'offline'; opId: string; detail?: PrescriptionDetail; printError?: string } & NotSent)
   /** Máy chủ kiểm tra lại và không cho ký (có mạng): hiện tại chỗ, bản nháp còn nguyên. */
   | { kind: 'rules'; rejected: RulesRejected }
   | { kind: 'failed'; message: string };
@@ -90,12 +99,17 @@ export class OfflineClient {
   }
 
   /**
-   * Gắn vào kết quả nằm lại trên máy: còn "có mạng" nghĩa là lần gửi gần nhất tới được máy chủ và nhận lỗi tạm (5xx, 503 `busy`,
-   * 429) hoặc mục trước nó còn chờ máy chủ, nên giao diện báo "Máy chủ chưa nhận" thay cho "Mất mạng" (kế hoạch 5.9, giới hạn
-   * (m)(3)). Đọc trước khi đánh thức bộ máy gửi, để một lần gửi chạy sau không đổi câu trả lời.
+   * Gắn vào kết quả của mục `opId` còn nằm lại trên máy, để giao diện không báo "Mất mạng" khi vẫn có mạng, cũng không hứa "máy sẽ
+   * tự gửi lại" khi đồng bộ đang dừng hay mục bị giữ (xem `NotSent`). Đọc trước khi đánh thức bộ máy gửi. Kho vừa bị đóng (đăng
+   * xuất vì 401 đúng lúc ký) thì coi là đồng bộ dừng.
    */
-  private serverErrorFlag(): { serverError?: true } {
-    return this.online ? { serverError: true } : {};
+  private async notSent(opId: string): Promise<NotSent> {
+    if (!this.online) return {};
+    if (this.engine.state.paused) return { blocked: true };
+    const ops = await this.engine.ops().catch(() => undefined);
+    const op = ops?.find((o) => o.id === opId);
+    if (!ops || (op && depState(op, new Map(ops.map((o) => [o.id, o]))).kind === 'held')) return { blocked: true };
+    return { serverError: true };
   }
 
   clinicName(): string {
@@ -310,7 +324,7 @@ export class OfflineClient {
    * Tạo bệnh nhân. Có mạng: gửi ngay, trả bệnh nhân của máy chủ. Mất mạng: trả bản trên máy với id tạm, giữ trong bộ đệm
    * (kèm CCCD đầy đủ để tìm được khi mất mạng). Máy chủ từ chối khi gửi ngay: ném `RejectedError` (biểu mẫu còn nguyên).
    */
-  async createPatient(input: NewPatient): Promise<{ patient: PatientSummary; created: boolean; tentative: boolean; serverError?: true }> {
+  async createPatient(input: NewPatient): Promise<{ patient: PatientSummary; created: boolean; tentative: boolean } & NotSent> {
     const tmpId = newTmpId();
     const local: PatientSummary = { ...toPatientSummary(buildPatient(input)), id: tmpId };
     const cccd = input.cccd ? normalizeCccd(input.cccd) : undefined;
@@ -331,7 +345,7 @@ export class OfflineClient {
       await this.store.commit([{ table: 'patients', id: tmpId, delete: true }]);
       throw new RejectedError(out.error.message, out.error.status, out.error.code);
     }
-    return { patient: local, created: true, tentative: true, ...this.serverErrorFlag() };
+    return { patient: local, created: true, tentative: true, ...(await this.notSent(op.id)) };
   }
 
   /**
@@ -341,7 +355,7 @@ export class OfflineClient {
   async checkIn(
     patient: PatientSummary,
     sel: { clientUuid: string; specialty: Specialty; priority: QueuePriority; reason?: string }
-  ): Promise<{ item: LocalQueueItem; created: boolean; tentative: boolean; serverError?: true }> {
+  ): Promise<{ item: LocalQueueItem; created: boolean; tentative: boolean } & NotSent> {
     const clickAt = iso(this.now());
     const visitTmpId = newTmpId();
     const deps = (await this.engine.ops()).filter((o) => o.meta.kind === 'patient' && !isTerminal(o.meta.status) && (o as Op<'patient'>).body.payload.tmpId === patient.id).map((o) => o.id);
@@ -355,7 +369,7 @@ export class OfflineClient {
       return { visitTmpId, display, body: { ...body, arrivedAt: clickAt, proposedNumber: adopted(queue)?.number ?? nextLocalNumber(queue) } };
     };
     const tentative = async () => {
-      const flag = this.serverErrorFlag();
+      const flag = await this.notSent(sel.clientUuid);
       const queue = await this.localQueue();
       const item = adopted(queue) ?? queue.find((i) => i.id === visitTmpId);
       if (!item) throw new Error('Không thấy lượt vừa cấp trong hàng chờ trên máy');
@@ -406,16 +420,17 @@ export class OfflineClient {
       }
       // Máy chủ chưa nhận ngay (mất mạng, lỗi tạm, chờ mục trước): bộ máy đã chuyển mục sang dạng ngoại tuyến trong lúc giữ khóa
       // (OFF-8). Không ghi lại mục ở đây: lần ghi lại cũ đặt nextAt=0, làm mục vừa bị lỗi tạm gửi lại sớm sai thời gian chờ.
-      return this.offlineOpen(item, clickAt);
+      return this.offlineOpen(item, clickAt, op.id);
     }
-    if (pendingOpen) return this.offlineOpen(item, pendingOpen.body.payload.openedAt ?? clickAt);
-    await this.engine.enqueue([{ id: crypto.randomUUID(), kind: 'open', deps, payload: { visitId: item.id, openedAt: clickAt, display } }]);
+    if (pendingOpen) return this.offlineOpen(item, pendingOpen.body.payload.openedAt ?? clickAt, pendingOpen.id);
+    const opId = crypto.randomUUID();
+    await this.engine.enqueue([{ id: opId, kind: 'open', deps, payload: { visitId: item.id, openedAt: clickAt, display } }]);
     void this.engine.run();
-    return this.offlineOpen(item, clickAt);
+    return this.offlineOpen(item, clickAt, opId);
   }
 
-  private async offlineOpen(item: LocalQueueItem, openedAt: string): Promise<Opened> {
-    const flag = this.serverErrorFlag();
+  private async offlineOpen(item: LocalQueueItem, openedAt: string, opId: string): Promise<Opened> {
+    const flag = await this.notSent(opId);
     const cached = await this.cachedPatient(item.patientId);
     // Lớp dự phòng thứ hai (OFF-4): bộ đệm tra theo id trượt thì dựng lại từ mục "tạo bệnh nhân" còn trong hàng đợi trên máy.
     const queued = cached?.patient ? undefined : await this.queuedPatient(item.patientId);
@@ -498,7 +513,7 @@ export class OfflineClient {
       return { payload, changes, detail };
     };
     const printOffline = async (detail: PrescriptionDetail | undefined): Promise<SignOutcome> => {
-      const flag = this.serverErrorFlag();
+      const flag = await this.notSent(opId);
       void this.engine.run();
       const printError = detail ? await this.print(detail, tenant.name, true).then(() => undefined, (e: Error) => e.message) : undefined;
       return { kind: 'offline', opId, ...flag, ...(detail ? { detail } : {}), ...(printError ? { printError } : {}) };

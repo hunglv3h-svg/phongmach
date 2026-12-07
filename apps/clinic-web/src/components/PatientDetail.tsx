@@ -65,14 +65,16 @@ export function PatientDetail({ token, summary, onQueued }: { token: string; sum
     setError(undefined);
     try {
       // Qua hàng đợi trên máy: mất mạng thì cấp số tạm (số lớn nhất máy này biết + 1), máy chủ cố giữ số đó khi đồng bộ (OFF-2).
-      const { item, created, tentative, serverError } = await client.checkIn(patient, { clientUuid: checkInUuid.current, specialty, priority, ...(reason.trim() ? { reason: reason.trim() } : {}) });
+      const { item, created, tentative, serverError, blocked } = await client.checkIn(patient, { clientUuid: checkInUuid.current, specialty, priority, ...(reason.trim() ? { reason: reason.trim() } : {}) });
       checkInUuid.current = crypto.randomUUID();
       setReason('');
       onQueued(
         tentative
-          ? serverError
-            ? `Máy chủ chưa nhận (đang bận hoặc lỗi): đã cấp số ${pad3(item.number)} (tạm) cho ${patient.fullName}. Mời bệnh nhân ngồi chờ; số được xác nhận khi máy chủ nhận.`
-            : `Mất mạng: đã cấp số ${pad3(item.number)} (tạm) cho ${patient.fullName}. Mời bệnh nhân ngồi chờ; số được xác nhận khi có mạng.`
+          ? blocked
+            ? `Chưa gửi lên máy chủ được: đã cấp số ${pad3(item.number)} (tạm) cho ${patient.fullName}. Mời bệnh nhân ngồi chờ; đồng bộ đang dừng hoặc có mục cần xử lý: xem danh sách chờ đồng bộ.`
+            : serverError
+              ? `Máy chủ chưa nhận (đang bận hoặc lỗi): đã cấp số ${pad3(item.number)} (tạm) cho ${patient.fullName}. Mời bệnh nhân ngồi chờ; số được xác nhận khi máy chủ nhận.`
+              : `Mất mạng: đã cấp số ${pad3(item.number)} (tạm) cho ${patient.fullName}. Mời bệnh nhân ngồi chờ; số được xác nhận khi có mạng.`
           : created
             ? `Đã cấp số ${pad3(item.number)} cho ${patient.fullName}. Mời bệnh nhân ngồi chờ.`
             : `${patient.fullName} đã có số ${pad3(item.number)}, không cấp thêm.`

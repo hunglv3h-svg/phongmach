@@ -2,7 +2,7 @@ $ pnpm --filter @phongmach/clinic-web e2e && pnpm --filter @phongmach/clinic-web
 $ node e2e/smoke.mjs
 ✓  1. đăng nhập demo: hiện biểu ngữ "bản trình diễn" và hai phòng khám
 ✓  2. phụ tá đăng nhập, không thấy mục "Nhật ký truy cập"
-✓  3. gõ "nguyen van an" ra cả "Nguyễn Văn An" và "Nguyễn Văn Ân" (622 ms kể cả 13 phím gõ cách 20 ms)
+✓  3. gõ "nguyen van an" ra cả "Nguyễn Văn An" và "Nguyễn Văn Ân" (658 ms kể cả 13 phím gõ cách 20 ms)
 ✓  4. gõ "5678" hiểu là 4 số cuối; 4 kết quả, số kết thúc bằng 5678 xếp trước
 ✓  5. chuột nằm yên trên hàng 3, ArrowDown + Enter vẫn mở đúng hàng 2; CCCD đã che
 ✓  6. bấm Enter khi kết quả mới chưa về: không mở nhầm hồ sơ cũ; kết quả cũ bị mờ và vô hiệu hóa
@@ -16,8 +16,8 @@ $ node e2e/smoke.mjs
 
 Đạt 13/13. Ảnh chụp: D:\My Documents D\UNIGIS\PM\phongmach\.claude\worktrees\compassionate-gauss-6103b4\apps\clinic-web\e2e\screenshots\
 $ node e2e/visit.mjs
-✓  1. phụ tá tìm "nguyen van an", thấy dị ứng Penicillin đã ghi, cấp số 028
-✓  2. hàng chờ: số 029 (đã hẹn) đứng trước số 028 (thường); phụ tá không có nút gọi vào khám
+✓  1. phụ tá tìm "nguyen van an", thấy dị ứng Penicillin đã ghi, cấp số 001
+✓  2. hàng chờ: số 002 (đã hẹn) đứng trước số 001 (thường); phụ tá không có nút gọi vào khám
 ✓  3. hủy lượt: bấm "Hủy" mở hộp thoại xác nhận và CHƯA hủy; "Giữ lại" không hủy; xác nhận mới thực sự hủy
 ✓  4. màn hình chờ chỉ hiện số thứ tự và chữ cái đầu (N.V.A), không có họ tên
 ✓  5. bác sĩ gọi vào khám: đồng hồ chạy, thấy dị ứng, tiền sử, các lượt khám cũ; lý do khám điền sẵn
@@ -26,7 +26,7 @@ $ node e2e/visit.mjs
 ✓  8. tải lại trang giữa chừng: "Tiếp tục khám" khôi phục bản nháp (triệu chứng, chẩn đoán)
 ✓  9. đơn mẫu viêm họng: cảnh báo dị ứng penicillin và trùng paracetamol; nút "Ký & In" bị khóa cho đến khi xác nhận
 ✓ 10. nhập lý do vẫn kê (lý do 2 ký tự không đủ) thì mở khóa "Ký & In"
-✓ 11. ký & in (bấm đúp): đúng 1 lượt khám mới, mã đơn PM-261205-0BDJY2, phiên khám 3 giây, lý do xác nhận được lưu
+✓ 11. ký & in (bấm đúp): đúng 1 lượt khám mới, mã đơn PM-261207-3X8HXR, phiên khám 4 giây, lý do xác nhận được lưu
 ✓ 12. in A5: có mã QR (SVG), mã đơn, nhãn mô phỏng; xuất PDF đúng 1 trang khổ A5
 ✓ 13. "Gửi đơn qua Zalo" (mô phỏng): nhãn "không có tin nhắn nào được gửi", số 091****678, không thuốc hay chẩn đoán; không phát sinh yêu cầu mạng nào (0 yêu cầu trong lúc mở, đều là việc nền)
 ✓ 14. mất mạng, "In lại đơn": in từ dữ liệu trên máy, giống từng ký tự bản BFF (trừ dòng liên thông), PDF đúng 1 trang A5
@@ -46,19 +46,19 @@ $ node e2e/visit.mjs
 Đạt 26/26. Ảnh chụp: D:\My Documents D\UNIGIS\PM\phongmach\.claude\worktrees\compassionate-gauss-6103b4\apps\clinic-web\e2e\screenshots\
 $ node e2e/offline-sign.mjs
 ✓  1. tự thoát "Mất mạng" khi hết mục chờ: cắt /api ở tầng mạng (không sự kiện trình duyệt), bỏ chặn, thăm dò /api/health đưa về "Có mạng" trong ~30s
-✓  2. có mạng: cấp số 32 cho Nguyễn Văn An; máy đã nạp trước hàng chờ và hồ sơ (bộ đệm mã hóa)
+✓  2. có mạng: cấp số 5 cho Nguyễn Văn An; máy đã nạp trước hàng chờ và hồ sơ (bộ đệm mã hóa)
 ✓  3. mất mạng: tìm "nguyen van an" trong bộ đệm ("Mất mạng: chỉ tìm trong 1 hồ sơ trên máy này"), mở hồ sơ từ máy, vẫn thấy dị ứng Penicillin
-✓  4. mất mạng: tạo "Zq Ngoại Tuyến yp776" và cấp số 033 (tạm); tìm lại được bằng CCCD trong bộ đệm
+✓  4. mất mạng: tạo "Zq Ngoại Tuyến 47usl" và cấp số 006 (tạm); tìm lại được bằng CCCD trong bộ đệm
 ✓  5. hàng chờ và màn hình chờ khi mất mạng: gộp ảnh chụp với lượt cấp trên máy, số có nhãn "tạm"; nút "Hủy" bị khóa (cần mạng)
 ✓  6. gọi vào khám khi mất mạng: máy không có dị ứng của người mới nên đòi xác nhận "allergy-unknown"; tiền sử "chưa tải"
-✓  7. ký khi mất mạng: mã PM-261205-0C5YX7 sinh ở máy, trang in có nhãn "KÝ KHI MẤT MẠNG", xuất PDF đúng 1 trang A5
+✓  7. ký khi mất mạng: mã PM-261207-MFVABD sinh ở máy, trang in có nhãn "KÝ KHI MẤT MẠNG", xuất PDF đúng 1 trang A5
 ✓  8. đọc thẳng IndexedDB: 6 mục chờ và bộ đệm, không có tên, số điện thoại, CCCD, triệu chứng, thuốc ở dạng rõ
 ✓  9. mất mạng: "Gửi đơn qua Zalo" (mô phỏng) vẫn mở bản xem trước từ dữ liệu trên máy, số đã che, không thuốc hay chẩn đoán, 0 yêu cầu mạng; Esc đóng
-✓ 10. có mạng lại: tự đồng bộ hết; máy chủ có đúng 1 bệnh nhân, 1 lượt khám, 1 đơn mã PM-261205-0C5YX7, giữ số 33
-✓ 11. mất phản hồi khi ký (máy chủ đã ghi): in từ máy, gửi lại cùng UUID, máy chủ vẫn chỉ có 1 lượt khám mới, mã PM-261205-5AG53T trùng
-✓ 12. 503 lúc ký (OFF-8): in một tờ A5 từ máy, không im lặng; tự gửi lại, máy chủ có đúng 1 lượt khám mới, mã PM-261205-S2NQJZ trùng
+✓ 10. có mạng lại: tự đồng bộ hết; máy chủ có đúng 1 bệnh nhân, 1 lượt khám, 1 đơn mã PM-261207-MFVABD, giữ số 6
+✓ 11. mất phản hồi khi ký (máy chủ đã ghi): in từ máy, gửi lại cùng UUID, máy chủ vẫn chỉ có 1 lượt khám mới, mã PM-261207-YTTP61 trùng
+✓ 12. 503 lúc ký (OFF-8): in một tờ A5 từ máy, không im lặng; tự gửi lại, máy chủ có đúng 1 lượt khám mới, mã PM-261207-P96076 trùng
 ✓ 13. ba lần in đều gọi print() khi không còn yêu cầu IndexedDB nào đang dở (hàng rào in)
-✓ 14. mất phản hồi khi cấp số, hàng chờ của máy chủ về trước khi mục cấp số gửi lại (3 lần gửi): hàng chờ hiện một dòng; "Tiếp tục khám" mở lại đúng bản nháp khám dở; máy chủ có 1 lượt khám, 1 đơn PM-261205-CPF02X
+✓ 14. mất phản hồi khi cấp số, hàng chờ của máy chủ về trước khi mục cấp số gửi lại (3 lần gửi): hàng chờ hiện một dòng; "Tiếp tục khám" mở lại đúng bản nháp khám dở; máy chủ có 1 lượt khám, 1 đơn PM-261207-DGY8JK
 ✓ 15. máy chủ trả 500 khi tạo bệnh nhân lúc có mạng: báo "Máy chủ chưa nhận", không báo "Mất mạng"; máy chủ hồi thì tự gửi lại, đúng một hồ sơ
 ✓ 16. đăng xuất khi còn mục chờ: hỏi "Chờ đồng bộ" / "Đăng xuất, giữ dữ liệu", không có nút hủy; màn hình đăng nhập báo số mục; đăng nhập lại thì tự gửi
 ✓ 17. hết mục chờ: đăng xuất xóa kho và khóa như trước
@@ -66,7 +66,7 @@ $ node e2e/offline-sign.mjs
 
 Đạt 18/18. Ảnh chụp: D:\My Documents D\UNIGIS\PM\phongmach\.claude\worktrees\compassionate-gauss-6103b4\apps\clinic-web\e2e\screenshots\
 $ node e2e/offline-conflict.mjs
-✓  1. máy bác sĩ mất mạng: mở lượt 036 đã nạp trước (có dữ liệu dị ứng), ký và in đơn PM-261205-AVBGG7 từ máy
+✓  1. máy bác sĩ mất mạng: mở lượt 009 đã nạp trước (có dữ liệu dị ứng), ký và in đơn PM-261207-KZNHF1 từ máy
 ✓  2. máy kia (chủ phòng khám, có mạng) gọi cùng lượt đó vào khám trong lúc bác sĩ mất mạng
 ✓  3. bác sĩ có mạng lại: thông báo xung đột đúng câu của OFF-7, kèm số lượt khám và tên người đã mở; màn hình kết quả ghi "bị giữ"
 ✓  4. danh sách chờ đồng bộ: mục mở hồ sơ "xung đột" (kèm lỗi 409 của máy chủ), mục ký và ghi nhận in "bị giữ vì mục mở hồ sơ"; không có nút xóa hay hủy
@@ -74,10 +74,10 @@ $ node e2e/offline-conflict.mjs
 ✓  6. màn hình chờ không hiện thông báo có họ tên; tắt thông báo không tắt được huy hiệu "4 cần xử lý"; tải lại trang các mục vẫn còn; IndexedDB không có tên bệnh nhân, thuốc hay thông điệp lỗi ở dạng rõ
 ✓  7. hết phiên (401): màn hình đăng nhập báo "Phiên đã hết hạn: đăng nhập lại để đồng bộ 4 mục" và "Máy này còn 4 mục…"; đăng nhập lại thì các mục còn nguyên
 ✓  8. đánh dấu "đã xử lý" (xác nhận hai nhịp, có Hủy): mục xung đột rời danh sách, lượt khám vẫn do chủ phòng khám giữ, máy chủ không có đơn của bác sĩ (N3, không ghi đè)
-✓  9. máy bác sĩ (kho mới) mất mạng: ký đơn PM-261205-31ZJXP có amoxicillin cho người chưa ghi nhận dị ứng
+✓  9. máy bác sĩ (kho mới) mất mạng: ký đơn PM-261207-YQJSE8 có amoxicillin cho người chưa ghi nhận dị ứng
 ✓ 10. phụ tá ở máy kia ghi dị ứng Penicillin cho bệnh nhân đó trong lúc bác sĩ mất mạng
 ✓ 11. bác sĩ có mạng lại: máy chủ từ chối (422); thông báo và danh sách hiện cảnh báo dị ứng Penicillin của máy chủ, ghi rõ "đơn đã in: liên hệ bệnh nhân"; kho vẫn không có dạng rõ
-✓ 12. ghi lý do rồi "Xác nhận và gửi lại": đúng 2 yêu cầu cùng clientUuid; máy chủ có đúng 1 lượt khám, đơn PM-261205-31ZJXP lưu kèm lý do; danh sách và huy hiệu về 0
+✓ 12. ghi lý do rồi "Xác nhận và gửi lại": đúng 2 yêu cầu cùng clientUuid; máy chủ có đúng 1 lượt khám, đơn PM-261207-YQJSE8 lưu kèm lý do; danh sách và huy hiệu về 0
 ✓ 13. 401 đúng lúc ký (OFF-8, Rủi ro còn lại 3): bộ máy chuyển sang ký khi mất mạng và in từ máy, không im lặng bỏ qua
 ✓ 14. không có lỗi nào trong console của hai máy (ngoài lỗi tải do cố ý ngắt mạng và các phản hồi 409, 422, 401 được chờ đợi)
 

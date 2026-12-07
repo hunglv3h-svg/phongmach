@@ -7,8 +7,8 @@ $ vitest run
 
  Test Files  1 passed (1)
       Tests  54 passed (54)
-   Start at  09:09:35
-   Duration  405ms (import 53%, transform 38%, tests 7%, worker 2%)
+   Start at  10:19:14
+   Duration  479ms (import 52%, transform 38%, tests 7%, worker 2%)
 
 $ vitest run
 
@@ -17,8 +17,8 @@ $ vitest run
 
  Test Files  1 passed (1)
       Tests  16 passed (16)
-   Start at  09:09:36
-   Duration  505ms (import 51%, transform 42%, tests 5%, worker 2%)
+   Start at  10:19:15
+   Duration  625ms (import 56%, transform 37%, tests 5%, worker 2%)
 
 $ vitest run
 
@@ -27,8 +27,8 @@ $ vitest run
 
  Test Files  1 passed (1)
       Tests  28 passed (28)
-   Start at  09:09:37
-   Duration  570ms (import 55%, transform 40%, tests 4%, worker 1%)
+   Start at  10:19:16
+   Duration  671ms (import 57%, transform 39%, tests 3%, worker 2%)
 
 $ vitest run
 
@@ -37,8 +37,8 @@ $ vitest run
 
  Test Files  2 passed (2)
       Tests  84 passed (84)
-   Start at  09:09:38
-   Duration  723ms (import 57%, transform 37%, tests 5%, worker 1%)
+   Start at  10:19:17
+   Duration  681ms (import 54%, transform 40%, tests 4%, worker 1%)
 
 $ vitest run
 
@@ -47,8 +47,8 @@ $ vitest run
 
  Test Files  1 passed (1)
       Tests  4 passed (4)
-   Start at  09:09:39
-   Duration  866ms (import 61%, transform 36%, tests 3%, worker 1%)
+   Start at  10:19:19
+   Duration  1.01s (import 61%, transform 36%, tests 2%, worker 1%)
 
 $ vitest run
 
@@ -57,8 +57,8 @@ $ vitest run
 
  Test Files  1 passed (1)
       Tests  13 passed (13)
-   Start at  09:09:41
-   Duration  901ms (import 56%, transform 39%, tests 4%, worker 1%)
+   Start at  10:19:20
+   Duration  887ms (import 54%, transform 41%, tests 4%, worker 1%)
 
 $ vitest run
 
@@ -66,26 +66,22 @@ $ vitest run
 
 
  Test Files  18 passed (18)
-      Tests  264 passed (264)
-   Start at  09:09:42
-   Duration  2.99s (transform 33%, import 28%, environment 21%, tests 18%, worker 1%)
-
-  Transform  transforming modules took 7.21s · 33% of tracked time, re-done on every run
-             persist transforms across runs with fsModuleCache: true
-             learn more: https://vitest.dev/guide/improving-performance#caching-between-reruns
+      Tests  266 passed (266)
+   Start at  10:19:22
+   Duration  23.29s (environment 71%, transform 11%, import 11%, tests 7%)
 
 $ vitest run test/unit
 
  RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/compassionate-gauss-6103b4/services/bff
 
-(node:35128) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(node:2832) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
-(node:27448) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(node:16428) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
 
  Test Files  14 passed (14)
-      Tests  172 passed (172)
-   Start at  09:09:46
-   Duration  3.46s (import 53%, tests 26%, transform 21%, worker 1%)
+      Tests  173 passed (173)
+   Start at  10:19:46
+   Duration  4.05s (import 51%, tests 27%, transform 21%, worker 1%)
 
 exit=0

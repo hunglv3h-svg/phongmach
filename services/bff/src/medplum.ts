@@ -81,7 +81,9 @@ const ifMatch = (r: Resource): { headers: Record<string, string> } | undefined =
  */
 export function quotaAsBusy(medplum: MedplumClient): MedplumClient {
   const busy = (err: unknown): unknown =>
-    err instanceof OperationOutcomeError && err.outcome.id === 'too-many-requests' ? new BusyError('fhir-quota', Math.max(1, Math.ceil((getRateLimitReset(err.outcome) ?? 0) / 1000))) : err;
+    // ponytail: 429 có thân không phải OperationOutcome (ví dụ proxy trả HTML) không nhận ra được vì `@medplum/core` bỏ mã HTTP khi
+    // ném lỗi; khi đặt proxy trước Medplum thì bắt mã 429 qua tùy chọn `fetch` của MedplumClient.
+    err instanceof OperationOutcomeError && (err.outcome.id === 'too-many-requests' || err.outcome.issue?.[0]?.code === 'throttled') ? new BusyError('fhir-quota', Math.max(1, Math.ceil((getRateLimitReset(err.outcome) ?? 0) / 1000))) : err;
   return new Proxy(medplum, {
     get(target, key) {
       const value: unknown = Reflect.get(target, key);
