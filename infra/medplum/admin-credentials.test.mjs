@@ -31,6 +31,13 @@ test('chọn .env theo cổng của baseUrl', () =>
     assert.deepEqual(adminCredentials('http://localhost:8203/', [missing, dev, bench]), { email: 'do@x.local', password: 'dopw' });
   }));
 
+test('URL không ghi cổng: https là 443, http là 80', () => {
+  const tls = file('tls.env', 'MEDPLUM_PORT=443\nMEDPLUM_ADMIN_EMAIL=tls@x.local\nMEDPLUM_ADMIN_PASSWORD=tlspw\n');
+  const plain = file('plain.env', 'MEDPLUM_PORT=80\n');
+  assert.equal(findStackEnv('https://medplum.local', [plain, tls])?.file, tls);
+  assert.equal(findStackEnv('http://medplum.local', [tls, plain])?.file, plain);
+});
+
 test('biến môi trường thắng tệp', () => {
   const saved = { ...process.env };
   process.env.MEDPLUM_ADMIN_EMAIL = 'env@x.local';

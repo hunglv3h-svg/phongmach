@@ -34,7 +34,8 @@ function candidateFiles() {
 
 /** Tệp .env của stack đang phục vụ baseUrl (so theo cổng), hoặc undefined. */
 export function findStackEnv(baseUrl, files = candidateFiles()) {
-  const port = new URL(baseUrl).port || '80';
+  const url = new URL(baseUrl);
+  const port = url.port || (url.protocol === 'https:' ? '443' : '80');
   for (const file of files) {
     if (!existsSync(file)) continue;
     const env = parseEnv(readFileSync(file, 'utf8'));

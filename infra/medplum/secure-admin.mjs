@@ -4,10 +4,14 @@
 //   node infra/medplum/secure-admin.mjs            stack còn admin@example.com / medplum_admin: đổi email và mật khẩu,
 //                                                  ghi tài khoản mới vào .env của stack. Đã khóa rồi thì chỉ kiểm, không đổi.
 //   node infra/medplum/secure-admin.mjs --rotate   đổi mật khẩu siêu quản trị (định kỳ, hoặc khi nghi bị lộ)
+//   ... --out <tệp>                                stack không có .env ở đây (staging: tài khoản nằm trong kho bí mật):
+//                                                  tài khoản hiện tại lấy từ MEDPLUM_ADMIN_EMAIL / MEDPLUM_ADMIN_PASSWORD,
+//                                                  tài khoản mới ghi ra <tệp> (quyền 600, dạng .env) để đưa vào kho bí mật
+//                                                  rồi xóa. Có --out thì không đụng .env nào của stack.
 //
 // MEDPLUM_URL (mặc định http://localhost:8103) chọn stack; .env của stack tìm theo cổng như admin-credentials.mjs.
-// Không tìm thấy .env (stack dựng từ thư mục khác): chỉ kiểm được, bằng MEDPLUM_ADMIN_EMAIL / MEDPLUM_ADMIN_PASSWORD;
-// muốn đổi thì chạy ở thư mục đã dựng stack (script ghi tài khoản mới vào .env của nó).
+// Không tìm thấy .env và không có --out (stack dựng từ thư mục khác): chỉ kiểm được, bằng MEDPLUM_ADMIN_EMAIL /
+// MEDPLUM_ADMIN_PASSWORD; muốn đổi thì chạy ở thư mục đã dựng stack, hoặc dùng --out.
 // Stack dựng bằng setup.mjs từ T-SEC0 đã có tài khoản riêng ngay từ đầu; script này dành cho stack cũ và cho việc đổi định kỳ.
 //
 // Vì sao không dùng API đổi mật khẩu của Medplum: /auth/setpassword và /auth/changepassword gọi api.pwnedpasswords.com
@@ -15,20 +19,22 @@
 // khẩu truyền qua biến môi trường, không qua dòng lệnh), rồi siêu quản trị PATCH User của mình (email, passwordHash):
 // siêu quản trị ghi được passwordHash, chỉ admin của project thường bị ẩn trường này. Sau đó thu hồi các phiên (Login)
 // còn hạn của tài khoản như Medplum tự làm khi đổi mật khẩu.
-// Trong lúc đổi, .env giữ cả tài khoản cũ (MEDPLUM_ADMIN_EMAIL_PREVIOUS / MEDPLUM_ADMIN_PASSWORD_PREVIOUS) cho tới khi
-// tài khoản mới đăng nhập được: dừng hay lỗi ở bước nào thì .env vẫn còn tài khoản máy chủ đang nhận.
+// Trong lúc đổi, .env (hoặc tệp --out) giữ cả tài khoản cũ (MEDPLUM_ADMIN_EMAIL_PREVIOUS / MEDPLUM_ADMIN_PASSWORD_PREVIOUS)
+// cho tới khi tài khoản mới đăng nhập được: dừng hay lỗi ở bước nào thì tệp vẫn còn tài khoản máy chủ đang nhận.
 // Cần Node >= 18 và Docker có image Medplum. Medplum giới hạn đăng nhập 5 lần/phút theo IP: script đăng nhập 1 lần khi
 // không phải đổi gì, 3 lần khi đổi; gặp 429 thì chờ rồi thử lại.
 import { spawnSync } from 'node:child_process';
 import { randomBytes } from 'node:crypto';
-import { readFileSync, renameSync, writeFileSync } from 'node:fs';
-import { dirname, join } from 'node:path';
+import { existsSync, readFileSync, renameSync, unlinkSync, writeFileSync } from 'node:fs';
+import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import { ADMIN_EMAIL, findStackEnv } from './admin-credentials.mjs';
+import { ADMIN_EMAIL, findStackEnv, parseEnv } from './admin-credentials.mjs';
 
 const DEFAULT = { email: 'admin@example.com', password: 'medplum_admin' }; // scan-secrets: allow — mật khẩu mặc định công khai của Medplum
 const BASE = (process.env.MEDPLUM_URL ?? 'http://localhost:8103').replace(/\/$/, '');
 const ROTATE = process.argv.includes('--rotate');
+const outArg = process.argv.indexOf('--out');
+const OUT = outArg > 0 ? process.argv[outArg + 1] : undefined;
 const COMPOSE = join(dirname(fileURLToPath(import.meta.url)), 'docker-compose.yml');
 const IMAGE = /image:\s*(medplum\/medplum-server:\S+)/.exec(readFileSync(COMPOSE, 'utf8'))[1];
 // Refresh token của Medplum sống 2 tuần, access token 1 giờ: Login cũ hơn 15 ngày không còn dùng được.
@@ -138,27 +144,34 @@ const credsOf = (env, suffix = '') =>
     ? { email: env[`MEDPLUM_ADMIN_EMAIL${suffix}`], password: env[`MEDPLUM_ADMIN_PASSWORD${suffix}`] }
     : undefined;
 
-const stack = findStackEnv(BASE);
+if (outArg > 0 && (!OUT || OUT.startsWith('--'))) fail('--out cần đường dẫn tệp, ví dụ --out /root/medplum-admin.env');
+// --out: không đụng .env nào của stack; tài khoản hiện tại từ biến môi trường, tài khoản mới ghi ra tệp đó.
+const stack = OUT ? undefined : findStackEnv(BASE);
+const target = OUT ? resolve(OUT) : stack?.file;
+const targetEnv = target && existsSync(target) ? parseEnv(readFileSync(target, 'utf8')) : {};
 const NO_STACK =
   `không tìm thấy .env của stack ở ${BASE} (infra/medplum/.env hoặc experiments/.stack-do/.env, ở checkout này hoặc checkout gốc). ` +
-  `Stack dựng từ thư mục khác: chạy script ở thư mục đó, hoặc chép infra/medplum/.env và config/ từ đó sang; ` +
-  `chỉ để kiểm thì đặt MEDPLUM_ADMIN_EMAIL / MEDPLUM_ADMIN_PASSWORD`;
-// Có .env thì dùng tài khoản trong đó (nơi script ghi tài khoản mới); không có thì chỉ biến môi trường, và chỉ để kiểm.
+  `Stack dựng từ thư mục khác: chạy script ở thư mục đó, hoặc chép infra/medplum/.env và config/ từ đó sang. ` +
+  `Stack không có .env (staging): đặt MEDPLUM_ADMIN_EMAIL / MEDPLUM_ADMIN_PASSWORD (tài khoản hiện tại) và thêm --out <tệp> để ghi tài khoản mới`;
+// Có .env thì dùng tài khoản trong đó (nơi script ghi tài khoản mới); không có thì biến môi trường.
 const configured = stack ? credsOf(stack.env) : credsOf(process.env);
-const previous = stack && credsOf(stack.env, '_PREVIOUS');
 const source = stack?.file ?? 'biến môi trường MEDPLUM_ADMIN_EMAIL / MEDPLUM_ADMIN_PASSWORD';
+const same = (a, b) => a.email === b.email && a.password === b.password;
 
 // Không --rotate: chỉ một lần đăng nhập (dev-up.sh gọi mỗi lần chạy) để hỏi tài khoản mặc định còn dùng được không.
 // Còn: stack dựng trước T-SEC0, hoặc lần chạy trước dừng trước khi PATCH: khóa nó.
 let current = ROTATE ? configured : DEFAULT;
 let token;
 if (ROTATE) {
-  if (!stack) fail(NO_STACK);
-  if (!configured) fail(`${stack.file} chưa có MEDPLUM_ADMIN_EMAIL/MEDPLUM_ADMIN_PASSWORD: chạy không có --rotate trước.`);
-  token = await login(configured);
-  // Lần đổi trước dừng mà không rõ máy chủ nhận tài khoản nào: tài khoản cũ còn ở *_PREVIOUS.
-  if (!token && previous && (token = await login(previous))) current = previous;
-  if (!token) fail(`tài khoản trong ${stack.file} không đăng nhập được ở ${BASE}`);
+  if (!target) fail(NO_STACK);
+  // Thử lần lượt: tài khoản đang cấu hình; tài khoản mới mà lần chạy trước đã ghi ra tệp --out (kho bí mật chưa kịp cập
+  // nhật); tài khoản cũ ở *_PREVIOUS (lần đổi trước dừng mà không rõ máy chủ nhận tài khoản nào).
+  const tries = [configured, credsOf(targetEnv), credsOf(targetEnv, '_PREVIOUS')]
+    .filter(Boolean)
+    .filter((c, i, all) => all.findIndex((d) => same(c, d)) === i);
+  if (!tries.length) fail(OUT ? `--out cần tài khoản hiện tại trong MEDPLUM_ADMIN_EMAIL / MEDPLUM_ADMIN_PASSWORD.` : `${target} chưa có MEDPLUM_ADMIN_EMAIL/MEDPLUM_ADMIN_PASSWORD: chạy không có --rotate trước.`);
+  for (const c of tries) if ((token = await login(c))) { current = c; break; }
+  if (!token) fail(`không tài khoản nào (${source}${OUT ? `, ${target}` : ''}) đăng nhập được ở ${BASE}`);
 } else {
   token = await login(DEFAULT);
   if (!token) {
@@ -166,7 +179,7 @@ if (ROTATE) {
     console.log(`✓ ${BASE}: tài khoản mặc định đã bị khóa, siêu quản trị là ${configured.email} (${source}). Không đổi gì.`);
     process.exit(0);
   }
-  if (!stack) fail(`${DEFAULT.email} còn đăng nhập được nhưng ${NO_STACK}. Cần tệp đó để ghi tài khoản mới.`);
+  if (!target) fail(`${DEFAULT.email} còn đăng nhập được nhưng ${NO_STACK}.`);
 }
 
 const users = await api('GET', `/fhir/R4/User?email=${encodeURIComponent(current.email)}`, { token });
@@ -175,11 +188,12 @@ const keepEmail = configured && configured.email !== DEFAULT.email;
 const next = { email: keepEmail ? configured.email : ADMIN_EMAIL, password: randomBytes(24).toString('base64url') };
 const hash = bcryptHash(next.password);
 
-// Ghi .env trước rồi mới PATCH, giữ tài khoản đang dùng ở *_PREVIOUS: dừng giữa chừng thì lần chạy sau thử cả hai.
-const original = readFileSync(stack.file, 'utf8');
+// Ghi tệp (.env hoặc --out) trước rồi mới PATCH, giữ tài khoản đang dùng ở *_PREVIOUS: dừng giữa chừng thì lần chạy
+// sau thử cả hai.
+const original = existsSync(target) ? readFileSync(target, 'utf8') : undefined;
 writeFileAtomic(
-  stack.file,
-  setEnvValues(original, {
+  target,
+  setEnvValues(original ?? '', {
     MEDPLUM_ADMIN_EMAIL: next.email,
     MEDPLUM_ADMIN_PASSWORD: next.password,
     MEDPLUM_ADMIN_EMAIL_PREVIOUS: current.email,
@@ -203,19 +217,21 @@ if (!fresh) {
       ? 'PATCH trả 200 nhưng tài khoản mới không đăng nhập được'
       : `PATCH User/${user.id} lỗi: HTTP ${patch.status} ${patch.text.slice(0, 300)}`;
   if (await login(current).catch(() => undefined)) {
-    writeFileAtomic(stack.file, original);
-    fail(`${why}. Máy chủ vẫn nhận tài khoản cũ: đã trả lại ${stack.file}.`);
+    if (original === undefined) unlinkSync(target);
+    else writeFileAtomic(target, original);
+    fail(`${why}. Máy chủ vẫn nhận tài khoản cũ: đã trả lại ${target} như trước khi chạy.`);
   }
   fail(
-    `${why}. Không rõ máy chủ đang nhận tài khoản nào: ${stack.file} giữ cả hai (MEDPLUM_ADMIN_EMAIL/PASSWORD là mới, ` +
+    `${why}. Không rõ máy chủ đang nhận tài khoản nào: ${target} giữ cả hai (MEDPLUM_ADMIN_EMAIL/PASSWORD là mới, ` +
       `MEDPLUM_ADMIN_EMAIL_PREVIOUS/PASSWORD_PREVIOUS là cũ). Chạy lại script khi Medplum ổn định.`
   );
 }
-writeFileAtomic(stack.file, setEnvValues(readFileSync(stack.file, 'utf8'), { MEDPLUM_ADMIN_EMAIL_PREVIOUS: undefined, MEDPLUM_ADMIN_PASSWORD_PREVIOUS: undefined }));
+writeFileAtomic(target, setEnvValues(readFileSync(target, 'utf8'), { MEDPLUM_ADMIN_EMAIL_PREVIOUS: undefined, MEDPLUM_ADMIN_PASSWORD_PREVIOUS: undefined }));
 
 const revoked = await revokeSessions(fresh, user.id);
 await assertDefaultRejected();
 console.log(
-  `✓ ${BASE}: ${current === DEFAULT ? `đã khóa ${DEFAULT.email}; ` : ''}siêu quản trị ${next.email} có mật khẩu mới (ghi ở ${stack.file}). ` +
-    `Thu hồi ${revoked} phiên cũ. Không gọi HIBP.`
+  `✓ ${BASE}: ${current === DEFAULT ? `đã khóa ${DEFAULT.email}; ` : ''}siêu quản trị ${next.email} có mật khẩu mới (ghi ở ${target}). ` +
+    `Thu hồi ${revoked} phiên cũ. Không gọi HIBP.` +
+    (OUT ? ` Đưa tài khoản trong tệp đó vào kho bí mật rồi xóa tệp.` : '')
 );

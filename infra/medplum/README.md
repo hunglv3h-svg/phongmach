@@ -38,7 +38,8 @@ Thử nghiệm hiệu năng và vòng đời phòng khám: xem [`experiments/`](
   bước này (stack đã khóa thì chỉ kiểm, một lần đăng nhập). Sau khi khóa stack dùng chung, nhánh nào chưa có T-SEC0 sẽ
   đăng nhập siêu quản trị thất bại cho đến khi rebase lên `main`; demo Docker phải dựng lại với `--env-file` (README gốc).
   Stack dựng từ thư mục khác (không thấy `.env` ở đây lẫn ở checkout gốc): script chỉ kiểm được, bằng
-  `MEDPLUM_ADMIN_EMAIL` / `MEDPLUM_ADMIN_PASSWORD` trong môi trường; muốn đổi thì chạy ở thư mục đã dựng stack.
+  `MEDPLUM_ADMIN_EMAIL` / `MEDPLUM_ADMIN_PASSWORD` trong môi trường; muốn đổi thì chạy ở thư mục đã dựng stack, hoặc
+  dùng `--out` như với staging (mục dưới).
 - **Đổi mật khẩu siêu quản trị không cần HIBP:** `node infra/medplum/secure-admin.mjs --rotate` (định kỳ hoặc khi nghi
   lộ). Script băm bcrypt bằng chính image `medplum/medplum-server` đang ghim (`docker run`, mật khẩu qua biến môi trường)
   rồi siêu quản trị `PATCH` `User` của mình (`passwordHash`), thu hồi các `Login` trong 15 ngày gần nhất (refresh token
@@ -48,6 +49,10 @@ Thử nghiệm hiệu năng và vòng đời phòng khám: xem [`experiments/`](
   Trong lúc đổi, `.env` giữ cả tài khoản cũ (`MEDPLUM_ADMIN_EMAIL_PREVIOUS`, `MEDPLUM_ADMIN_PASSWORD_PREVIOUS`) cho tới khi
   tài khoản mới đăng nhập được. PATCH báo lỗi thì script hỏi máy chủ bằng cả hai tài khoản: còn nhận tài khoản cũ thì
   trả lại `.env` cũ, nhận tài khoản mới thì đi tiếp, không rõ thì để nguyên cả hai và lần chạy sau thử cả hai.
+  **Staging** (tài khoản nằm trong kho bí mật, không có `.env` ở thư mục chạy):
+  `MEDPLUM_URL=https://… MEDPLUM_ADMIN_EMAIL=… MEDPLUM_ADMIN_PASSWORD=… node infra/medplum/secure-admin.mjs --rotate --out <tệp>`.
+  Tài khoản mới ghi ra `<tệp>` (quyền 600, đặt ngoài kho mã); đưa vào kho bí mật rồi xóa tệp. Kho bí mật chưa kịp cập nhật
+  mà chạy lại với cùng `--out` thì script tự thử cả tài khoản trong tệp đó.
 - **Medplum gọi `api.pwnedpasswords.com` mỗi lần tạo user hoặc đặt mật khẩu**, không có công tắc cấu hình
   (quan sát trong mã nguồn server 5.2.0: `newuser`, `setpassword`, `changepassword`; thử thật với `newuser`). Mạng không ra được host đó thì các thao tác
   này lỗi `fetch failed`. Bản cấu hình ở đây tắt tự đăng ký (`registerEnabled: false`).
