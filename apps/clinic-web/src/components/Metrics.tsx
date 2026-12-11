@@ -30,6 +30,7 @@ export function Metrics({ auth }: { auth: AuthState }) {
         </label>
       </div>
       <p className="muted">Từ lúc bác sĩ mở hồ sơ đến lúc ký và in đơn, do máy chủ đo. Lượt mở hoặc ký lúc mất mạng được đo bằng đồng hồ của máy khám (máy chủ kiểm tra hợp lý khi đồng bộ) và đếm riêng ở cột "Đo ở máy khám". Mục tiêu: trung vị ≤ 60 giây, p90 ≤ 120 giây (TL34 B.5).{auth.user.role === 'doctor' ? ' Bạn chỉ thấy số của chính mình.' : ''}</p>
+      <p className="muted" data-testid="metrics-demo-note">Các con số trên trang này tính từ <b>dữ liệu demo mô phỏng</b>, không phải số đo M0-1 với bác sĩ thật. Mốc nghiệm thu M0-1 (3 bác sĩ thật, mỗi người ≥10 lượt) chưa đo.</p>
       {!online && <p className="offline-note" data-testid="needs-network">{NEED_NETWORK}: số đo do máy chủ tính.</p>}
       {m.error && online && <p className="error" role="alert">{m.error}</p>}
       {data && (
