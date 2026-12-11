@@ -1,10 +1,10 @@
-import type { QueueItem, Specialty } from '@phongmach/clinical';
+import { SPECIALTIES, SPECIALTY_LABEL, type QueueItem, type Specialty } from '@phongmach/clinical';
 import type { PatientSummary } from '@phongmach/fhir-vn-model';
 import { useRef, useState, type FormEvent } from 'react';
 import { api } from '../api';
 import { formatClock, pad3 } from '../format';
 import { ReminderPreview } from './ReminderPreview';
-import { SPECIALTIES, SPECIALTY_LABEL, ageYears } from './labels';
+import { ageYears } from './labels';
 
 /**
  * Đăng ký khám từ xa (M0: lễ tân cấp số qua điện thoại trước khi khách tới). Tạo lượt `planned` + priority `appointment`.
@@ -55,6 +55,7 @@ export function RemoteRegister({ token, patient, online }: { token: string; pati
           <p>
             Đã cấp số <b>{pad3(item.number)}</b> cho {patient.fullName}.
             {eta ? <> Giờ khám ước tính: <b>khoảng {eta}</b>{item.etaRough && <span className="badge warn" data-testid="remote-eta-rough"> ước tính thô</span>}.</> : null}
+            {!eta && item.etaUnavailable ? <span data-testid="remote-eta-unavailable"> Chưa tính được giờ khám ước tính: xem lại ở màn "Hàng chờ".</span> : null}
           </p>
           <button type="button" className="secondary" onClick={() => setPreview(true)} data-testid="remote-reminder-open">
             Xem trước tin nhắc <span className="badge warn">MÔ PHỎNG</span>

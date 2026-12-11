@@ -85,13 +85,14 @@ export function Queue({ auth, onOpenVisit }: { auth: AuthState; onOpenVisit: (op
           {i.noShow && <span className="badge bad" data-testid="row-no-show">Chưa có mặt</span>}
           {local?.pending && !local.attention && <span className="badge warn" data-testid="row-pending">Chờ đồng bộ</span>}
           {local?.attention && <span className="badge bad" data-testid="row-attention">Cần xử lý</span>}
-          {i.status === 'waiting' && <small>chờ {waitText(i.arrivedAt, now)} (từ {formatClock(i.arrivedAt)})</small>}
+          {/* Đăng ký từ xa: thời gian chờ tính từ lúc tới quầy (checkedInAt), không từ lúc gọi điện đăng ký (arrivedAt). */}
+          {i.status === 'waiting' && <small>chờ {waitText(i.checkedInAt ?? i.arrivedAt, now)} (từ {formatClock(i.checkedInAt ?? i.arrivedAt)})</small>}
           {i.status === 'in-exam' && <small>{i.doctorName}</small>}
+          {/* Cờ "lệch > 15 phút" (AC-6.2) chưa hiện: chưa có đường ghi giờ đã báo khách (reminderLastEtaAt), bộ gửi tin T5 sẽ ghi. */}
           {(i.status === 'waiting' || i.status === 'planned-remote') && i.etaAt && (
             <small data-testid="row-eta">
               Dự kiến khoảng {formatClock(i.etaAt)}
               {i.etaRough && <span className="badge warn" data-testid="row-eta-rough"> ước tính thô</span>}
-              {i.etaWarn && <span className="badge bad" data-testid="row-eta-warn"> lệch &gt; 15 phút</span>}
             </small>
           )}
           {next && <span className="chip" data-testid="next-chip">Tiếp theo</span>}

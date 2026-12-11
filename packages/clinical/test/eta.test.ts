@@ -1,7 +1,7 @@
 // Ước tính giờ khám (ETA): đếm người cùng chuyên khoa + hai lớp p50 (bác sĩ → hằng số dự phòng theo chuyên khoa).
 // Thời gian ảo (now tiêm vào), KHÔNG sleep. Mỗi biện pháp an toàn có test ĐỎ-KHI-GỠ (ghi rõ ở comment).
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_FALLBACK_SECONDS, estimateEta, peopleAhead, type QueueItem, type Specialty } from '../src/index.js';
+import { DEFAULT_FALLBACK_SECONDS, estimateEta, peopleAhead, sortQueue, type QueueItem, type Specialty } from '../src/index.js';
 
 const NOW = new Date('2026-10-20T12:00:00Z');
 
@@ -49,6 +49,46 @@ describe('peopleAhead', () => {
       mk(6, 'waiting', 'nhi'), // target nhi
     ];
     expect(peopleAhead(sorted, sorted[5]!)).toBe(1);
+  });
+});
+
+// Finding 5 (review PR #35): giờ báo khách đăng ký từ xa phải khớp thứ tự gọi thật khi khách tới quầy.
+describe('peopleAhead khớp sortQueue', () => {
+  const at = (min: number) => new Date(NOW.getTime() + min * 60_000).toISOString();
+  const queue = [
+    mk(1, 'in-exam'),
+    mk(2, 'waiting', 'noi', { priority: 'normal' }),
+    mk(3, 'waiting', 'noi', { priority: 'appointment' }),
+    mk(4, 'waiting', 'noi', { priority: 'urgent' }),
+    mk(6, 'waiting', 'noi', { priority: 'normal', checkedInAt: at(1), returnedAt: at(1) }),
+    mk(8, 'waiting', 'noi', { priority: 'appointment', remote: true, checkedInAt: at(2) }),
+    mk(9, 'planned-remote', 'noi', { priority: 'appointment', remote: true }),
+    mk(10, 'planned-remote', 'noi', { priority: 'appointment', remote: true }),
+    mk(5, 'waiting', 'nhi'),
+  ];
+
+  // ĐỎ-KHI-GỠ: đếm "mọi người đứng trước trên danh sách đã sắp" (bản cũ) thì lượt từ xa số 9 bị tính sau cả người thường (2, 6).
+  it('lượt planned-remote được tính ở vị trí SẼ đứng khi check-in đúng lượt: sau cấp cứu và người có hẹn số nhỏ hơn, trước người thường', () => {
+    const target = queue.find((i) => i.number === 9)!;
+    // in-exam 1, urgent 4, appointment 3 và 8 → 4 người. Không đếm người thường 2, 6, không đếm planned-remote 10, không đếm nhi.
+    expect(peopleAhead(queue, target)).toBe(4);
+    // Sau khi check-in đúng lượt (không lỡ lượt), vị trí thật trên sortQueue đúng bằng con số đã báo.
+    const arrived = queue.map((i) => (i.id === target.id ? { ...i, status: 'waiting' as const, checkedInAt: at(30) } : i));
+    const lane = sortQueue(arrived).filter((i) => i.specialty === 'noi' && (i.status === 'in-exam' || i.status === 'waiting'));
+    expect(lane.findIndex((i) => i.id === target.id)).toBe(4);
+  });
+
+  it('mọi lượt waiting: peopleAhead = số lượt cùng chuyên khoa còn phải khám đứng trước nó trên sortQueue', () => {
+    const sorted = sortQueue(queue);
+    for (const t of sorted.filter((i) => i.status === 'waiting')) {
+      const before = sorted.slice(0, sorted.indexOf(t)).filter((i) => i.specialty === t.specialty && (i.status === 'in-exam' || i.status === 'waiting')).length;
+      expect(peopleAhead(queue, t), `số ${t.number}`).toBe(before);
+    }
+  });
+
+  it('không phụ thuộc thứ tự đầu vào', () => {
+    const target = queue.find((i) => i.number === 10)!;
+    expect(peopleAhead([...queue].reverse(), target)).toBe(peopleAhead(queue, target));
   });
 });
 

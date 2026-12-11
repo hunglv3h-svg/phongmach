@@ -12,7 +12,8 @@ import { SimulatedGateway } from '../../src/gateway.js';
 import { MedplumTenants } from '../../src/medplum.js';
 import { SessionService } from '../../src/session.js';
 import { parseTenantsFile, type Tenant } from '../../src/tenants.js';
-import { ADMIN_LOGIN_MAX_WAIT_MS, MEDPLUM_URL, adminClient, createTenantProject, tenantClient } from '../../scripts/medplum-admin.js';
+import { ADMIN_LOGIN_MAX_WAIT_MS, MEDPLUM_URL, createTenantProject, tenantClient } from '../../scripts/medplum-admin.js';
+import { sharedAdminClient } from './admin.js';
 
 const RUN = Math.random().toString(36).slice(2, 8);
 const RETRY = { baseMs: 40, capMs: 80, maxAttempts: 3, leaseMs: 60_000 };
@@ -45,7 +46,7 @@ async function clearQueue(): Promise<void> {
 }
 
 beforeAll(async () => {
-  const admin = await adminClient();
+  const admin = await sharedAdminClient();
   tenantA = await createTenantProject(admin, 'a', `Từ xa A ${RUN}`);
   adminA = await tenantClient(MEDPLUM_URL, tenantA);
   const tenants = parseTenantsFile({
@@ -176,6 +177,50 @@ describe('đăng ký từ xa trên Medplum thật', () => {
     // ĐỎ-KHI-GỠ làm giàu ETA ở phản hồi đăng ký: thiếu enrichEta thì etaAt undefined và khẳng định này đỏ.
     expect(typeof item.etaAt).toBe('string');
     expect(item.etaRough).toBe(true);
+  });
+
+  it('remote:true KHÔNG nhận arrivedAt/proposedNumber (400, không tạo lượt); không có hai trường đó thì số kế tiếp hôm nay + ETA', async () => {
+    await clearQueue();
+    const patientId = await newPatient('Lùi');
+    const first = (await call('POST', '/api/queue', 'a-assistant', { clientUuid: randomUUID(), patientId, specialty: 'noi', remote: true })).json().item as { number: number };
+    const yesterday = new Date(clock.getTime() - 86_400_000).toISOString();
+    // ĐỎ-KHI-GỠ superRefine của checkInBody: lượt lùi về hôm qua / chiếm số 1 sẽ được tạo (201).
+    for (const extra of [{ arrivedAt: yesterday }, { proposedNumber: 1 }, { arrivedAt: yesterday, proposedNumber: 1 }]) {
+      const res = await call('POST', '/api/queue', 'a-assistant', { clientUuid: randomUUID(), patientId, specialty: 'noi', remote: true, ...extra });
+      expect(res.statusCode, JSON.stringify(Object.keys(extra))).toBe(400);
+    }
+    const { start, end } = vnDayRange(vnDay(new Date(yesterday)));
+    const back = await adminA.searchResources('Encounter', new URLSearchParams([['date', `ge${start}`], ['date', `lt${end}`], ['_count', '50']]));
+    expect(back).toHaveLength(0);
+    const next = await call('POST', '/api/queue', 'a-assistant', { clientUuid: randomUUID(), patientId, specialty: 'noi', remote: true });
+    expect(next.statusCode).toBe(201);
+    const item = next.json().item as { number: number; code: string; etaAt?: string; etaUnavailable?: boolean };
+    expect(item.number).toBe(first.number + 1);
+    expect(item.code.startsWith(vnDay(clock).replaceAll('-', ''))).toBe(true);
+    expect(typeof item.etaAt).toBe('string');
+    expect(item.etaUnavailable).toBeUndefined();
+  });
+
+  it('chỉ người quay lại SAU no-show được chen: tới đúng lượt giữ thứ tự số; quay lại sau lỡ lượt có returnedAt và lên đầu', async () => {
+    await clearQueue();
+    const reg = async (given: string) => (await call('POST', '/api/queue', 'a-assistant', { clientUuid: randomUUID(), patientId: await newPatient(given), specialty: 'noi', remote: true })).json().item as { id: string; number: number };
+    const a = await reg('Đầu');
+    const b = await reg('Giữa');
+    const c = await reg('Cuối');
+    // b lỡ lượt; c rồi a tới quầy (đúng lượt, thứ tự tới quầy ngược với số); cuối cùng b quay lại.
+    expect((await call('POST', `/api/queue/${b.id}/no-show`, 'a-doctor')).statusCode).toBe(200);
+    expect((await call('POST', `/api/queue/${c.id}/checkin`, 'a-assistant')).statusCode).toBe(200);
+    expect((await call('POST', `/api/queue/${a.id}/checkin`, 'a-assistant')).statusCode).toBe(200);
+    const before = ((await call('GET', '/api/queue', 'a-assistant')).json().items as Array<{ id: string; status: string }>).filter((i) => i.status === 'waiting').map((i) => i.id);
+    // ĐỎ-KHI-GỠ quyết định "chỉ người lỡ lượt": nếu mọi check-in từ xa được chen (theo checkedInAt) thì c lên trước a.
+    expect(before).toEqual([a.id, c.id]);
+    expect((await call('POST', `/api/queue/${b.id}/checkin`, 'a-assistant')).statusCode).toBe(200);
+    const encB = await encOf(b.id);
+    expect(encB.extension?.some((x) => x.url === EXTENSIONS.returnedAt)).toBe(true);
+    expect(encB.extension?.some((x) => x.url === EXTENSIONS.noShowAt)).toBe(false);
+    expect((await encOf(a.id)).extension?.some((x) => x.url === EXTENSIONS.returnedAt)).toBe(false);
+    const after = ((await call('GET', '/api/queue', 'a-assistant')).json().items as Array<{ id: string; status: string }>).filter((i) => i.status === 'waiting').map((i) => i.id);
+    expect(after).toEqual([b.id, a.id, c.id]);
   });
 
   it('reminder-preview: 409 khi lượt KHÔNG còn có thể nhắc (đang khám / đã xong / đã hủy)', async () => {

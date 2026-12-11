@@ -153,7 +153,11 @@ export interface ReminderPreview {
   channel: 'sms' | 'zalo' | null;
   recipient: string | null;
   lines: string[];
-  milestone: 'registered' | 'soon' | 'delayed' | 'missed';
+  /** null khi lúc này không có mốc nào cần báo (ví dụ đã gửi tin "đã qua lượt"). */
+  milestone: 'registered' | 'soon' | 'delayed' | 'missed' | null;
+  /** Chạy thử đúng đường quyết định của bộ gửi: lúc này có gửi không, và vì sao (không chứa dữ liệu cá nhân). */
+  wouldSend: boolean;
+  reason: string;
   note?: string;
 }
 

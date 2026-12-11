@@ -18,6 +18,7 @@ export const ACTION_LABEL: Record<string, string> = {
   'remote-arrive': 'Check-in khách đăng ký từ xa',
   'remote-no-show': 'Gọi tiếp (khách chưa có mặt)',
   'reminder-preview': 'Xem trước tin nhắc giờ chờ (mô phỏng)',
+  'reminder-send': 'Gửi tin nhắc giờ chờ',
   'queue-cancel': 'Hủy lượt chờ',
   'visit-open': 'Mở hồ sơ khám',
   'visit-read': 'Xem lại hồ sơ khám',

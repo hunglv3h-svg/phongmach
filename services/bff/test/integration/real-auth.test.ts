@@ -16,7 +16,8 @@ import { MedplumTenants } from '../../src/medplum.js';
 import { SessionService } from '../../src/session.js';
 import { SqliteSessionStore } from '../../src/sessionStore.js';
 import { parseTenantsFile, type Tenant } from '../../src/tenants.js';
-import { ADMIN_LOGIN_MAX_WAIT_MS, MEDPLUM_URL, adminClient, createTenantProject } from '../../scripts/medplum-admin.js';
+import { ADMIN_LOGIN_MAX_WAIT_MS, MEDPLUM_URL, createTenantProject } from '../../scripts/medplum-admin.js';
+import { sharedAdminClient } from './admin.js';
 
 const RUN = Math.random().toString(36).slice(2, 8);
 const TOTP_ENC_KEY = 'k'.repeat(40);
@@ -35,7 +36,7 @@ const call = (method: 'GET' | 'POST', url: string, who: string, payload?: object
   app.inject({ method, url, headers: { authorization: `Bearer ${tokens[who]}` }, ...(payload ? { payload } : {}) });
 
 beforeAll(async () => {
-  const admin = await adminClient();
+  const admin = await sharedAdminClient();
   tenantA = await createTenantProject(admin, 'a', `Auth A ${RUN}`);
   const b = await createTenantProject(admin, 'b', `Auth B ${RUN}`);
   // docA và docA2 cùng tenant 'a' (cho B7: một người mở, người kia không hoàn tất được); docB ở tenant 'b' (cho B2).

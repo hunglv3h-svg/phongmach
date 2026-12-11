@@ -6,6 +6,7 @@ import type { LocalStore } from '../local/store';
 import { syncListActions } from '../local/syncActions';
 import { useSyncOverview } from '../local/useSyncOverview';
 import { ROLE_LABEL } from '../format';
+import { simulatedMetrics } from '../metricsSource';
 import { Visit } from '../visit/Visit';
 import { AuditLog } from './AuditLog';
 import { Display } from './Display';
@@ -19,7 +20,7 @@ import { SyncNotices, SyncPanel } from './SyncPanel';
 
 type Screen = 'reception' | 'queue' | 'visit' | 'display' | 'gateway' | 'metrics' | 'audit' | 'scope';
 
-export function Shell({ auth, store, onLogout }: { auth: AuthState; store: LocalStore; onLogout: (keepData: boolean) => void }) {
+export function Shell({ auth, store, mode, onLogout }: { auth: AuthState; store: LocalStore; mode?: 'demo' | 'real'; onLogout: (keepData: boolean) => void }) {
   const { client } = useOffline();
   const overview = useSyncOverview();
   const [listOpen, setListOpen] = useState(false);
@@ -31,6 +32,8 @@ export function Shell({ auth, store, onLogout }: { auth: AuthState; store: Local
   const [moreOpen, setMoreOpen] = useState(false);
   const { role } = auth.user;
   const clinical = role !== 'assistant';
+  // Nhãn "dữ liệu demo mô phỏng" chỉ hiện khi số đo đúng là từ dữ liệu demo (không ở phòng khám thử M0-1, không ở AUTH_MODE=real).
+  const simulated = simulatedMetrics(mode, auth.tenant.slug);
 
   const tabs: Array<{ id: Screen; label: string; show: boolean; more?: boolean }> = [
     { id: 'reception', label: 'Tiếp đón', show: true },
@@ -100,9 +103,9 @@ export function Shell({ auth, store, onLogout }: { auth: AuthState; store: Local
       {screen === 'visit' && visit && <Visit key={visit.context.visit.id} auth={auth} store={store} opened={visit} onDone={() => { setVisit(undefined); setScreen('queue'); }} />}
       {screen === 'display' && <Display token={auth.token} />}
       {screen === 'gateway' && <Gateway auth={auth} />}
-      {screen === 'metrics' && clinical && <Metrics auth={auth} />}
+      {screen === 'metrics' && clinical && <Metrics auth={auth} simulated={simulated} />}
       {screen === 'audit' && role === 'owner' && <AuditLog token={auth.token} />}
-      {screen === 'scope' && <Scope />}
+      {screen === 'scope' && <Scope simulatedMetrics={simulated} />}
       </div>
     </div>
   );

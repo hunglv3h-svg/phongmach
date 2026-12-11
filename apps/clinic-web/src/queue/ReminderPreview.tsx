@@ -53,6 +53,9 @@ export function ReminderPreview({ token, id, onClose }: { token: string; id: str
               {data.channel && <> · Gửi tới: {data.recipient ? <b className="mono">{data.recipient}</b> : <span className="muted">—</span>}</>}
             </p>
             {data.note && <p className="offline-note small" data-testid="reminder-note">{data.note}</p>}
+            {data.milestone && !data.wouldSend && (
+              <p className="muted small" data-testid="reminder-held">Lúc này bộ gửi sẽ chưa gửi tin này (chống gửi dồn dập).</p>
+            )}
             <div className="zalo-message" data-testid="reminder-message">
               {data.lines.map((line, i) => <p key={i}>{line}</p>)}
             </div>

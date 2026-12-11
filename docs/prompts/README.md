@@ -63,7 +63,7 @@ Sổ theo dõi các phiên làm việc với agent (Claude Code trước đây, 
 | | Hạng mục | Ghi chú |
 |---|---|---|
 | 👤 | **M0-1**: phiên thử 3 bác sĩ thật, đo thời gian mở hồ sơ → in đơn (p50 ≤ 60s, p90 ≤ 120s) | Công cụ đã sẵn (`pnpm trial:up`, `pnpm trial:rehearsal`), chỉ cần người thật ngồi đo |
-| ⏸ | **M0-6**: diễn tập trình diễn + máy dự phòng + video quay sẵn | Treo lại theo quyết định chủ dự án. Phần mã đã viết (kịch bản 10 phút, `pnpm demo:rehearsal`, nhãn cho số "Thời gian khám") nằm ở nhánh cục bộ `feat/m0-6-demo-rehearsal`, chưa đẩy; muốn dùng thì phải rebase lên `main` |
+| 👤 | **M0-6**: diễn tập trình diễn + máy dự phòng + video quay sẵn | Đã bỏ treo. Phần code (kịch bản 10 phút, `pnpm demo:rehearsal`, checklist máy dự phòng, nhãn cho số "Thời gian khám") ở PR #36 (nhánh `feat/m0-6-demo-rehearsal`). Còn việc của người: quay video, diễn tập hai lần với người thật, chuẩn bị máy dự phòng vật lý |
 
 ---
 

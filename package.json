@@ -22,6 +22,7 @@
     "trial": "pnpm --filter @phongmach/bff trial",
     "trial:up": "node infra/trial.mjs up",
     "trial:rehearsal": "node infra/trial.mjs rehearsal",
-    "demo:rehearsal": "node infra/demo-rehearsal.mjs"
+    "demo:rehearsal": "node infra/demo-rehearsal.mjs",
+    "demo:rehearsal:clean": "pnpm --filter @phongmach/bff demo-rehearsal:clean"
   }
 }

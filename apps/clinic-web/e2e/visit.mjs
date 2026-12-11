@@ -457,6 +457,18 @@ try {
   const bannerMissing = banner.find((t) => t.startsWith('Chưa có:')) ?? '';
   assert.ok(bannerSimulated && bannerMissing, `dải nhãn thiếu phần "Mô phỏng" hoặc "Chưa có:": ${banner.join(' | ')}`);
   assert.ok(!/ngoại tuyến/i.test(bannerMissing), 'dải nhãn không được ghi ngoại tuyến là chưa có');
+  // "Chưa có" của dải nhãn là bản rút gọn của khối "Chưa làm ở M0", theo cả hai chiều: (a) mỗi mục trên dải nhãn có trong
+  // khối đó; (b) các khoảng trống sản phẩm phải nêu ở dải nhãn (thu tiền, đặt lịch theo khung giờ) có ở CẢ hai nơi.
+  // Không đòi MỌI dòng của khối xuất hiện trên dải nhãn: dải nhãn cố ý không ghi các "phần chưa có" của ngoại tuyến (khẳng định ở trên).
+  // Chỉ đọc phần chữ của dải nhãn (`.demo-banner` còn chứa nút đổi giao diện, chữ của nút dính vào mục cuối).
+  const bannerTextMissing = (await page.locator('.demo-banner-text').innerText()).split('·').map((t) => t.trim()).find((t) => t.startsWith('Chưa có:')) ?? '';
+  const bannerGaps = bannerTextMissing.replace(/^Chưa có:\s*/, '').split(',').map((t) => t.trim().toLowerCase()).filter(Boolean);
+  assert.ok(bannerGaps.length > 0, 'dải nhãn phải có ít nhất một mục "Chưa có"');
+  for (const gap of bannerGaps) assert.ok(missing.some((t) => t.toLowerCase().includes(gap)), `dải nhãn ghi "chưa có: ${gap}" nhưng khối "Chưa làm ở M0" không có`);
+  for (const gap of [/thu tiền/i, /khung giờ hẹn/i]) {
+    assert.ok(missing.some((t) => gap.test(t)), `khối "Chưa làm ở M0" phải nêu ${gap}`);
+    assert.match(bannerTextMissing, gap, `dải nhãn "Chưa có" phải nêu ${gap} như khối "Chưa làm ở M0"`);
+  }
   assert.equal(/zalo/i.test(bannerSimulated), simulated.some((t) => /zalo/i.test(t)), 'dải nhãn và trang "Phạm vi" phải xếp Zalo vào cùng một nhóm (mô phỏng hay không)');
   assert.equal(/zalo/i.test(bannerMissing), !simulated.some((t) => /zalo/i.test(t)), 'Zalo chưa có phần mô phỏng thì dải nhãn phải ghi là chưa có');
   // Zalo gửi ĐƠN (M0-ZALO): bản xem trước nằm ở "Mô phỏng"; "Chưa làm" chỉ nêu phần còn thiếu (gửi thật).
@@ -472,7 +484,27 @@ try {
   assert.match(bannerSimulated, /Zalo \(chỉ xem trước\)/, 'dải nhãn phải ghi Zalo là mô phỏng, chỉ xem trước');
   assert.match(bannerSimulated, /nhắc giờ chờ/i, 'dải nhãn phải ghi nhắc giờ chờ là mô phỏng');
   await shot('20-scope');
-  ok('trang "Phạm vi": ngoại tuyến + đăng ký khám từ xa ở "Đã làm thật", Zalo/nhắc giờ (chỉ xem trước) ở "Mô phỏng", phần còn thiếu ở "Chưa làm ở M0"; dải nhãn khớp với trang (tiêu chí M0-5)');
+  // M0-6: ở phòng khám thử M0-1 (`thu-m0-1`, bác sĩ thật) số đo là thật, nên KHÔNG có nhãn "dữ liệu demo mô phỏng" ở "Thời gian khám"
+  // và không có dòng M0-1 ở "Chưa làm". Giao diện chọn nhãn theo chế độ BFF và slug phòng khám của phiên (src/metricsSource.ts); bài này
+  // không nạp phòng khám thử, nên mở một context riêng với chính phiên này mang slug `thu-m0-1` (máy chủ vẫn trả số của phòng Nội).
+  const trialAuth = await page.evaluate(() => ({ ...JSON.parse(sessionStorage.getItem('phongmach.auth')), tenant: { slug: 'thu-m0-1', name: 'Phòng khám thử M0-1' } }));
+  const trialContext = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'vi-VN' });
+  try {
+    await trialContext.addInitScript((auth) => sessionStorage.setItem('phongmach.auth', JSON.stringify(auth)), trialAuth);
+    const trial = await trialContext.newPage();
+    await trial.goto(BASE);
+    await trial.locator('.demo-banner').waitFor(); // dải nhãn chỉ hiện khi đã biết chế độ BFF
+    await trial.getByTestId('tab-metrics').click();
+    await trial.getByTestId('metrics-table').waitFor();
+    assert.equal(await trial.getByTestId('metrics-demo-note').count(), 0, 'phòng khám thử M0-1 không được có nhãn "dữ liệu demo mô phỏng"');
+    await trial.getByTestId('tab-scope').click();
+    const trialMissing = await trial.getByTestId('scope').locator('section[aria-label="Chưa làm ở M0"] li').allInnerTexts();
+    assert.ok(trialMissing.length > 0, 'trang "Phạm vi" của phòng khám thử phải có khối "Chưa làm ở M0"');
+    assert.equal(trialMissing.filter((t) => /M0-1/.test(t)).length, 0, 'phòng khám thử M0-1 không được có dòng "M0-1 chưa đo, số từ dữ liệu demo"');
+  } finally {
+    await trialContext.close();
+  }
+  ok('trang "Phạm vi": ngoại tuyến + đăng ký khám từ xa ở "Đã làm thật", Zalo/nhắc giờ (chỉ xem trước) ở "Mô phỏng", phần còn thiếu ở "Chưa làm ở M0"; dải nhãn khớp với trang (tiêu chí M0-5); phòng khám thử M0-1 không có nhãn "dữ liệu demo"');
 
   // ============================================= Đăng ký khám từ xa + giữ chỗ nhẹ + nhắc giờ (mô phỏng)
   await resetQueue();
@@ -514,7 +546,7 @@ try {
   await api('POST', `/api/visits/${later.id}/open`); // bác sĩ khám người đến sau (in-progress)
   await api('POST', `/api/queue/${n.id}/checkin`); // N tới quầy, check-in sau no-show
   const order = (await api('GET', '/api/queue')).json.items.filter((i) => i.status === 'waiting').map((i) => i.id);
-  // N (vừa quay lại, có checkedInAt) đứng NGAY sau ca đang khám, trước mọi người chờ số lớn hơn cùng chuyên khoa.
+  // N (quay lại sau khi lỡ lượt, có returnedAt) đứng NGAY sau ca đang khám, trước mọi người chờ số lớn hơn cùng chuyên khoa.
   assert.equal(order[0], n.id, 'người quay lại sau no-show phải đứng đầu hàng chờ (ngay sau ca đang khám cùng chuyên khoa)');
   await page.getByTestId('tab-queue').click();
   await page.getByTestId('waiting').getByTestId('queue-row').filter({ hasText: nName }).first().waitFor();

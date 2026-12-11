@@ -48,6 +48,8 @@ export interface AppDeps {
   logLevel?: string;
   /** Dùng trong kiểm thử để bắt log. */
   logStream?: NodeJS.WritableStream;
+  /** Mã của lần `pnpm demo:rehearsal` (chỉ demo): trả ở /api/session/demo-users để bài diễn tập nhận đúng BFF của nó. */
+  rehearsalId?: string;
 }
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -177,6 +179,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
 
     api.get('/api/session/demo-users', async () => ({
       demo: true,
+      ...(deps.rehearsalId ? { rehearsal: deps.rehearsalId } : {}),
       tenants: deps.tenants.tenants.map((t) => ({
         slug: t.slug,
         name: t.name,

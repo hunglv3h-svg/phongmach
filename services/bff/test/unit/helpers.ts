@@ -12,6 +12,7 @@ import {
   type PrescriptionSummary,
   type QueueItem,
   type QueuePatient,
+  type ReminderState,
   type VisitContext,
   type VisitSummary,
 } from '@phongmach/clinical';
@@ -64,6 +65,11 @@ export class FakeStore implements ClinicStore {
   claimResult = true;
   outbox: Array<{ op: 'complete' | 'fail'; taskId: string; detail: string; retryable?: boolean }> = [];
   dueError?: Error;
+  /** p50 theo bác sĩ (userId → giây) mà doctorP50 trả về, và các lần doctorP50 được gọi (kiểm bộ nhớ đệm). */
+  p50 = new Map<string, number>();
+  p50Calls: Array<{ fromDay: string; limit: number }> = [];
+  /** Trạng thái nhắc đã lưu theo id lượt (mặc định chưa gửi tin nào). */
+  reminderStates = new Map<string, ReminderState>();
 
   constructor(readonly tenant: string) {}
 
@@ -128,8 +134,9 @@ export class FakeStore implements ClinicStore {
     const v = this.visits.get(id);
     if (!v) return 'not-found' as const;
     if (v.item.status !== 'planned-remote') return 'not-planned' as const;
-    const { noShow: _noShow, ...rest } = v.item;
-    v.item = { ...rest, status: 'waiting', checkedInAt: now.toISOString() };
+    const { noShow, ...rest } = v.item;
+    // Như MedplumClinicStore: chỉ lượt đang no-show (đã lỡ lượt) nhận returnedAt.
+    v.item = { ...rest, status: 'waiting', checkedInAt: now.toISOString(), ...(noShow && !rest.returnedAt ? { returnedAt: now.toISOString() } : {}) };
     return 'ok' as const;
   }
   async markNoShow(id: string, now: Date) {
@@ -140,8 +147,9 @@ export class FakeStore implements ClinicStore {
     v.item = { ...v.item, noShow: true };
     return 'ok' as const;
   }
-  async doctorP50(): Promise<Map<string, number>> {
-    return new Map();
+  async doctorP50(fromDay: string, limit: number): Promise<Map<string, number>> {
+    this.p50Calls.push({ fromDay, limit });
+    return new Map(this.p50);
   }
   async openVisit(id: string, doctor: Doctor, now: Date, openedAt?: Date): Promise<OpenResult> {
     this.opens.push({ id, openedAt });
@@ -168,7 +176,7 @@ export class FakeStore implements ClinicStore {
     const v = this.visits.get(id);
     const patient = v && this.patients.get(v.item.patientId);
     if (!v || !patient) return undefined;
-    return { visit: v.item, patient: { id: patient.id, fullName: patient.fullName, ...(patient.phone ? { phone: patient.phone } : {}) } };
+    return { visit: v.item, patient: { id: patient.id, fullName: patient.fullName, ...(patient.phone ? { phone: patient.phone } : {}) }, reminder: this.reminderStates.get(id) ?? { sentCount: 0 } };
   }
   async completeVisit(cmd: CompleteCommand): Promise<CompleteResult> {
     if (this.forceComplete) return this.forceComplete;
@@ -291,7 +299,7 @@ export class FakeStore implements ClinicStore {
   }
 }
 
-export function makeApp(options: { audit?: AuditSink; logStream?: Writable; simulator?: AppDeps['simulator']; now?: () => Date; rules?: AppDeps['rules']; tenants?: AppDeps['tenants'] } = {}) {
+export function makeApp(options: { audit?: AuditSink; logStream?: Writable; simulator?: AppDeps['simulator']; now?: () => Date; rules?: AppDeps['rules']; tenants?: AppDeps['tenants']; rehearsalId?: string } = {}) {
   const stores = new Map<string, FakeStore>();
   const requested: string[] = [];
   const factory: StoreFactory = async (slug) => {
@@ -312,6 +320,7 @@ export function makeApp(options: { audit?: AuditSink; logStream?: Writable; simu
     ...(options.simulator ? { simulator: options.simulator } : {}),
     ...(options.now ? { now: options.now } : {}),
     ...(options.rules ? { rules: options.rules } : {}),
+    ...(options.rehearsalId ? { rehearsalId: options.rehearsalId } : {}),
   });
   return { app, stores, requested, audit, sessions, factory };
 }

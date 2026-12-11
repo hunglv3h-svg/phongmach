@@ -117,40 +117,60 @@ export function reminderMessage(input: {
   };
 }
 
-/**
- * Quyết định có gửi tin nhắc không cho một lượt. Hàm thuần (không tác dụng phụ), test bằng thời gian ảo.
- * Ưu tiên mốc `missed` > `soon` > `delayed`; mỗi lần CHỈ phát một mốc. `etaAt` undefined khi no-show (chỉ xét `missed`).
- * `reason` KHÔNG chứa PII.
- */
-export function decideReminder(args: {
+export interface ReminderInput {
   now: Date;
   ahead: number;
   etaAt?: string | undefined;
   noShow: boolean;
   state: ReminderState;
   policy: SpamPolicy;
-}): ReminderDecision {
-  const { now, ahead, etaAt, noShow, state, policy } = args;
-  // (1) trần số tin
-  if (state.sentCount >= policy.maxPerVisit) return { send: false, reason: 'cap' };
-  // (2) im lặng tối thiểu
-  if (state.lastSentAt && now.getTime() - new Date(state.lastSentAt).getTime() < policy.quietMinutes * MINUTE_MS) {
-    return { send: false, reason: 'quiet' };
-  }
-  // (3) no-show: phát đúng một 'missed' rồi tạm dừng tin ETA (không xét soon/delayed khi no-show).
-  if (noShow) {
-    if (!state.sentMissed) return { send: true, milestone: 'missed', reason: 'missed' };
-    return { send: false, reason: 'missed-sent' };
-  }
-  // (4) sắp tới lượt (chỉ một lần)
-  if (ahead <= policy.soonAhead && !state.sentSoon) return { send: true, milestone: 'soon', reason: 'soon' };
-  // (5) trễ đáng kể: ETA lệch >= ngưỡng so với ETA đã báo gần nhất
+}
+
+export interface MilestoneSelection {
+  /** Mốc phù hợp lúc này; không có khi không có gì để báo. */
+  milestone?: ReminderMilestone;
+  /** Vì sao chọn/không chọn (KHÔNG chứa PII). */
+  reason: string;
+}
+
+/**
+ * NGUỒN DUY NHẤT chọn mốc tin cho một lượt, dùng chung cho bản xem trước (BFF) và đường gửi (qua `decideReminder`).
+ * Ưu tiên `missed` > `soon` > `registered` > `delayed`; chưa xét chống spam:
+ * - no-show: `missed` nếu chưa gửi, nếu đã gửi thì dừng tin ETA (`missed-sent`); không xét mốc khác khi no-show;
+ * - `soon` khi `ahead <= soonAhead` và chưa gửi `soon`;
+ * - `registered` (xác nhận đăng ký kèm giờ ước tính) khi lượt chưa nhận tin nào;
+ * - `delayed` khi ETA lệch >= `deltaMinutes` so với ETA đã báo gần nhất.
+ */
+export function selectMilestone(args: Omit<ReminderInput, 'now'>): MilestoneSelection {
+  const { ahead, etaAt, noShow, state, policy } = args;
+  if (noShow) return state.sentMissed ? { reason: 'missed-sent' } : { milestone: 'missed', reason: 'missed' };
+  if (ahead <= policy.soonAhead && !state.sentSoon) return { milestone: 'soon', reason: 'soon' };
+  if (state.sentCount === 0) return { milestone: 'registered', reason: 'registered' };
   if (etaAt && state.lastNotifiedEtaAt) {
     const diff = Math.abs(new Date(etaAt).getTime() - new Date(state.lastNotifiedEtaAt).getTime());
-    if (diff >= policy.deltaMinutes * MINUTE_MS) return { send: true, milestone: 'delayed', reason: 'delayed' };
+    if (diff >= policy.deltaMinutes * MINUTE_MS) return { milestone: 'delayed', reason: 'delayed' };
   }
-  // (6) không có gì đổi
-  return { send: false, reason: 'no-change' };
+  return { reason: 'no-change' };
+}
+
+/**
+ * Quyết định có gửi tin nhắc không cho một lượt. Hàm thuần (không tác dụng phụ), test bằng thời gian ảo.
+ * Chọn mốc TRƯỚC (`selectMilestone`), rồi mới chống spam. Mỗi lần CHỈ phát một mốc. `etaAt` undefined khi no-show.
+ * `missed` (tin duy nhất mời khách quay lại) KHÔNG bị chặn bởi im lặng tối thiểu và có suất riêng ngoài `maxPerVisit`
+ * (chỉ gửi một lần nhờ `sentMissed`); trần `maxPerVisit` đếm các tin còn lại. `reason` KHÔNG chứa PII.
+ */
+export function decideReminder(args: ReminderInput): ReminderDecision {
+  const { now, state, policy } = args;
+  const selected = selectMilestone(args);
+  if (!selected.milestone) return { send: false, reason: selected.reason };
+  if (selected.milestone !== 'missed') {
+    const regular = state.sentCount - (state.sentMissed ? 1 : 0);
+    if (regular >= policy.maxPerVisit) return { send: false, reason: 'cap' };
+    if (state.lastSentAt && now.getTime() - new Date(state.lastSentAt).getTime() < policy.quietMinutes * MINUTE_MS) {
+      return { send: false, reason: 'quiet' };
+    }
+  }
+  return { send: true, milestone: selected.milestone, reason: selected.reason };
 }
 
 /**
@@ -202,7 +222,7 @@ export function applyReminder(enc: Encounter, decision: ReminderDecision, etaAt:
   if (decision.milestone === 'soon') {
     next.sentSoon = true;
     if (etaAt) next.lastNotifiedEtaAt = etaAt;
-  } else if (decision.milestone === 'delayed') {
+  } else if (decision.milestone === 'delayed' || decision.milestone === 'registered') {
     if (etaAt) next.lastNotifiedEtaAt = etaAt;
   } else if (decision.milestone === 'missed') {
     next.sentMissed = true;
