@@ -6,6 +6,8 @@ Mã kiểm: nhánh `test/dat-lich-e2e-s1` = `origin/main` `8053a29` (đã gồm 
 
 Môi trường riêng theo `env-plan.md`: Medplum `phongmach-medplum-e2es1` ở `localhost:8303` (hạn mức đăng nhập mặc định 5 lần/phút/IP), BFF `127.0.0.1:8130` (`AUTH_MODE=demo`, `OUTBOX_BASE_MS=500`, `OUTBOX_CAP_MS=2000`), seed `SEED_PATIENTS=5`. Không đụng stack `phongmach-medplum` (8103) hay các stack khác.
 
+**Kết quả e2e chính thức: `pnpm e2e` trên bản build, 72 pass / 0 fail / 0 skip, exit 0** (cùng cách CI chạy: `vite build` + `preview`). Lỗi bước 13 của `e2e:conflict` trên Vite dev là lỗi đã biết, có từ trước PR #35, đang được sửa ở PR #34 (xem dưới).
+
 | Lệnh | Exit | Pass | Fail | Skip | Log |
 |---|---|---|---|---|---|
 | `pnpm typecheck` | 0 | 8/8 gói | 0 | 0 | `logs/typecheck.log` |
@@ -18,7 +20,21 @@ Môi trường riêng theo `env-plan.md`: Medplum `phongmach-medplum-e2es1` ở 
 
 Chi tiết `pnpm test`: 7 (`scripts`, `infra/medplum`) + 54 + 16 + 28 + 144 + 4 + 13 + 250 (`clinic-web`) + 203 (`bff`). Không gặp HTTP 429 lần nào (integration chạy một lượt; giữa các bước có chờ ≥ 65 giây).
 
-### Lỗi đỏ trên Vite dev: `offline-conflict.mjs` bước 13 (OFF-8, 401 đúng lúc ký)
+### Lỗi đã biết trên Vite dev: `offline-conflict.mjs` bước 13 (OFF-8, 401 đúng lúc ký), sửa ở PR #34
+
+Quyết định (người dùng, 11/12/2026): phương án A. Lấy lần chạy trên bản build (72/72) làm kết quả e2e chính thức, ghi lỗi này là lỗi đã biết, KHÔNG sửa ở nhánh này. Bản sửa nằm ở [PR #34](https://github.com/hunglv3h-svg/phongmach/pull/34) (`fix/off-8-r3`, "401 đúng lúc ký đóng kho trước khi kịp chuyển: đóng kho sau lượt đồng bộ"). Bài kiểm không bị tắt, bỏ qua hay nới.
+
+Bằng chứng có từ trước PR #35 (chạy thật, không chỉ đọc mã): worktree tạm tách rời `.worktrees/pre35-dev` ở `cd12c7f` (origin/main ngay trước merge PR #35, `= a18d568^1`), BFF của chính bản đó ở `127.0.0.1:8131`, Vite dev ở `127.0.0.1:5392`, cùng Medplum riêng 8303 và cùng tệp phòng khám. Chạy `e2e:conflict` của chính bản `cd12c7f` 3 lần:
+
+| Mã | Giao diện | Lần chạy | Kết quả bước 13 | Log |
+|---|---|---|---|---|
+| `cd12c7f` (trước PR #35) | Vite dev | 1 | xanh, 14/14 | `logs/e2e-conflict-pre35-dev-run1.log` |
+| `cd12c7f` (trước PR #35) | Vite dev | 2 | ĐỎ, cùng lỗi "hết thời gian chờ: OFF-8: 401 lúc ký…" | `logs/e2e-conflict-pre35-dev-run2.log`, `logs/FAILED-conflict-2-pre35-run2.png` |
+| `cd12c7f` (trước PR #35) | Vite dev | 3 | ĐỎ, cùng lỗi | `logs/e2e-conflict-pre35-dev-run3.log`, `logs/FAILED-conflict-2-pre35-run3.png` |
+| `8053a29` (sau PR #35) | Vite dev | 2 | ĐỎ 2/2 | `logs/e2e-dev-run1.log`, `logs/e2e-conflict-dev-rerun1.log` |
+| `8053a29` (sau PR #35) | bản build | 2 | xanh 2/2 | `logs/e2e-build.log`, `logs/e2e-conflict-build.log` |
+
+Kết luận: bản trước PR #35 cũng hỏng ở đúng bước 13 với đúng thông điệp (2/3 lần), nên lỗi không do PR #35 gây ra. Đây là cuộc đua phụ thuộc thời gian: trên Vite dev, bản trước PR #35 hỏng 2/3 lần, bản sau PR #35 hỏng 2/2. Mẫu nhỏ như vậy không cho biết tỉ lệ hỏng có đổi hay không.
 
 Triệu chứng: sau khi bài kiểm chặn `POST /api/visits/*/complete` bằng 401, máy bác sĩ về màn hình đăng nhập ("Phiên đã hết hạn: đăng nhập lại để đồng bộ 1 mục"), nhưng KHÔNG có iframe in (`print-frame`) và không có màn hình kết quả ký trong 30 giây. Tái hiện 2/2 lần trên Vite dev, 0/2 lần trên bản build. Ảnh: `logs/FAILED-conflict-2.png` (máy bác sĩ D ở màn hình đăng nhập). Không có lỗi console nào được ghi.
 
@@ -28,7 +44,7 @@ Nguyên nhân gốc (suy từ mã, khớp với triệu chứng; chưa gắn log
 3. Nếu kho bị đóng TRƯỚC khi commit này xong, `promote` ném lỗi, `run()` nuốt lỗi, `outcome()` thấy `promoted = false` và `ops()` ném lỗi, nên `complete()` không in. Nhánh cứu ở `outcome()` (bất biến K) chỉ phủ trường hợp kho đóng SAU khi đã chuyển xong.
 4. Bản dev của React (StrictMode, mã không gộp, chậm hơn) làm bước 2 chậm hơn bước 1, nên thua cuộc đua. Bản build nhanh hơn nên thắng, vì vậy CI (dùng `preview`) xanh: lần chạy CI `48814052245` trên `8053a29` có `e2e:conflict` xanh.
 
-Không do PR #35: `git diff a18d568^1 8053a29` không đổi `local/client.ts`, `local/sync.ts`, `print.ts`, `useLocalStore.ts`, `offline-conflict.mjs`; `api.ts` chỉ thêm kiểu và lời gọi mới, `App.tsx` chỉ thêm prop `mode` cho `Shell`. Đây là cuộc đua có sẵn trong đường ký khi hết phiên (OFF-8), nằm ngoài phạm vi đặt lịch/nhắc giờ. Chưa sửa, chưa nới bài kiểm; chờ quyết định.
+Không do PR #35: `git diff a18d568^1 8053a29` không đổi `local/client.ts`, `local/sync.ts`, `print.ts`, `useLocalStore.ts`, `offline-conflict.mjs`; `api.ts` chỉ thêm kiểu và lời gọi mới, `App.tsx` chỉ thêm prop `mode` cho `Shell`. Đây là cuộc đua có sẵn trong đường ký khi hết phiên (OFF-8), nằm ngoài phạm vi đặt lịch/nhắc giờ. Lần chạy đối chứng ở `cd12c7f` phía trên đã xác nhận điều này.
 
 ### Stack đang chạy (để bước S1 dùng tiếp)
 
@@ -38,6 +54,7 @@ Không do PR #35: `git diff a18d568^1 8053a29` không đổi `local/client.ts`, 
 | BFF | `http://127.0.0.1:8130` | PID 24404 (node) |
 | Web Vite dev | `http://127.0.0.1:5390` | PID 18144 (node), vỏ pwsh 30944 |
 | Web bản build (preview) | `http://127.0.0.1:5391` | PID 43848 (node), vỏ pwsh 39804 |
+Đối chứng `cd12c7f` (BFF 8131, Vite dev 5392) đã tắt theo PID và worktree tạm `.worktrees/pre35-dev` đã gỡ (`git worktree remove`) sau khi chạy xong.
 
 Tắt (chỉ của phiên này, theo PID, không theo tên tiến trình):
 
