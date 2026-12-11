@@ -4,17 +4,7 @@
 > Mỗi ô ✅/🟡/🔧/⬜ dưới đây đã được đối chiếu trực tiếp với mã nguồn (tên file/hàm ghi ở cột Ghi chú),
 > không chỉ chép lại từ tài liệu. Bất biến "web không import `@medplum/*`" đã kiểm: 0 import trong `apps/clinic-web/src`.
 >
-> Cập nhật 17/10/2026 theo commit `ae1f908`: dòng xác thực nhân viên, OTP qua SMS và hạn mức FHIR đã đối chiếu lại với mã ở
-> commit đó (T-IDP ở PR #26, T-QUOTA ở PR #25). Các dòng khác giữ kết quả xác minh ngày 13/10.
->
-> **Bổ sung 04/11/2026 (đối chiếu code tại commit `2bd557f`):** thêm các chức năng theo tài liệu quy trình phòng khám v1.1
-> (QT11): chỉ định, thủ thuật, kho và giá, thu tiền tại quầy, lịch hẹn, sổ khám, doanh thu. Mốc "M1 (đề xuất)" lấy từ
-> `ke-hoach-trien-khai.md` mục 6.4, **chưa chốt** (Q23).
->
-> **Cập nhật 11/12/2026** (đối chiếu `gh pr list --state all` và `git`, `origin/main` = `cd12c7f`): T-TEN (PR #32) và T-SEC0 (PR #33)
-> đã merge; thêm các dòng của PR đang mở #30, #34, #35, #36 (ghi "chờ duyệt"). Mục "Tiến độ M0 / việc tiếp theo" ngay dưới đây.
->
-> Cập nhật: 13/10/2026. Bảng này **tổng hợp** trạng thái chức năng của toàn bộ phần mềm,
+> Bản đầu: 13/10/2026. Bảng này **tổng hợp** trạng thái chức năng của toàn bộ phần mềm,
 > gom từ các chỗ rải rác trong `docs/ke-hoach-trien-khai.md` (mục 5.2, 5.6–5.9, 6, 7, 8),
 > `README.md` và trang "Phạm vi" trong ứng dụng, thành một chỗ dễ liếc. Mỗi dòng dẫn nguồn
 > về tài liệu gốc; khi có mâu thuẫn, **tài liệu gốc là đúng**, hãy sửa bảng này cho khớp.
@@ -22,6 +12,18 @@
 > Đây là bảng **chức năng** (phần mềm làm được gì), KHÁC với **tiêu chí nghiệm thu**
 > (M0-1…M0-6, đo chất lượng/hiệu năng — xem `ke-hoach-trien-khai.md` mục 5.3). Theo quyết
 > định của chủ dự án: **hoàn chỉnh đầy đủ chức năng trước, rồi mới làm phần tiêu chí nghiệm thu.**
+>
+> Cập nhật 17/10/2026 theo commit `ae1f908`: dòng xác thực nhân viên, OTP qua SMS và hạn mức FHIR đã đối chiếu lại với mã ở
+> commit đó (T-IDP ở PR #26, T-QUOTA ở PR #25). Các dòng khác giữ kết quả xác minh ngày 13/10.
+>
+> **Bổ sung 04/11/2026 (đối chiếu code tại commit `2bd557f`):** thêm các chức năng theo tài liệu quy trình phòng khám v1.1
+> (QT11): chỉ định, thủ thuật, kho và giá, thu tiền tại quầy, lịch hẹn, sổ khám, doanh thu. Mốc "M1 (đề xuất)" lấy từ
+> `ke-hoach-trien-khai.md` mục 6.4, **chưa chốt** (Q23).
+>
+> **Cập nhật 11/12/2026 (đối chiếu code tại `origin/main` = `8053a29`, cùng `gh pr list --state all` và `git`):** T-TEN (PR #32),
+> T-SEC0 (PR #33), đăng ký khám từ xa và nhắc giờ chờ mô phỏng (PR #35), M0-6 (PR #36) đã vào `main`; các dòng của chúng đối
+> chiếu với mã ở `8053a29`. Chức năng có bản sửa nằm ở PR còn mở (#30, #34) chỉ ghi số PR và mã việc; trạng thái của PR đó xem
+> bảng 11.3 của `ke-hoach-trien-khai.md`. Mục "Tiến độ M0 / việc tiếp theo" nằm ngay sau phần ký hiệu.
 
 ## Ký hiệu trạng thái
 
@@ -37,20 +39,31 @@ GĐ2 = 04–07/2027; GĐ3 = 08–12/2027. Nguồn mốc: `ke-hoach-trien-khai.md
 
 ## Tiến độ M0 / việc tiếp theo
 
-Năm việc theo `.agents/tasks/project-status-next-5-tasks.md` (mục 5), cộng các PR khác đang mở. Ký hiệu trạng thái như bảng 11.3
-của `ke-hoach-trien-khai.md`: 🔍 chờ duyệt (có PR), ⏳ chưa làm, 🚧 bị chặn, 👤 việc của người, ✅ đã merge.
+Trích từ bảng 11.3 của `ke-hoach-trien-khai.md`, là **nguồn trạng thái duy nhất**: các việc M0 và năm việc tiếp theo của
+`.agents/tasks/project-status-next-5-tasks.md` (mục 5), theo cùng mã việc. Khi hai bảng lệch nhau, bảng 11.3 đúng.
+Cập nhật 11/12/2026, `origin/main` = `8053a29`.
 
-| Việc | Trạng thái | PR | Cập nhật |
-|---|---|---|---|
-| 1. Đồng bộ git, đưa hai nhánh đã review lên PR | 🔍 Hai PR đã mở, CI xanh cả ba job; `main` cục bộ = `origin/main` (`cd12c7f`) | #35, #36 | 11/12/2026 |
-| 2. Chạy e2e đặt lịch/nhắc giờ sau rebase, quyết định có nối gửi tin thật | ⏳ CI e2e Chromium của `22cb5e7` xanh; chưa chạy `pnpm e2e` trên stack riêng; chưa quyết định nối gửi (`reminder-send` chưa có đường gửi), nhắc giờ vẫn mô phỏng | #35 | 11/12/2026 |
-| 3. Làm tươi tài liệu theo dõi, gói bằng chứng GO-1311 | 🔍 Tài liệu: kế hoạch 5.9 và 11.3, bảng này, hai bản Word (PR #37, merge sau #35 và #36). ⏳ Gói bằng chứng T1–T10: chưa làm | #37 | 11/12/2026 |
-| 4. Đo M0-1 với 3 bác sĩ thật, đo T6-40 | 👤 M0-1 chưa đo (cần 3 bác sĩ). 🚧 T6-40 chưa đo, chờ PR #30 vào `main` | — | 11/12/2026 |
-| 5. Nợ độ tin cậy: Q-ROW, T-IDEM-2a, T-IDEM-2b, T-EGR | 🚧 Q-ROW chờ PR #30. 🔍 T-IDEM-2a: PR #31 đã merge vào nhánh của #30, chưa vào `main`. ⏳ T-IDEM-2b, T-EGR chưa làm | #31 (qua #30) | 11/12/2026 |
-| M0-6: diễn tập tự động, kịch bản 10 phút, checklist máy dự phòng | 🔍 `pnpm demo:rehearsal` đạt 25/25 bước (11/12/2026). Video dự phòng chưa có | #36 | 11/12/2026 |
-| M0-S3.5c: hai bản sửa của lát 5 | 🔍 Đã gộp `main` sau #32, #33; CI xanh | #30 | 11/12/2026 |
-| OFF-8-R3: 401 đúng lúc ký làm kho đóng trước khi kịp chuyển | 🔍 CI xanh | #34 | 11/12/2026 |
-| T-TEN, T-SEC0 | ✅ Merge 07/12/2026. Stack Medplum dev dùng chung đã đổi siêu quản trị bằng `secure-admin.mjs` ngày 11/12/2026 (`check-security.mjs` 3/3) | #32, #33 | 11/12/2026 |
+Ký hiệu của **bảng này** theo bảng 11.3, khác với ký hiệu chức năng ở trên: **✅ DONE** = PR đã vào `main` (kèm ngày và
+commit merge), 🔍 = có PR, chờ duyệt, 🚧 = bị chặn, ⏳ = chưa làm và làm được ngay, 👤 = việc của người. Ở bảng này ✅ DONE
+không có nghĩa "chức năng chạy thật, có kiểm thử"; nghĩa đó chỉ dùng ở các bảng chức năng từ mục 1.
+
+| Mã việc (11.3) | Việc | Trạng thái | PR | Ghi chú |
+|---|---|---|---|---|
+| DAT-LICH | Đăng ký khám từ xa, giữ chỗ nhẹ, giờ khám ước tính, xem trước nhắc giờ SMS/Zalo (mô phỏng) | ✅ DONE 11/12/2026 (`a18d568`) | #35 | Việc 2: CI e2e Chromium của head `d181ae8` xanh; chưa chạy `pnpm e2e` trên stack riêng; chưa quyết định có nối gửi tin thật (`reminder-send` chưa có đường gửi), nhắc giờ vẫn mô phỏng |
+| M0-6 | Diễn tập tự động, kịch bản 10 phút, checklist máy dự phòng | ✅ DONE phần code 11/12/2026 (`8053a29`); 👤 phần còn lại | #36 | `pnpm demo:rehearsal` chạy ở CI (job e2e), đạt 25/25 bước ở [lần chạy 48812974685](https://github.com/hunglv3h-svg/phongmach/actions/runs/48812974685). Video dự phòng chưa có; diễn tập hai lần với người và máy dự phòng vật lý là việc của người |
+| M0-S3.5c | Hai bản sửa của lát 5 | 🔍 CI xanh; xung đột với `main` sau #35, #36, phải gộp lại `main` | #30 | |
+| OFF-8-R3 | 401 đúng lúc ký làm kho đóng trước khi kịp chuyển mục | 🔍 CI xanh | #34 | |
+| M0-1 | Phiên thử 3 bác sĩ thật, đo p50/p90 | 👤 Chưa đo | — | Việc 4 |
+| T6-40 | Đo vế "đồng bộ 40 ca ≤ 60 giây" của T6 | 🚧 Chờ PR #30 vào `main` | — | Việc 4 |
+| GO-1311 | Họp đi/không đi 13/11, gói bằng chứng T1–T10 | 👤 | — | Việc 3: gói bằng chứng T1–T10 chưa làm |
+| Q-ROW | Chữa gốc chuyện dòng hàng chờ bị dựng lại liên tục | 🚧 Chờ PR #30 vào `main` | — | Việc 5 |
+| T-IDEM-2a | Phần nhỏ còn lại sau PR #14 (429, "Mất mạng" khi 5xx, log) | 🚧 #31 đã merge vào nhánh của #30 ngày 07/12, chưa vào `main` | #31 qua #30 | Việc 5 |
+| T-IDEM-2b | Bộ quét lượt khám đã đóng mà thiếu bản ghi | ⏳ | — | Việc 5 |
+| T-EGR | Kiểm soát kết nối ra ngoài (egress) | ⏳ | — | Việc 5 |
+| T-TEN | Cấp phòng khám đầy đủ | ✅ DONE 07/12/2026 (`9b86ed0`) | #32 | |
+| T-SEC0 | Vô hiệu tài khoản mặc định, quản lý bí mật | ✅ DONE 07/12/2026 (`cd12c7f`) | #33 | Stack Medplum dev dùng chung đã đổi siêu quản trị bằng `secure-admin.mjs` ngày 11/12/2026 (`check-security.mjs` 3/3) |
+
+Việc 1 trong năm việc (đưa hai nhánh đã review lên PR) không có mã ở bảng 11.3; nó xong khi #35 và #36 vào `main` ngày 11/12/2026.
 
 ---
 
@@ -66,7 +79,7 @@ của `ke-hoach-trien-khai.md`: 🔍 chờ duyệt (có PR), ⏳ chưa làm, �
 | Hủy lượt chờ (chỉ khi đang chờ) | ✅ | M0 | `medplum.ts` `cancelVisit` (chặn nếu không ở trạng thái `arrived`); `components/Queue.tsx` |
 | Báo "còn người trùng tên" khi >20 kết quả | ✅ | M0 | `medplum.ts` `searchPatients` trả `hasMore`; UI nhắc khi tràn. (Trước ghi ⬜/M1 — đã làm, nâng ✅) |
 | Gõ lẫn tên và số trong một lần tìm ("an 5678") | ✅ | M0 | `packages/fhir-vn-model/src/search.ts` `classifyQuery` nhánh `name+number`; `medplum.ts` tìm tên AND đuôi số. (Trước ghi ⬜/M1 — đã làm, nâng ✅; `ke-hoach` dòng 186 "chưa gõ lẫn" đã cũ) |
-| Đăng ký khám từ xa (lễ tân cấp số trước khi khách tới), giữ chỗ nhẹ, giờ khám ước tính | ✅ (PR #35, chờ duyệt, 11/12/2026) | M0 | Lượt `planned`, BFF luôn ép ưu tiên "đã hẹn" (`POST /api/queue` với `remote:true`); khách chưa tới thì bác sĩ "gọi tiếp", số không mất; check-in chen ngay sau ca đang khám cùng chuyên khoa (`queue.ts` `sortQueue`). Route `POST /api/queue/:id/checkin`, `.../no-show` (`routes/clinical.ts`, `If-Match`, 412 → 409). Giờ ước tính `packages/clinical/src/eta.ts` `estimateEta` (p50 bác sĩ hoặc hằng số dự phòng nhi 8, nội 10 phút, nhãn "ước tính thô"). Màn `queue/RemoteRegister.tsx`; `e2e:visit` có đoạn đăng ký từ xa, giữ chỗ và nhắc giờ. Khách tự đăng ký từ xa: M1 |
+| Đăng ký khám từ xa (lễ tân cấp số trước khi khách tới), giữ chỗ nhẹ, giờ khám ước tính | ✅ | M0 | PR #35 (merge 11/12/2026). Lượt `planned`, BFF luôn ép ưu tiên "đã hẹn" (`POST /api/queue` với `remote:true`); khách chưa tới thì bác sĩ "gọi tiếp", số không mất; chỉ khách đã lỡ lượt rồi tới check-in mới chen ngay sau ca đang khám cùng chuyên khoa, khách tới đúng lượt giữ thứ tự theo số (`queue.ts` `sortQueue`, `returnedAt`). Route `POST /api/queue/:id/checkin`, `.../no-show` (`routes/clinical.ts`, `If-Match`, 412 → 409). Giờ ước tính `packages/clinical/src/eta.ts` `estimateEta` (p50 bác sĩ hoặc hằng số dự phòng nhi 8, nội 10 phút, nhãn "ước tính thô"). Màn `queue/RemoteRegister.tsx`; `e2e:visit` có đoạn đăng ký từ xa, giữ chỗ và nhắc giờ. Khách tự đăng ký từ xa: M1 |
 | Đặt lịch qua Zalo, check-in QR, nhập Excel | ⬜ | M1 (Excel), GĐ2 (lịch) | mục 5.2 "Không làm ở M0"; T-MIG, T-ZALO |
 | Lịch hẹn thật (ngày giờ) + danh sách đến hẹn để gọi/nhắn tay | ⬜ | M1 (đề xuất) | Hiện chỉ có cờ ưu tiên `appointment` do lễ tân chọn tay (`queue.ts` `PRIORITY_RANK`), không có tài nguyên lịch hẹn. Đăng ký từ xa (PR #35) cấp số trước nhưng không có giờ hẹn cứng. QT11 bước "Bệnh nhân đến", ⑤ và "Dịch vụ sau khám"; T-APPT, `ke-hoach` 6.4 |
 
@@ -78,7 +91,7 @@ của `ke-hoach-trien-khai.md`: 🔍 chờ duyệt (có PR), ⏳ chưa làm, �
 | Chẩn đoán ICD-10 gõ tắt | ✅ | M0 | `packages/catalogs/src/icd10.ts` (tập con có nhãn minh họa) + `search.ts`; `components/Typeahead.tsx` |
 | Dị ứng, tiền sử, lịch sử khám | ✅ | M0 | `packages/clinical/src/notes.ts` (`buildAllergy`/`buildHistoryItem`/`withdraw*`); `components/Allergies.tsx`; `medplum.ts` `listAllergies`/`listHistory`/`patientVisits` |
 | Hai chuyên khoa (nội tổng quát, nhi) | ✅ | M0 | `packages/clinical/src/dto.ts` `SPECIALTIES = [noi, nhi]`; quy tắc nhi theo tuổi/cân nặng ở `rules/check.ts` |
-| Đo thời gian phiên khám (đồng hồ mở hồ sơ → in) | ✅ | M0 | `packages/clinical/src/{time,clientTime}.ts` (`measureVisit`, `percentile`); `components/Metrics.tsx`; `medplum.ts` `finishedVisits`. Mất mạng: đo bằng đồng hồ máy khách (OFF-3). Nhãn "số từ dữ liệu demo mô phỏng, M0-1 chưa đo" (`Metrics.tsx` `metrics-demo-note`, `Scope.tsx`): PR #36, chờ duyệt (11/12/2026) |
+| Đo thời gian phiên khám (đồng hồ mở hồ sơ → in) | ✅ | M0 | `packages/clinical/src/{time,clientTime}.ts` (`measureVisit`, `percentile`); `components/Metrics.tsx`; `medplum.ts` `finishedVisits`. Mất mạng: đo bằng đồng hồ máy khách (OFF-3). Nhãn "số từ dữ liệu demo mô phỏng, M0-1 chưa đo" (`Metrics.tsx` `metrics-demo-note`, `Scope.tsx`): PR #36 (merge 11/12/2026) |
 | Mẫu khám tự thiết kế, ảnh đính kèm, ký phiếu khám | ⬜ | M1 (S4) | mục 5.2 "Không làm ở M0"; lịch 6.3 |
 | Chuyên khoa khác (ngoài 2 khoa) | ⬜ | M1+ | mục 5.2 |
 | Bệnh án điện tử đầy đủ + khóa sau ký | ⬜ | GĐ2 | mục 7; T-EMR |
@@ -115,8 +128,8 @@ của `ke-hoach-trien-khai.md`: 🔍 chờ duyệt (có PR), ⏳ chưa làm, �
 
 | Chức năng | Trạng thái | Mốc | Ghi chú / nguồn |
 |---|---|---|---|
-| Tiếp đón/khám/kê đơn/ký/in khi mất mạng (theo từng máy) | ✅ | M0 | `apps/clinic-web/src/local/*` (`store.ts` IndexedDB + `crypto.ts` AES-GCM-256 `extractable:false`, IV mới mỗi lần, AAD=bảng+id); in qua `whileLocalStoreQuiet` (F12). OFF-8-R3 (401 đúng lúc ký làm kho đóng trước khi kịp chuyển, `local/sync.ts` `closeAfterSync`): PR #34, chờ duyệt (11/12/2026) |
-| Đồng bộ khi có mạng, 0 mất / 0 trùng | ✅ | M0 | `local/sync.ts` `SyncEngine`; `clientUuid` + `createResourceIfNoneExist` ở BFF; `infra/e2e-cycles.mjs` 20 chu kỳ (M0-2). Hai bản sửa của lát 5 (mục "thử lại" gửi ngay; hàng chờ một dòng theo `clientUuid`) và T-IDEM-2a (#31): PR #30, chờ duyệt (11/12/2026). Vế "đồng bộ 40 ca ≤ 60 giây" (T6-40) chưa đo |
+| Tiếp đón/khám/kê đơn/ký/in khi mất mạng (theo từng máy) | ✅ | M0 | `apps/clinic-web/src/local/*` (`store.ts` IndexedDB + `crypto.ts` AES-GCM-256 `extractable:false`, IV mới mỗi lần, AAD=bảng+id); in qua `whileLocalStoreQuiet` (F12). Rủi ro còn lại OFF-8-R3 (401 đúng lúc ký làm kho đóng trước khi kịp chuyển mục) chưa sửa trên `main`: bản sửa ở PR #34, trạng thái ở bảng 11.3 (mã OFF-8-R3) |
+| Đồng bộ khi có mạng, 0 mất / 0 trùng | ✅ | M0 | `local/sync.ts` `SyncEngine`; `clientUuid` + `createResourceIfNoneExist` ở BFF; `infra/e2e-cycles.mjs` 20 chu kỳ (M0-2). Hai bản sửa của lát 5 (mục "thử lại" gửi ngay; hàng chờ một dòng theo `clientUuid`) và T-IDEM-2a (#31) chưa có trên `main`: nằm ở PR #30, trạng thái ở bảng 11.3 (mã M0-S3.5c, T-IDEM-2a). Vế "đồng bộ 40 ca ≤ 60 giây" (T6-40) chưa đo |
 | Tạo bệnh nhân / cấp số tạm / in lại khi mất mạng | ✅ | M0 | `local/client.ts`, `visit/OfflineSignResult.tsx` (`recordLocalPrint`); cấp số tạm `medplum.ts` `checkIn` (`proposedNumber`/`arrivedAt`) |
 | Tự thoát "Mất mạng" khi máy chủ hồi (thăm dò /api/health) | ✅ | M0 | `local/OfflineProvider.tsx` (`probe: api.health`, đọc lại `navigator.onLine`); PR #22; `.agents/tasks/fix-offline-stuck.md` |
 | Phát hiện, báo & xử lý tay xung đột sửa đồng thời + chạy lại quy tắc khi đồng bộ | 🔧 | M0 (phát hiện + xử lý tay) → GĐ2 (hợp nhất tự động) | `local/deps.ts` `needsAttention` (conflict/rules/error → held, không tự bỏ/ghi đè, N3). Xử lý tay (M0): 422 xác nhận lý do gửi lại (`syncActions.ts` `acknowledge`); xung đột 409/lỗi dữ liệu xem chi tiết lý do, in lại đơn đã lưu (`reprint` qua `whileLocalStoreQuiet`), và **đánh dấu "đã xử lý"** để mục rời danh sách (`syncActions.ts` `markHandled` → `sync.ts` `resolveByUser` → trạng thái `resolved`, có xác nhận hai nhịp ở `SyncPanel.tsx`, KHÔNG gửi/ghi đè máy chủ). GĐ2: hợp nhất/đưa bản khám lên máy chủ tự động |
@@ -130,7 +143,7 @@ của `ke-hoach-trien-khai.md`: 🔍 chờ duyệt (có PR), ⏳ chưa làm, �
 | Chức năng | Trạng thái | Mốc | Ghi chú / nguồn |
 |---|---|---|---|
 | Nút "Gửi đơn qua Zalo" (bản xem trước tin nhắn) | 🟡 | M0 → M1 | Chỉ hiện bản xem trước, **không gửi**, không gọi mạng, không ghi nhật ký. Nhãn `MÔ PHỎNG` (`ZALO_SIMULATED_LABEL`). `packages/clinical/src/zalo.ts` (`zaloPrescriptionMessage`, không có thuốc/chẩn đoán), `visit/ZaloPreview.tsx` |
-| Nhắc giờ chờ qua SMS/Zalo (bản xem trước) | 🟡 (PR #35, chờ duyệt, 11/12/2026) | M0 → M1 | Chỉ xem trước, **không gửi**: nhãn "MÔ PHỎNG: không có tin nhắn nào được gửi" (`queue/ReminderPreview.tsx`, `GET /api/queue/:id/reminder-preview`). Chống spam `packages/clinical/src/reminder.ts` `decideReminder` (lệch 20 phút, im lặng 15 phút, trần 4 tin/lượt); tin không có dữ liệu sức khỏe, số đã che. Hành động nhật ký `reminder-send` có trong kiểu (`audit.ts`) nhưng chưa có đường gửi. Gửi thật: T-ZALO |
+| Nhắc giờ chờ qua SMS/Zalo (bản xem trước) | 🟡 | M0 → M1 | PR #35 (merge 11/12/2026). Chỉ xem trước, **không gửi**: nhãn "MÔ PHỎNG: không có tin nhắn nào được gửi" (`queue/ReminderPreview.tsx`, `GET /api/queue/:id/reminder-preview`). Chống spam `packages/clinical/src/reminder.ts` `decideReminder` (lệch 20 phút, im lặng 15 phút, trần 4 tin/lượt); tin không có dữ liệu sức khỏe, số đã che. Hành động nhật ký `reminder-send` có trong kiểu (`audit.ts`) nhưng chưa có đường gửi. Gửi thật: T-ZALO |
 | Gửi ZNS thật (đơn thuốc) | ⬜ | M1 (S6) | Cần bệnh nhân đồng ý + mẫu ZNS duyệt + pháp chế; T-ZALO, T-CONSENT |
 | Nhắc lịch, hẹn tái khám qua ZNS | ⬜ | GĐ2 | mục 6.2 danh sách cắt |
 
@@ -195,7 +208,7 @@ của `ke-hoach-trien-khai.md`: 🔍 chờ duyệt (có PR), ⏳ chưa làm, �
 
 - **M0 (demo nhà đầu tư):** luồng lõi tiếp đón → hàng chờ → khám → kê đơn → in A5/QR → liên thông,
   cộng ngoại tuyến từng máy và cách ly tenant, **đã chạy thật**. Ba thứ còn **mô phỏng có nhãn**:
-  ký số, cổng đơn thuốc quốc gia, Zalo (cùng nhắc giờ SMS/Zalo ở PR #35).
+  ký số, cổng đơn thuốc quốc gia, Zalo (cùng nhắc giờ chờ qua SMS/Zalo, PR #35).
 - **Xác thực nhân viên thật** (mật khẩu + TOTP) đã có từ PR #26; OTP qua SMS và thiết bị tin cậy còn mô phỏng.
 - **Còn phải làm để thành sản phẩm thật (M1 trở đi):** nối thật cổng đơn thuốc + ký số + Zalo + thanh
   toán, ngoại tuyến đầy đủ (chờ ký, hai máy thấy nhau), bệnh án điện tử đầy đủ, hóa đơn điện tử, HA/DR.
