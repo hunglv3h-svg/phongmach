@@ -200,7 +200,7 @@ Ngoại tuyến đã làm và đo ở M0-S3 trong phạm vi M0 (mục 5.9); T6 �
 
 | # | Phát hiện | Mức | Tác động | Công việc |
 |---|---|---|---|---|
-| F1 | Tài khoản siêu quản trị mặc định `admin@example.com` / `medplum_admin` đăng nhập được trên bản cài mới | [Đã đo] | Lỗ hổng nếu server mở ra mạng. **Xử lý ở T-SEC0 (PR #33, chờ duyệt):** Medplum 5.2.0 đọc `defaultSuperAdminEmail` / `defaultSuperAdminPassword` khi seed lần đầu [Đã đọc mã]; `setup.mjs` đặt hai khóa này nên stack mới không có tài khoản mặc định [Đã đo]; stack cũ khóa bằng `infra/medplum/secure-admin.mjs` [Đã đo] | T-SEC0 |
+| F1 | Tài khoản siêu quản trị mặc định `admin@example.com` / `medplum_admin` đăng nhập được trên bản cài mới | [Đã đo] | Lỗ hổng nếu server mở ra mạng. **Xử lý ở T-SEC0 (PR #33, merge 07/12/2026):** Medplum 5.2.0 đọc `defaultSuperAdminEmail` / `defaultSuperAdminPassword` khi seed lần đầu [Đã đọc mã]; `setup.mjs` đặt hai khóa này nên stack mới không có tài khoản mặc định [Đã đo]; stack cũ khóa bằng `infra/medplum/secure-admin.mjs` [Đã đo] | T-SEC0 |
 | F2 | Medplum luôn gọi `api.pwnedpasswords.com` khi tạo user / đặt / đổi mật khẩu, không thấy công tắc cấu hình; mạng chặn thì lỗi `fetch failed` | [Đã đo] `newuser`; [Đã đọc mã] `setpassword`, `changepassword` | Phụ thuộc dịch vụ nước ngoài trên đường xác thực (chỉ gửi tiền tố băm, không phải dữ liệu bệnh nhân). Ảnh hưởng cả việc đổi mật khẩu admin | T-IDP, T-EGR |
 | F3 | Medplum sinh `AuditEvent` cho đọc/ghi nhưng mặc định chỉ ghi log; phải bật `saveAuditEvents`. Tìm kiếm không được lưu. Việc lưu **không đợi kết quả**, lỗi chỉ ghi log | [Đã đo] bật/tắt, 1:1, không có cho tìm kiếm; [Đã đọc mã] không đợi | Nhật ký không đầy đủ nếu DB quá tải; khối lượng lớn (mục 3.2) | T-AUD |
 | F4 | Tên chỉ lưu có dấu thì không tìm được bằng không dấu; thêm một `HumanName` thứ hai không dấu thì tìm được | [Đã đo] | Phụ tá gõ "nguyen van an" là cách tự nhiên nhất | T-NAME |
@@ -1070,7 +1070,7 @@ Cách sửa tận gốc nằm ở BFF: gói hoàn tất đọc lại giờ ký v
 
 Các điểm mặc định đã nêu và được duyệt cùng thiết kế: số tạm được ưu tiên giữ (OFF-2); giờ không hợp lý thì vẫn lưu, chỉ không tính số đo (OFF-3); đơn ngoại tuyến bị quy tắc chặn khi đồng bộ thì chờ bác sĩ xác nhận (OFF-7); đăng xuất khi còn mục chờ thì giữ dữ liệu đã mã hóa thay vì xóa (OFF-6).
 
-### 5.9 Trạng thái M0-S3 (cập nhật 17/10/2026)
+### 5.9 Trạng thái M0-S3 (cập nhật 11/12/2026)
 
 M0-S3 (02–13/11) được làm trước lịch, ngay sau M0-S2. Phần ngoại tuyến xong qua sáu lát: lát 1–3b (PR #2), lát 4 (PR #4), lát 5 (PR #6), lát 6 (nhãn và tài liệu). Các việc còn lại của M0-S3 theo mục 5.5 cần người thật hoặc chưa làm; bảng dưới gồm cả hai. Thiết kế (N1–N5, OFF-1 đến OFF-7) và chi tiết từng lát nằm ở mục 5.8, không chép lại ở đây. Mọi con số chỉ nói về một máy dev và runner CI, dữ liệu giả, Chromium không giao diện: **chưa có bác sĩ thật dùng thử, chưa thử trên máy tính bảng hay trình duyệt khác**.
 
@@ -1090,13 +1090,22 @@ M0-S3 (02–13/11) được làm trước lịch, ngay sau M0-S2. Phần ngoại
 | Đo M0-3: tìm bệnh nhân qua BFF trên 20.000 bệnh nhân | **Đạt** (04/10/2026, sau khi sửa tính đúng) | p95 tuần tự 19–31 ms cho 4 số cuối và tên không dấu (ngưỡng 200 ms). Người cần tìm có mặt mỗi khi không quá 20 người khớp: 4 số cuối 200/200 (ca khó 50/50), tên hai từ 116/116 và 121/121, đủ họ tên 194/194 và 189/189. Lần đo đầu ngày 03/10 chưa đạt tính đúng. Cách sửa, kiểm thử và phần còn lại ở mục 2 ("Sau khi sửa") |
 | Zalo mô phỏng (nút, bản xem trước tin nhắn) | Xong (M0-ZALO, PR #11) | Nút có huy hiệu MÔ PHỎNG ở màn hình kết quả ký, cả khi có mạng lẫn khi ký lúc mất mạng; hộp thoại ghi "MÔ PHỎNG: không có tin nhắn nào được gửi". Tin không có thuốc hay chẩn đoán, số nhận đã che; bài e2e ghi mọi yêu cầu mạng từ lúc bấm tới lúc đóng. Trang "Phạm vi" và dải nhãn đưa Zalo trở lại "Mô phỏng". Xem đoạn "M0-ZALO" bên dưới |
 | Phiên thử với 3 bác sĩ (M0-1) | **Đã sẵn sàng đo, chưa đo**: cần người thật | Phòng khám thử riêng, bộ ca, lệnh xếp hàng chờ và xuất số đo, tài liệu điều phối; diễn tập kỹ thuật đạt (đoạn "M0-THU" bên dưới). Chưa có con số M0-1 nào |
-| Kịch bản 10 phút, bản dự phòng, diễn tập hai lần (M0-6) | **Xong phần code; video dự phòng chưa có** | Kịch bản 10 phút theo phút ở `docs/kich-ban-trinh-dien.md` (ai nói gì, mở màn nào, số nào hiện, câu trả lời sẵn; nhãn mô phỏng ký số/cổng/Zalo kèm câu nói nguyên văn; cách ngắt mạng an toàn; sự cố đã xảy ra). Bài diễn tập **tự động** `pnpm demo:rehearsal` (`infra/demo-rehearsal.mjs` + `e2e/demo-rehearsal.mjs`) nạp một cặp phòng khám demo mới, build giao diện, chạy BFF riêng và `vite preview` (bản build, cổng 4173) rồi đi hết 7 nhịp của kịch bản 5.3 bằng giao diện thật, thoát mã khác 0 nếu một nhịp hỏng. **Danh sách kiểm tra máy dự phòng** (cài đặt, dữ liệu demo, tắt/bật mạng, máy in) ở mục "Danh sách kiểm tra máy dự phòng" của `README.md`. **Video quay sẵn: CHƯA CÓ** (việc của người, không bịa). **Còn lại cần người:** quay video, diễn tập hai lần với người thật và chuẩn bị máy dự phòng vật lý (kể cả thử máy in A5) trước buổi trình diễn |
+| Kịch bản 10 phút, bản dự phòng, diễn tập hai lần (M0-6) | **Xong phần code (PR #36, merge vào `main` 11/12/2026, `8053a29`); video dự phòng chưa có** | `pnpm demo:rehearsal` chạy ở CI, job e2e, bước "Diễn tập trình diễn M0-6": đạt 25/25 bước, đủ 7 nhịp, ở [lần chạy 48812974685](https://github.com/hunglv3h-svg/phongmach/actions/runs/48812974685) trên head `48367ca` của PR #36 (11/12/2026); từ đó chạy lại mỗi lần CI chạy. Kịch bản 10 phút theo phút ở `docs/kich-ban-trinh-dien.md` (ai nói gì, mở màn nào, số nào hiện, câu trả lời sẵn; nhãn mô phỏng ký số/cổng/Zalo kèm câu nói nguyên văn; cách ngắt mạng an toàn; sự cố đã xảy ra). Bài diễn tập **tự động** `pnpm demo:rehearsal` (`infra/demo-rehearsal.mjs` + `e2e/demo-rehearsal.mjs`) nạp một cặp phòng khám demo mới, build giao diện, chạy BFF riêng và `vite preview` (bản build, cổng 4173) rồi đi hết 7 nhịp của kịch bản 5.3 bằng giao diện thật, thoát mã khác 0 nếu một nhịp hỏng. **Danh sách kiểm tra máy dự phòng** (cài đặt, dữ liệu demo, tắt/bật mạng, máy in) ở mục "Danh sách kiểm tra máy dự phòng" của `README.md`. **Video quay sẵn: CHƯA CÓ** (việc của người, không bịa). **Còn lại cần người:** quay video, diễn tập hai lần với người thật và chuẩn bị máy dự phòng vật lý (kể cả thử máy in A5) trước buổi trình diễn |
 | T6 đầy đủ (100 chu kỳ, đồng bộ 40 ca trong 60 giây) | ✅ **Đã chạy xanh (13/10/2026)**; vế "40 ca trong 60 giây" chưa đo đúng nghĩa (xem cuối dòng) | T-QUOTA đã nâng hạn mức phòng khám thử (cả `userFhirQuota` lẫn `totalFhirQuota` = 1.000.000 điểm/phút), gỡ trần `totalFhirQuota` mặc định (500.000) vốn là nút thắt. Chạy thật `E2E_CYCLES=100 pnpm e2e:cycles` trên stack Medplum thật (Windows + Git Bash): **100/100 chu kỳ, 13/13 kiểm cuối bài đạt, 0 bản ghi mất, 0 trùng, 0 kết quả 429** (hạt giống 3495038889, 243 giây; máy chủ nhận lượt khám sau khi có mạng: trung vị 0.0s, lâu nhất 2.3s — dư xa ngưỡng 60s). Mức 80 chu kỳ cũng đã chạy xanh 13/13 (hạt giống 1217833390/1905334753). Bằng chứng: `.agents/tasks/tquota-fhir-quota/verification.md`. **Giới hạn [Phân tích, 17/10/2026]:** mỗi chu kỳ chỉ có một lượt khám chờ đồng bộ, nên số "lâu nhất 2,3 giây" là thời gian của một lượt; chưa có lần nào 40 lượt dồn lại lúc mất mạng rồi đồng bộ cùng lúc khi có mạng, là điều vế thứ hai của T6 hỏi |
 | Nhiều lời ghi tới cùng lúc (xung đột giao dịch của Medplum, F13) | Xong (PR #14) | Tạo bệnh nhân, cấp số, dị ứng, tiền sử: BFF thử lại có giới hạn, hết lượt trả 503 `busy`. Hoàn tất lượt khám ghi theo bước, đóng lượt khám sau cùng: 3, 5, 12 lượt ký cùng lúc từ 5/24, 12/25, 20/24 lượt thiếu bản ghi xuống 0. Xem đoạn "Ghi cùng lúc" bên dưới |
 | "Ký & In" lúc có mạng mà máy chủ chưa nhận ngay (OFF-8) | Xong (PR #17, 12/10/2026) | Mục hoàn tất chưa dứt điểm được in từ dữ liệu trên máy, hoặc báo rõ "CHƯA in"; `e2e:offline` và `e2e:conflict` có ca 503 và 401 đúng lúc ký. Thiết kế ở mục 5.8 |
 | Tự thoát chế độ "Mất mạng" khi máy chủ hồi (phát hiện 4 của lát 5) | Xong (PR #22, 13/10/2026) | Khi ứng dụng coi là mất mạng, nó thăm dò `GET /api/health` khoảng 12 giây một lần, cả khi hàng đợi rỗng; nút "Thử kết nối lại" luôn bấm được. Điều tra: `.agents/tasks/dieu-tra-che-do-mat-mang.md` |
 | Xử lý tay mục "cần xử lý" (409, lỗi dữ liệu) | Xong (PR #25, 14/10/2026) | "Đánh dấu đã xử lý" có xác nhận hai bước: mục rời danh sách, không gửi gì lên máy chủ, không ghi đè (N3). Hợp nhất tự động vẫn là GĐ2 (giới hạn (c)) |
 | Bản demo Docker, giao diện v0.2, dữ liệu demo dày | Xong (PR #17, #16, #19, 12/10/2026) | `infra/demo/docker-compose.yml` (cổng 8081, tái dùng Medplum đang chạy); giao diện v0.2 trên các màn M0; seed 300 bệnh nhân mỗi phòng khám và hàng chờ của hôm nay. Chưa thử trên máy tính bảng |
+
+**Từ 17/10 đến 11/12/2026.** Kiểm ngày 11/12/2026 bằng `git` và `gh pr list --state all`, `origin/main` = `8053a29`. Trạng thái từng việc chỉ ghi ở bảng 11.3, là nguồn duy nhất; đoạn này tóm tắt, khi lệch thì bảng 11.3 đúng.
+
+- **Đã vào `main`:** PR #28 (bản demo Docker, 04/11), #27 và #29 (tài liệu, lộ trình theo dõi mục 11; 11/11), #32 (T-TEN, 07/12), #33 (T-SEC0, 07/12), #35 (DAT-LICH: đăng ký khám từ xa, giữ chỗ nhẹ, giờ khám ước tính, xem trước nhắc giờ; mục 5.2 và 5.7; merge 11/12, `a18d568`), #36 (M0-6, dòng M0-6 trong bảng trên; merge 11/12, `8053a29`).
+- **Bị chặn chờ PR #30:** T-IDEM-2a. PR #31 merge ngày 07/12 vào nhánh `fix/lat5-retry-queue-one-row` của PR #30, không vào `main`; nó vào `main` cùng #30 (bảng 11.3 ghi 🚧, "#31 qua #30").
+- **PR đang mở, chờ duyệt:** #30 (M0-S3.5c, hai bản sửa của lát 5; CI xanh cả ba job ở head `76fffc0`, nhưng xung đột với `main` sau #35 và #36, phải gộp lại `main`), #34 (OFF-8-R3; CI xanh cả ba job ở head `d8e3b3c`).
+- **PR #35:** nhắc giờ qua SMS/Zalo vẫn là mô phỏng: chỉ có bản xem trước; hành động nhật ký `reminder-send` có trong kiểu nhưng chưa có đường gửi nào. Nhắc lịch hẹn (theo ngày giờ hẹn) chưa có. CI của head `d181ae8` lúc merge xanh cả ba job ([lần chạy 48747443621](https://github.com/hunglv3h-svg/phongmach/actions/runs/48747443621)), gồm job e2e Chromium (`e2e`, `e2e:visit`, `e2e:offline`, `e2e:conflict`, `e2e:cycles`). Chạy `pnpm e2e` cục bộ trên stack riêng sau rebase: chưa làm.
+- **Stack Medplum dev dùng chung:** ngày 11/12/2026 đã chạy `infra/medplum/secure-admin.mjs`: `admin@example.com` không đăng nhập được nữa, tài khoản siêu quản trị mới ghi ở `infra/medplum/.env` (không commit); `check-security.mjs` đạt 3/3. Worktree tạo trước T-SEC0 phải đặt `MEDPLUM_ADMIN_EMAIL` và `MEDPLUM_ADMIN_PASSWORD`, hoặc rebase lên `main`.
+- **Chưa đo, chưa làm:** M0-1 (cần 3 bác sĩ thật); T6-40 và Q-ROW chờ PR #30 vào `main` (nhánh của #30 vẫn còn vòng bấm lại `queueClickRetries` ở `offline-cycles.mjs`, chưa có bài đo 40 ca dồn).
 
 **Từ 04/10 đến 17/10/2026.** Kiểm ngày 17/10/2026, `origin/main` = `ae1f908`. Chi tiết từng việc nằm ở PR và ở `.agents/tasks/`; đoạn này chỉ ghi trạng thái.
 
@@ -1105,7 +1114,7 @@ M0-S3 (02–13/11) được làm trước lịch, ngay sau M0-S2. Phần ngoại
 - **Còn trên `main`:** hai lỗi của lát 5 (giới hạn (a) dưới đây). Bản sửa của chúng (commit `376bd97` của PR #7; bốn commit của PR #9) được merge vào nhánh `claude/m0-s3-5-network-cycles-098118` sau khi nhánh đó đã vào `main` (bài học 8), nên chưa có trên `main` [Đã đo bằng git, 17/10/2026]. Từ đó `sync.ts`, `cache.ts`, `client.ts` đã đổi nhiều (OFF-8, PR #20, #22, #25), nên phải làm lại trên `main` chứ không cherry-pick nguyên.
 - **Chưa làm ở gốc:** dòng hàng chờ bị dựng lại liên tục (nguyên nhân C của PR #20) mới chữa ở bài kiểm thử, chưa chữa ở `Queue.tsx`.
 - **M0-1:** chưa đo; Q15 đến Q18 (đoạn "M0-THU") chưa có câu trả lời nào ghi trong kho; bộ ca và danh mục chưa có cố vấn y khoa duyệt.
-- **M0-6:** đã bỏ treo; phần code (kịch bản 10 phút, `pnpm demo:rehearsal`, checklist máy dự phòng, nhãn "Thời gian khám") ở PR #36. Còn việc của người: quay video, diễn tập hai lần với người thật, máy dự phòng vật lý (dòng M0-6 trong bảng).
+- **M0-6:** đã bỏ treo; phần code (kịch bản 10 phút, `pnpm demo:rehearsal`, checklist máy dự phòng, nhãn "Thời gian khám") ở PR #36, đã vào `main` ngày 11/12/2026. Còn việc của người: quay video, diễn tập hai lần với người thật, máy dự phòng vật lý (dòng M0-6 trong bảng).
 - **Việc kế tiếp đề xuất [Đề xuất]:** đưa hai bản sửa của lát 5 về `main` (prompt ở `docs/prompts/README.md`, mục "Còn phải chạy"), vì đây là hai lỗi cuối cùng đã biết trên `main` và lỗi hàng chờ hai dòng có thể gặp trên sân khấu.
 
 **M0-ZALO (03/10/2026, PR #11).** Thiết kế được chủ dự án duyệt cùng ngày, gồm ba điểm chốt: e2e lọc đúng các yêu cầu nền của màn hình thay vì đổi ứng dụng cho dễ kiểm; che số còn 3 số đầu và 3 số cuối; thêm một bước vào `offline-sign.mjs`.
@@ -1340,10 +1349,10 @@ Mục "Mới" là việc phát sinh từ thử nghiệm hoặc từ quyết đ�
 | T-TELE | Đo thời gian phiên khám | Đồng hồ từ mở hồ sơ đến in đơn, theo bác sĩ và phòng khám; KPI số 1 của sản phẩm | S | M0, 1 | ✓ |
 | T-SIM | Cổng đơn thuốc mô phỏng | Bộ nối giả lập có nút chèn lỗi, cùng giao diện với bộ nối thật (T-RX) để thay không đổi ứng dụng | S | M0 | ✓ |
 | T-DEMO | Dữ liệu và kịch bản trình diễn | Dữ liệu giả hoàn toàn, hai phòng khám, kịch bản 10 phút, bản dự phòng, nhãn "mô phỏng" | S | M0 | ✓ |
-| T-SEC0 | Vô hiệu tài khoản mặc định, quản lý bí mật | Xóa/đổi `admin@example.com`; đổi mật khẩu qua API cần egress HIBP (F2) nên cần quy trình thay thế được duyệt; khóa ký trong kho bí mật; tắt tự đăng ký. **Đã làm, chờ duyệt (PR #33):** stack mới có siêu quản trị riêng ngay từ seed (`setup.mjs`); quy trình thay thế đề xuất duyệt: `infra/medplum/secure-admin.mjs` băm bcrypt bằng image Medplum đang ghim rồi siêu quản trị `PATCH` `User.passwordHash`, thu hồi phiên cũ; đã chạy thử khi chặn HIBP (API đổi mật khẩu của Medplum trả 500 `fetch failed`, script đổi được). Tự đăng ký tắt bằng `registerEnabled: false` (có từ trước), kiểm bằng `check-security.mjs` ở CI. Bí mật dev ở `.env`/`config/` không commit, BFF đọc từ biến môi trường, `pnpm scan:secrets` ở CI. Còn lại: kho bí mật thật cho production (T-IAC) | M | 0, 1 | |
+| T-SEC0 | Vô hiệu tài khoản mặc định, quản lý bí mật | Xóa/đổi `admin@example.com`; đổi mật khẩu qua API cần egress HIBP (F2) nên cần quy trình thay thế được duyệt; khóa ký trong kho bí mật; tắt tự đăng ký. **Đã làm (PR #33, merge 07/12/2026):** stack mới có siêu quản trị riêng ngay từ seed (`setup.mjs`); quy trình thay thế đề xuất duyệt: `infra/medplum/secure-admin.mjs` băm bcrypt bằng image Medplum đang ghim rồi siêu quản trị `PATCH` `User.passwordHash`, thu hồi phiên cũ; đã chạy thử khi chặn HIBP (API đổi mật khẩu của Medplum trả 500 `fetch failed`, script đổi được). Tự đăng ký tắt bằng `registerEnabled: false` (có từ trước), kiểm bằng `check-security.mjs` ở CI. Bí mật dev ở `.env`/`config/` không commit, BFF đọc từ biến môi trường, `pnpm scan:secrets` ở CI. Stack dev dùng chung đã khóa bằng `secure-admin.mjs` ngày 11/12/2026 (`check-security.mjs` 3/3). Còn lại: kho bí mật thật cho production (T-IAC) | M | 0, 1 | |
 | T-IDP | Xác thực nhân viên | **Xong ở M0 (Phương án B)**: IdP tối giản nhúng BFF, mật khẩu Argon2id + TOTP bắt buộc owner/doctor; access ~15′ + refresh 7 ngày xoay-một-lần + thu hồi `sid` mọi route; kho phiên SQLite; chế độ demo tách riêng có nhãn. OTP-SMS/thiết bị tin cậy mô phỏng-có-nhãn → M1 (IdP OIDC tách rời) | M | 0 | ✔ M0 |
 | T-EGR | Kiểm soát egress | Danh sách host được phép, chặn mặc định; xác định host của kiểm tra phiên bản (F7); proxy hay thay thế cho HIBP | S | 0, 1 | |
-| T-TEN | Cấp phòng khám | Dịch vụ tạo `Project`, `ClientApplication`, `AccessPolicy`, hạn mức, `Project.link` tới danh mục; tạo/tạm khóa/xóa; không dùng quyền siêu quản trị cho vận hành thường xuyên. M0: mức tối thiểu cho hai phòng khám demo. 🔍 **M1-S1 (PR #32, chờ duyệt):** lệnh `pnpm tenant create` / `suspend` / `reopen` / `list` (`services/bff/scripts/tenant.ts`, lõi ở `scripts/medplum-admin.ts` `provisionTenant`). Tạo: Project có `Project.link` tới project danh mục dùng chung (một cái cho cả máy chủ, nội dung thuộc T-CAT), hạn mức `userFhirQuota`/`totalFhirQuota` = 1.000.000, AccessPolicy `phongmach-bff` gắn vào tài khoản máy (chỉ các loại tài nguyên BFF dùng; ValueSet/CodeSystem chỉ đọc; chặn F14), tài khoản máy, chủ phòng khám đầu tiên (chế độ thật: vào `STAFF_FILE`, mật khẩu ban đầu in một lần, MFA bắt buộc lần đầu). Chạy lại không tạo trùng. Seed, kiểm thử tích hợp, `e2e:cycles` và phiên thử cấp qua cùng đường. Tạm khóa / mở lại: đổi `status` trong sổ phòng khám, không gọi Medplum; BFF đọc lại sổ (và `STAFF_FILE`) khi tệp đổi, từ chối mọi yêu cầu của phòng khám bị khóa kể cả phiên đang mở (403 `tenant-suspended`), mở lại thì phiên cũ dùng tiếp. Chỉ bước tạo cần siêu quản trị (Medplum chỉ cho siêu quản trị tạo Project); BFF khi chạy không cầm quyền này. Khóa ở tầng Medplum (F14: `ProjectMembership.active=false`) chưa dùng, để cho xử lý sự cố và T-OFFB. Xóa: chỉ chỗ gọi, thuộc T-OFFB | L | M0, 1 | |
+| T-TEN | Cấp phòng khám | Dịch vụ tạo `Project`, `ClientApplication`, `AccessPolicy`, hạn mức, `Project.link` tới danh mục; tạo/tạm khóa/xóa; không dùng quyền siêu quản trị cho vận hành thường xuyên. M0: mức tối thiểu cho hai phòng khám demo. ✅ **M1-S1 (PR #32, merge 07/12/2026):** lệnh `pnpm tenant create` / `suspend` / `reopen` / `list` (`services/bff/scripts/tenant.ts`, lõi ở `scripts/medplum-admin.ts` `provisionTenant`). Tạo: Project có `Project.link` tới project danh mục dùng chung (một cái cho cả máy chủ, nội dung thuộc T-CAT), hạn mức `userFhirQuota`/`totalFhirQuota` = 1.000.000, AccessPolicy `phongmach-bff` gắn vào tài khoản máy (chỉ các loại tài nguyên BFF dùng; ValueSet/CodeSystem chỉ đọc; chặn F14), tài khoản máy, chủ phòng khám đầu tiên (chế độ thật: vào `STAFF_FILE`, mật khẩu ban đầu in một lần, MFA bắt buộc lần đầu). Chạy lại không tạo trùng. Seed, kiểm thử tích hợp, `e2e:cycles` và phiên thử cấp qua cùng đường. Tạm khóa / mở lại: đổi `status` trong sổ phòng khám, không gọi Medplum; BFF đọc lại sổ (và `STAFF_FILE`) khi tệp đổi, từ chối mọi yêu cầu của phòng khám bị khóa kể cả phiên đang mở (403 `tenant-suspended`), mở lại thì phiên cũ dùng tiếp. Chỉ bước tạo cần siêu quản trị (Medplum chỉ cho siêu quản trị tạo Project); BFF khi chạy không cầm quyền này. Khóa ở tầng Medplum (F14: `ProjectMembership.active=false`) chưa dùng, để cho xử lý sự cố và T-OFFB. Xóa: chỉ chỗ gọi, thuộc T-OFFB | L | M0, 1 | |
 | T-QUOTA | Hạn mức | `userFhirQuota`/`totalFhirQuota` từng project; tài khoản nhập dữ liệu hạn mức cao; proxy chuyển IP thật để hạn mức đăng nhập không gộp phòng khám. ✅ **M0: phần đủ cho T6 đã xong và đã kiểm chứng** — phòng khám thử e2e-cycles và buổi-thử đặt cả hai = 1.000.000 điểm/phút trong `services/bff/scripts/{e2e-clinic,trial/clinic}.ts` (dựng-lại-được); đã chạy thật `E2E_CYCLES=100 pnpm e2e:cycles` xanh 100/100, 0 kết quả 429 (xem T6 trong bảng "còn lại M0"). Phần tài khoản nhập dữ liệu hạn mức cao và proxy chuyển IP thật còn lại thuộc M1 | S | M0 (phần T6), 1 | |
 | T-AUD | Nhật ký truy cập | Kiến trúc hai tầng (A3); nhật ký BFF cho mở hồ sơ/tìm kiếm/xuất; kho bất biến; phân vùng và lưu giữ AuditEvent; cảnh báo truy cập bất thường. M0: nhật ký ở BFF và màn hình xem | L | M0, 1 | |
 | T-NAME | Tìm tên không dấu | Hai hướng ở A7; gồm xếp hạng kết quả theo 4 số cuối. Sau đo M0-3 (mục 2): đã có khóa chính xác cho 4 số cuối và cho từng từ của tên, người khớp đúng xếp trước (04/10). Còn: báo khi còn người trùng tên, gõ lẫn tên và số, ghi bổ sung khóa cho hồ sơ cũ khi triển khai | M | M0, 1 | |
@@ -1454,7 +1463,7 @@ Mục này gom **mọi việc còn phải làm** (từ mục 5.9, 6, 6.4, 7, 8 v
 1. Chọn một việc **⏳** ở bảng 11.3. Việc **🚧** chưa chạy được: giải quyết thứ ghi ở cột "Chặn bởi" trước (thường là một câu hỏi ở mục 9 hoặc một việc khác phải xong trước).
 2. Mở một phiên agent mới (Kiro hoặc Claude Code) ở thư mục dự án, chép **nguyên khối prompt** của việc đó ở 11.4 và dán vào. Prompt nào cũng trỏ về "Quy ước chung" ở 11.2, nên không cần dán thêm gì.
 3. Agent làm xong thì mở PR, tự đổi trạng thái việc thành **🔍 Chờ duyệt** và ghi số PR. Agent **không** tự đánh DONE.
-4. Bạn duyệt và merge PR, rồi đánh **✅ DONE**: trong tệp `docs/ke-hoach-trien-khai.md`, sửa ô "Trạng thái" của việc đó thành `✅ DONE`, ghi ngày vào ô "Ngày DONE", rồi chạy `python scripts/md-to-docx.py docs/ke-hoach-trien-khai.md` để sinh lại bản Word. Hoặc nói với agent: "đánh DONE việc T-XXX, PR #n".
+4. Bạn duyệt và merge PR, rồi đánh **✅ DONE**: trong tệp `docs/ke-hoach-trien-khai.md`, sửa ô "Trạng thái" của việc đó thành `✅ DONE`, ghi ngày merge và commit merge vào ô "Ngày DONE", rồi chạy `python scripts/md-to-docx.py docs/ke-hoach-trien-khai.md` để sinh lại bản Word. Hoặc nói với agent: "đánh DONE việc T-XXX, PR #n".
 5. Bản Word `docs/ke-hoach-trien-khai.docx` được **sinh từ** tệp .md. Sửa thẳng trong Word sẽ mất ở lần sinh lại; muốn sửa nội dung thì sửa tệp .md.
 
 Ký hiệu trạng thái:
@@ -1481,26 +1490,30 @@ Agent đọc mục này trước khi làm bất kỳ việc nào ở 11.4.
 5. **Bất biến của dự án**, không được phá: web không import `@medplum/*`, chỉ BFF gọi Medplum; tenant lấy từ phiên đã ký, không lấy từ tham số; nhật ký truy cập ghi trước khi trả dữ liệu và không chứa dữ liệu cá nhân; ghi nhiều bản ghi phải chạy lại được (`clientUuid` + `ifNoneExist`) và không dựa vào transaction của Medplum (F11); phần mô phỏng phải có nhãn trên màn hình và nằm đúng nhóm ở trang "Phạm vi" (`apps/clinic-web/src/components/Scope.tsx`). Bảng dữ liệu ngoài Medplum (kho, sổ thu…) không có cách ly Project sẵn: mọi bảng có cột phòng khám và mọi truy vấn lọc theo phòng khám lấy từ phiên.
 6. **Lệnh phải xanh:** `pnpm typecheck`, `pnpm test`, `pnpm --filter @phongmach/bff test:integration`, `pnpm e2e` (với `E2E_URL` do `infra/dev-up.sh` in ra). Đụng ngoại tuyến hoặc đồng bộ thì thêm `pnpm e2e:cycles`, ghi hạt giống của mọi lần chạy. Chạy bằng Git Bash.
 7. **Tài liệu.** Cập nhật dòng tương ứng ở `trang-thai-chuc-nang.md`; đổi thiết kế thì cập nhật mục liên quan của kế hoạch này; đổi cách chạy thì cập nhật `README.md`.
-8. **Tracker.** Ở bảng 11.3 của `docs/ke-hoach-trien-khai.md`: đổi trạng thái việc thành `🔍 Chờ duyệt`, ghi số PR. **Không** đánh `✅ DONE`. Rồi chạy `python scripts/md-to-docx.py docs/ke-hoach-trien-khai.md trang-thai-chuc-nang.md` và commit cả hai tệp .docx.
+8. **Tracker.** Bảng 11.3 của `docs/ke-hoach-trien-khai.md` là nguồn trạng thái duy nhất. Khi mở PR: đổi trạng thái việc thành `🔍 Chờ duyệt`, ghi số PR; **không** đánh `✅ DONE` lúc này. Sau khi PR vào `main` (chủ dự án merge, hoặc giao agent đánh DONE như 11.1 bước 4): đổi thành `✅ DONE`, ghi ngày merge và commit merge vào ô "Ngày DONE" (ví dụ `11/12/2026 (8053a29)`). Ở cả hai lần, sửa luôn các chỗ trỏ về bảng này: dòng cùng mã việc ở mục "Tiến độ M0 / việc tiếp theo" của `trang-thai-chuc-nang.md`, ghi chú PR trong các bảng chức năng của tệp đó, và đoạn tóm tắt mới nhất ở mục 5.9 nếu việc thuộc M0. Rồi chạy `python scripts/md-to-docx.py docs/ke-hoach-trien-khai.md trang-thai-chuc-nang.md` và commit cả hai tệp .docx; CI kiểm chữ của `.docx` khớp `.md` bằng `python scripts/check-docx-sync.py`.
 9. **Dừng và hỏi** khi: phải đổi lược đồ IndexedDB, đổi ý nghĩa `clientUuid`, thêm phụ thuộc mới đáng kể, hoặc thấy thiết kế trong prompt không khớp với mã hiện tại.
 10. **Mô tả PR** (tiếng Việt): đã làm gì, đầu ra ĐỎ trước khi sửa (nếu là sửa lỗi), danh sách đột biến, lệnh đã chạy và kết quả, việc chưa làm hoặc làm khác prompt và vì sao.
 
 ### 11.3 Bảng theo dõi
 
+Cập nhật 11/12/2026, đối chiếu bằng `gh pr list --state all` và `git` (`origin/main` = `8053a29`). **Bảng này là nguồn trạng thái duy nhất của mọi việc.** Các chỗ khác chỉ tóm tắt hoặc trỏ về đây: mục 5.9 (đoạn "Từ 17/10 đến 11/12/2026"), mục "Tiến độ M0 / việc tiếp theo" ở đầu `trang-thai-chuc-nang.md` (cùng mã việc) và ghi chú PR trong các bảng chức năng của tệp đó. Khi lệch nhau, bảng này đúng. Cột "Chặn bởi" chỉ ghi việc, PR hoặc câu hỏi đang chặn, hoặc "—"; ghi chú khác nằm ở cột Trạng thái.
+
 | Mã | Việc | Đợt | Chặn bởi | Trạng thái | PR | Ngày DONE |
 |---|---|---|---|---|---|---|
-| M0-S3.5c | Đưa hai bản sửa của lát 5 (PR #7, #9) về `main` | M0 | — | ⏳ | | |
+| M0-S3.5c | Đưa hai bản sửa của lát 5 (PR #7, #9) về `main` | M0 | — | 🔍 Chờ duyệt; CI xanh, nhưng xung đột với `main` sau #35, #36: phải gộp lại `main` | #30 | |
 | QT11-V12 | Soạn quy trình phòng khám v1.2 gửi chủ phòng khám | M0 | — | 🔍 Chờ duyệt | `D:\My Documents D\UNIGIS\PM\Quy-trinh-phong-mach-PHONGMACH-v1.2.docx` | |
 | M0-1 | Phiên thử 3 bác sĩ thật, đo p50/p90 | M0 | Cần 3 bác sĩ | 👤 | | |
-| M0-6 | Diễn tập trình diễn, bản dự phòng (phần code; quay video, diễn tập hai lần với người và máy dự phòng vật lý là 👤) | M0 | — | 🔍 Chờ duyệt | #36 | |
+| M0-6 | Diễn tập trình diễn, bản dự phòng (phần code; quay video, diễn tập hai lần với người và máy dự phòng vật lý là 👤) | M0 | — | ✅ DONE phần code; 👤 quay video, diễn tập với người, máy dự phòng vật lý | #36 | 11/12/2026 (`8053a29`) |
+| DAT-LICH | Đăng ký khám từ xa, giữ chỗ nhẹ, giờ khám ước tính, xem trước nhắc giờ SMS/Zalo (mô phỏng) | M0 | — | ✅ DONE | #35 | 11/12/2026 (`a18d568`) |
+| OFF-8-R3 | 401 đúng lúc ký làm kho đóng trước khi kịp chuyển mục (rủi ro còn lại 3 của OFF-8) | M0 | — | 🔍 Chờ duyệt | #34 | |
 | GO-1311 | Họp đi/không đi 13/11, gói bằng chứng T1–T10 | M0 | — | 👤 | | |
 | CHOT-Q | Chốt Q19–Q24 với chủ phòng khám và PO | Trước M1-S1 | QT11-V12 | 👤 | | |
-| Q-ROW | Chữa gốc chuyện dòng hàng chờ bị dựng lại liên tục | M1-S1 | — | ⏳ | | |
-| T6-40 | Đo vế "đồng bộ 40 ca ≤ 60 giây" của T6 | M1-S1 | — | ⏳ | | |
-| T-SEC0 | Vô hiệu tài khoản mặc định, quản lý bí mật | M1-S1 | — | 🔍 Chờ duyệt | #33 | |
+| Q-ROW | Chữa gốc chuyện dòng hàng chờ bị dựng lại liên tục | M1-S1 | PR #30 (cùng vùng hàng chờ) | 🚧 | | |
+| T6-40 | Đo vế "đồng bộ 40 ca ≤ 60 giây" của T6 | M1-S1 | PR #30 (có #31: đổi cách gửi lại, 503 busy) | 🚧 | | |
+| T-SEC0 | Vô hiệu tài khoản mặc định, quản lý bí mật | M1-S1 | — | ✅ DONE | #33 | 07/12/2026 (`cd12c7f`) |
 | T-EGR | Kiểm soát kết nối ra ngoài (egress) | M1-S1 | — | ⏳ | | |
-| T-TEN | Cấp phòng khám đầy đủ | M1-S1 | — | 🔍 Chờ duyệt | #32 | |
-| T-IDEM-2a | Phần nhỏ còn lại sau PR #14 (429, "Mất mạng" khi 5xx, log) | M1-S1 | — | ⏳ | | |
+| T-TEN | Cấp phòng khám đầy đủ | M1-S1 | — | ✅ DONE | #32 | 07/12/2026 (`9b86ed0`) |
+| T-IDEM-2a | Phần nhỏ còn lại sau PR #14 (429, "Mất mạng" khi 5xx, log) | M1-S1 | PR #30 | 🚧 #31 đã merge vào nhánh của #30 ngày 07/12, chưa vào `main`; vào cùng #30 | #31 qua #30 | |
 | T-IAC | Hạ tầng dạng mã, staging dựng lại < 1 giờ | M1-S1 | Q10, Q16 | 🚧 | | |
 | T-CONSENT | Đồng ý xử lý dữ liệu, xuất/xóa theo yêu cầu | M1-S1 | T-LEGAL (văn bản đồng ý) | 🚧 | | |
 | T-MIG | Nhập dữ liệu từ Excel và phần mềm cũ | M1-S1 → S5 | Tệp mẫu của phòng khám pilot | 🚧 | | |
@@ -1660,7 +1673,7 @@ Ranh giới (không đụng)
 
 ##### M0-6 — Diễn tập trình diễn, bản dự phòng
 
-Chủ dự án đã bỏ treo. Phần code ở PR #36 (nhánh `feat/m0-6-demo-rehearsal`, đã rebase lên `main` và đẩy); prompt dưới đây giữ để đối chiếu.
+Chủ dự án đã bỏ treo. Phần code ở PR #36 (nhánh `feat/m0-6-demo-rehearsal`), đã vào `main` ngày 11/12/2026 (`8053a29`); prompt dưới đây giữ để đối chiếu.
 
 ```text
 [M0-6] Làm theo "Quy ước chung" ở docs/ke-hoach-trien-khai.md mục 11.2.
@@ -1689,50 +1702,104 @@ Ranh giới (không đụng)
 
 ##### Q-ROW — Chữa gốc chuyện dòng hàng chờ bị dựng lại liên tục
 
+Viết lại ngày 07/12/2026 theo `main` `cd12c7f` (sau T-TEN, T-SEC0) và nhánh của PR #30.
+
 ```text
 [Q-ROW] Làm theo "Quy ước chung" ở docs/ke-hoach-trien-khai.md mục 11.2.
 
 Mục tiêu
-Màn hình hàng chờ (apps/clinic-web/src/components/Queue.tsx) dựng lại các dòng liên tục ở mỗi
-lần thăm dò (nguyên nhân C trong mô tả PR #20; tới nay mới né ở bài kiểm thử, chưa chữa trong
-ứng dụng). Tìm và chữa gốc: một lần thăm dò trả dữ liệu không đổi thì không dòng nào bị dựng
-lại. Sau đó bỏ phần né trong bài kiểm thử.
+Màn hình hàng chờ (apps/clinic-web/src/components/Queue.tsx) có lúc dựng lại dòng đúng lúc
+người dùng bấm, làm nút "Gọi vào khám" / "Tiếp tục khám" rời khỏi DOM (Playwright báo phần tử
+không còn gắn vào trang). Đây là nguyên nhân C trong mô tả PR #20. Tới nay mới né ở bài kiểm
+thử: bước mở hồ sơ của apps/clinic-web/e2e/offline-cycles.mjs (khoảng dòng 239–253) tìm lại
+nút và bấm lại tới 30 giây, đếm `c.run.queueClickRetries` rồi in ra cuối bài. Chữa gốc trong
+ứng dụng: dòng của cùng một lượt khám giữ nguyên phần tử DOM qua các lần thăm dò và khi hàng
+đợi đồng bộ đổi. Sau đó bỏ vòng bấm lại trong bài.
 
 Đầu vào cần có trước
-- Đọc `gh pr view 20` (nguyên nhân C) và chỗ bài kiểm thử đang né.
-- Nếu M0-S3.5c chưa merge: xếp chồng lên nhánh của nó (cả hai đụng hàng chờ).
+- PR #30 (M0-S3.5c) đã merge vào `main`. PR đó đổi cách gộp hàng chờ (`mergeQueue` và phần
+  khớp id tạm với id máy chủ theo `clientUuid` ở apps/clinic-web/src/local/cache.ts), đúng
+  vùng mã của việc này. Chưa merge thì dừng, không xếp chồng. Đây là ngoại lệ có chủ ý với
+  quy ước 11.2 mục 1 (xếp chồng lên nhánh phụ thuộc): #30 còn mở và đang viết lại đúng phần
+  gộp hàng chờ mà khóa dòng của việc này dựa vào, nên mỗi lần #30 đổi trong lúc duyệt (kể cả
+  lần gộp lại `main` sau #35, #36) sẽ phải làm lại việc này.
+- Máy chủ trả `clientUuid` của lần cấp số trong mỗi mục của `GET /api/queue` (PR #30 thêm
+  trường này, `QueueItem.clientUuid` trong packages/clinical/src/dto.ts). Trường này là tùy
+  chọn: lượt khám không có định danh cấp số, hoặc máy chủ bản cũ, thì không trả, và
+  `mergeQueue` của #30 khi đó không khớp gì. Tiêu chí "cùng phần tử DOM" dưới đây giả định có
+  `clientUuid`; khi không có, dòng được phép dựng lại một lần lúc id tạm đổi sang id máy chủ.
+  Ghi rõ trường hợp này trong mô tả PR.
+
+Hướng tìm gốc (kiểm từng giả thuyết bằng số đo, không đoán)
+- Khóa dòng: `<li key={i.id}>` trong Queue.tsx. Mục cấp số làm trên máy mang id tạm; khi máy
+  chủ trả lượt khám thật thì id đổi sang id máy chủ, React tháo dòng cũ và dựng dòng mới. Cân
+  nhắc khóa theo `clientUuid` của lần cấp số khi có.
+- Danh sách rỗng chớp nhoáng: hiệu ứng gộp trong Queue.tsx chạy lại mỗi khi `server.data` hoặc
+  `sync.version` đổi; kiểm xem có lúc `merged` mang danh sách rỗng hay ảnh chụp cũ.
+- Component cha dựng lại cả Queue (Shell.tsx, OfflineProvider) khi trạng thái mạng đổi.
 
 Tiêu chí xong (đo được)
-- Kiểm thử thành phần: thăm dò trả dữ liệu y hệt → 0 dòng dựng lại; một lượt đổi → chỉ dòng đó
-  đổi.
-- Bỏ phần né trong e2e mà `pnpm e2e` vẫn xanh 3 lần liên tiếp.
-- Đột biến: bỏ phần giữ ổn định (khóa dòng hoặc so sánh dữ liệu) → bài thành phần ĐỎ.
+- Kiểm thử thành phần: thăm dò trả dữ liệu y hệt → 0 dòng dựng lại; một lượt đổi trạng thái →
+  chỉ dòng đó đổi; mục cấp số trên máy được máy chủ nhận (id tạm → id máy chủ) và máy chủ trả
+  `clientUuid` → vẫn là cùng phần tử DOM. Đo bằng cách so tham chiếu phần tử trước và sau, hoặc đếm số lần dòng được
+  mount.
+- Bỏ vòng bấm lại ở offline-cycles.mjs (bấm thẳng một lần như các bước khác), bỏ luôn
+  `queueClickRetries` và dòng báo cuối bài. `pnpm e2e:cycles` xanh với hạt giống ngẫu nhiên và
+  với `E2E_SEED=1256812025` (hạt giống từng đỏ vì nguyên nhân C ở PR #20), mỗi cách 3 lần.
+- `pnpm e2e` xanh 3 lần liên tiếp.
+- Đột biến: trả lại khóa dòng cũ (hoặc gỡ phần giữ ổn định vừa thêm) → bài thành phần ĐỎ.
 
 Ranh giới (không đụng)
-- Nhịp thăm dò, API /api/queue, hàm mergeQueue (thuộc M0-S3.5c).
+- Nhịp thăm dò 5 giây, API /api/queue, ý nghĩa `clientUuid`, cách khớp mục cấp số của PR #30.
+- Lược đồ IndexedDB: nếu buộc phải đổi thì dừng và hỏi.
 ```
 
 ##### T6-40 — Đo vế "đồng bộ 40 ca ≤ 60 giây" của T6
+
+Viết lại ngày 07/12/2026 theo `main` `cd12c7f` (sau T-TEN, T-SEC0) và nhánh của PR #30.
 
 ```text
 [T6-40] Làm theo "Quy ước chung" ở docs/ke-hoach-trien-khai.md mục 11.2.
 
 Mục tiêu
-Bài 100 chu kỳ (infra/e2e-cycles.mjs) chỉ có một lượt chờ mỗi chu kỳ, nên vế "đồng bộ 40 ca ≤
-60 giây" của T6 (mục 5.4) chưa được đo đúng nghĩa. Viết bài đo: một máy mất mạng, làm 40 lượt
-khám đầy đủ (tìm/tạo bệnh nhân, cấp số, khám, ký, in), bật mạng lại, đo từ lúc có mạng đến lúc
-hàng đợi đồng bộ về 0, rồi đếm bản ghi trên máy chủ.
+Vế "đồng bộ 40 ca ≤ 60 giây" của tiêu chí T6 (kế hoạch mục 5.4) chưa được đo đúng nghĩa: bài
+100 chu kỳ (apps/clinic-web/e2e/offline-cycles.mjs, chạy qua infra/e2e-cycles.mjs) mỗi chu kỳ
+chỉ có một lượt chờ đồng bộ. Viết bài đo dồn: một máy mất mạng, làm 40 lượt khám đầy đủ (tạo
+bệnh nhân, cấp số, gọi vào khám, khám, ký và in), bật mạng lại, đo từ lúc có mạng tới lúc hàng
+đợi đồng bộ về 0, rồi đếm bản ghi trên máy chủ.
+
+Đầu vào cần có trước
+- PR #30 đã merge vào `main`. Nhánh đó có cả T-IDEM-2a (PR #31): BFF trả 503 `busy` kèm
+  Retry-After thay cho 500 khi hết hạn mức FHIR, và mục "thử lại" được gửi ngay sau lượt gửi
+  đang chạy. Cả hai đổi thời gian đồng bộ dồn; đo trước khi chúng vào `main` là đo hành vi cũ.
+
+Cách làm
+- Dùng lại khung của infra/e2e-cycles.mjs (phòng khám thử riêng qua `pnpm --filter
+  @phongmach/bff e2e:clinic`, BFF và bản build giao diện chạy ở cổng riêng, chỉ dừng tiến
+  trình do chính nó chạy): thêm một chế độ chọn bài đo dồn, hoặc một lệnh mới `pnpm e2e:burst`
+  dùng chung các hàm đó. Không chép lại khung.
+- Tài khoản siêu quản trị không còn mật khẩu mặc định (T-SEC0): e2e:clinic đọc nó qua
+  infra/medplum/admin-credentials.mjs. Đọc không được thì dừng và báo, không ghi mật khẩu vào
+  mã.
+- Ngắt mạng bằng `context.setOffline` như bài chu kỳ. Hàng đợi về 0 khi
+  `[data-testid="sync-status"]` có `data-pending="0"` và `data-attention="0"`.
+- Hạn mức của phòng khám thử đã nâng cho đúng bài này (chú thích đầu
+  services/bff/scripts/e2e-clinic.ts: đỉnh khoảng 100.000 điểm/phút cho 40 ca). Không nâng
+  thêm khi chưa đo thấy 429 hay 503.
 
 Tiêu chí xong (đo được)
-- Một lệnh mới chạy lại được (ví dụ `pnpm e2e:burst`), in ra thời gian đồng bộ và số bản ghi
-  theo từng loại.
-- 0 mất, 0 trùng (đếm thẳng trong Medplum như bài 20 chu kỳ).
-- Chạy 3 lần, ghi cả 3 số vào mục 5.4 dòng T6, đạt hay không đạt đều ghi.
-- Dùng phòng khám thử riêng có hạn mức cao (cách làm của services/bff/scripts/e2e-clinic.ts).
+- Lệnh chạy lại được, in ra: thời gian đồng bộ (giây), số yêu cầu gửi lại, số phản hồi 503 và
+  429, số bản ghi theo từng loại (Patient, Encounter, MedicationRequest, List, Task,
+  Provenance…).
+- 0 mất, 0 trùng: đếm thẳng trong Medplum bằng tài khoản máy của phòng khám thử, như cuối bài
+  chu kỳ.
+- Chạy 3 lần; ghi cả 3 số vào kế hoạch mục 5.4 dòng T6, đạt hay không đạt đều ghi.
+- README có cách chạy lệnh mới.
 
 Ranh giới (không đụng)
 - Việc này chỉ đo, không tối ưu đồng bộ. Không đạt 60 giây thì ghi số, nguyên nhân đo được, và
-  đề xuất việc mới.
+  đề xuất việc mới ở bảng 11.3.
+- Hai phòng khám demo và stack dùng chung: chỉ dùng phòng khám thử vừa tạo.
 ```
 
 ##### T-SEC0 — Vô hiệu tài khoản mặc định, quản lý bí mật
