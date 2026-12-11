@@ -15,8 +15,10 @@ import {
   markSent,
   measureVisit,
   nextNumber,
+  percentile,
   planCompletion,
   queueNumberOf,
+  readReminderState,
   requeue,
   toAllergyView,
   toDiagnosisView,
@@ -45,8 +47,9 @@ import {
 } from '@phongmach/clinical';
 import { EXTENSIONS, SYSTEMS, buildPatient, clientUuidQuery, digitsOnly, nameWordTag, patchPatient, phoneSuffixTagQuery, rankByNameWords, rankByPhoneSuffix, stableById, toPatientSummary, type NewPatientInput, type PatientSummary, type SearchIntent } from '@phongmach/fhir-vn-model';
 import { DEFAULT_CONFLICT_RETRY, backoff, isConflictEntry, retryOnConflict, type ConflictRetry } from './conflict.js';
+import { MAX_COUNTED_SECONDS } from './metrics.js';
 import type { GatewayPayload } from './gateway.js';
-import { BusyError, type CheckInOptions, type ClinicStore, type CompleteCommand, type CompleteResult, type Doctor, type FinishedVisit, type OpenResult, type OutboxJob, type PatientSearchResult, type ReconcileResult, type StoreFactory } from './store.js';
+import { BusyError, type CheckInOptions, type ClinicStore, type CompleteCommand, type CompleteResult, type Doctor, type FinishedVisit, type OpenResult, type OutboxJob, type PatientSearchResult, type ReconcileResult, type ReminderContext, type StoreFactory } from './store.js';
 import type { Tenant } from './tenants.js';
 
 /** Số kết quả "chứa đoạn số" lấy về để lấp chỗ sau những người có số KẾT THÚC bằng đoạn đó (tìm riêng, theo khóa). */
@@ -262,7 +265,8 @@ export class MedplumClinicStore implements ClinicStore {
   async cancelVisit(encounterId: string): Promise<'ok' | 'not-found' | 'not-waiting'> {
     const enc = await this.readOrUndefined('Encounter', encounterId);
     if (!enc) return 'not-found';
-    if (enc.status !== 'arrived') return 'not-waiting';
+    // Hủy được lượt đang chờ tại quầy ('arrived') HOẶC lượt đăng ký từ xa chưa tới ('planned'). Lượt đang/đã khám không hủy được.
+    if (enc.status !== 'arrived' && enc.status !== 'planned') return 'not-waiting';
     try {
       await this.medplum.updateResource({ ...enc, status: 'cancelled' }, ifMatch(enc));
       return 'ok';
@@ -270,6 +274,68 @@ export class MedplumClinicStore implements ClinicStore {
       if (isPreconditionFailed(err)) return 'not-waiting';
       throw err;
     }
+  }
+
+  async arriveRemote(encounterId: string, now: Date): Promise<'ok' | 'not-found' | 'not-planned'> {
+    const enc = await this.readOrUndefined('Encounter', encounterId);
+    if (!enc) return 'not-found';
+    if (enc.status !== 'planned') return 'not-planned';
+    // Chuyển planned → arrived: bỏ dấu no-show, đặt mốc check-in vật lý. KHÔNG đụng reminder*/period.start/origin.
+    // Đang no-show (đã lỡ lượt) thì ghi `returnedAt`: dấu hiệu bền duy nhất để sortQueue cho chen ngay sau ca đang khám.
+    // Khách tới đúng lượt thì không có dấu hiệu này và giữ thứ tự theo số. Không xóa `returnedAt` đã có.
+    const missedTurn = enc.extension?.some((x) => x.url === EXTENSIONS.noShowAt) ?? false;
+    const extension = [
+      ...(enc.extension ?? []).filter((x) => x.url !== EXTENSIONS.noShowAt && x.url !== EXTENSIONS.checkedInAt),
+      { url: EXTENSIONS.checkedInAt, valueDateTime: now.toISOString() },
+      ...(missedTurn && !enc.extension?.some((x) => x.url === EXTENSIONS.returnedAt) ? [{ url: EXTENSIONS.returnedAt, valueDateTime: now.toISOString() }] : []),
+    ];
+    try {
+      await this.medplum.updateResource({ ...enc, status: 'arrived', extension }, ifMatch(enc));
+      return 'ok';
+    } catch (err) {
+      if (isPreconditionFailed(err)) return 'not-planned'; // ai đó vừa đổi
+      throw err;
+    }
+  }
+
+  async markNoShow(encounterId: string, now: Date): Promise<'ok' | 'not-found' | 'not-waiting'> {
+    const enc = await this.readOrUndefined('Encounter', encounterId);
+    if (!enc) return 'not-found';
+    // Chỉ đánh dấu được lượt chưa check-in (planned). Đã arrived/in-progress/... → not-waiting (AC-3.4).
+    if (enc.status !== 'planned') return 'not-waiting';
+    const extension = [
+      ...(enc.extension ?? []).filter((x) => x.url !== EXTENSIONS.noShowAt),
+      { url: EXTENSIONS.noShowAt, valueDateTime: now.toISOString() },
+    ];
+    try {
+      await this.medplum.updateResource({ ...enc, status: 'planned', extension }, ifMatch(enc));
+      return 'ok';
+    } catch (err) {
+      if (isPreconditionFailed(err)) return 'not-waiting';
+      throw err;
+    }
+  }
+
+  /**
+   * Map {doctorUserId → p50Seconds} từ số đo lượt đã khám xong (Lớp 1 ETA). Chỉ bác sĩ CÓ userId và đủ số liệu.
+   * Tính trực tiếp theo userId (không mơ hồ theo tên), áp cùng quy tắc loại phiên quá dài của `computeMetrics`.
+   * KHÔNG BAO GIỜ trả all.p50 (trộn mọi chuyên khoa). Một truy vấn (tái dùng finishedVisits).
+   */
+  async doctorP50(fromDay: string, limit: number): Promise<Map<string, number>> {
+    const { visits } = await this.finishedVisits(fromDay, limit);
+    const byDoctor = new Map<string, number[]>();
+    for (const v of visits) {
+      if (!v.doctorUserId || v.seconds === undefined || v.source === 'client-invalid' || v.seconds > MAX_COUNTED_SECONDS) continue;
+      const arr = byDoctor.get(v.doctorUserId) ?? [];
+      arr.push(v.seconds);
+      byDoctor.set(v.doctorUserId, arr);
+    }
+    const map = new Map<string, number>();
+    for (const [userId, seconds] of byDoctor) {
+      const p50 = percentile([...seconds].sort((a, b) => a - b), 50);
+      if (p50 !== undefined) map.set(userId, p50);
+    }
+    return map;
   }
 
   async openVisit(encounterId: string, doctor: Doctor, now: Date, openedAt?: Date): Promise<OpenResult> {
@@ -308,6 +374,18 @@ export class MedplumClinicStore implements ClinicStore {
     const visit = patient ? toQueueItem(enc, patient) : undefined;
     if (!patient || !visit) return undefined;
     return { visit, patient: toPatientSummary(patient), allergies, history, previous: previous.filter((v) => v.encounterId !== encounterId).slice(0, PREVIOUS_VISITS) };
+  }
+
+  async reminderContext(encounterId: string): Promise<ReminderContext | undefined> {
+    // Chỉ đọc Encounter + Patient (tên/SĐT) — KHÔNG dị ứng/tiền sử/lượt trước (tối thiểu hóa dữ liệu cho tin nhắc).
+    const enc = await this.readOrUndefined('Encounter', encounterId);
+    const patientId = refId(enc?.subject?.reference, 'Patient');
+    if (!enc || !patientId) return undefined;
+    const patient = await this.readOrUndefined('Patient', patientId);
+    const visit = patient ? toQueueItem(enc, patient) : undefined;
+    if (!patient || !visit) return undefined;
+    const summary = toPatientSummary(patient);
+    return { visit, patient: { id: summary.id, fullName: summary.fullName, ...(summary.phone ? { phone: summary.phone } : {}) }, reminder: readReminderState(enc) };
   }
 
   async completeVisit(cmd: CompleteCommand): Promise<CompleteResult> {

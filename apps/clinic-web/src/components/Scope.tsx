@@ -1,6 +1,7 @@
 const REAL = [
   'Tìm bệnh nhân theo tên không dấu, số điện thoại, 4 số cuối, CCCD; tạo nhanh; không tạo trùng',
   'Hàng chờ có cấp số, ưu tiên người đã hẹn/cấp cứu, màn hình chờ (chỉ số thứ tự và chữ cái đầu)',
+  'Đăng ký khám từ xa (lễ tân cấp số trước khi khách tới) với giữ chỗ nhẹ: tới lượt mà khách chưa tới thì gọi tiếp, số không mất, khi khách đã lỡ lượt tới thì được chen ngay sau ca đang khám (khách tới đúng lượt giữ thứ tự theo số); giờ khám ước tính = số người chờ cùng chuyên khoa × thời gian một lượt (p50 theo bác sĩ khi lượt đã gán bác sĩ, nếu không dùng hằng số dự phòng theo chuyên khoa) — ước tính thô, giả định mỗi chuyên khoa đang hoạt động có một bác sĩ khám tuần tự; thứ tự "chen sau ca đang khám" bảo đảm đúng khi mỗi chuyên khoa chỉ một bác sĩ hoạt động tại một thời điểm',
   'Khám một trang: sinh hiệu, triệu chứng, chẩn đoán ICD-10 gõ tắt, dị ứng, tiền sử, lịch sử khám',
   'Kê đơn: đơn mẫu, "kê lại" một nút, kiểm tra trùng hoạt chất, dị ứng, số ngày tối đa (30 ngày, mạn tính 90 ngày), thiếu CCCD; xác nhận kèm lý do được lưu',
   'In đơn A5 có mã QR; hộp thư đi không mất đơn khi cổng lỗi; trạng thái từng đơn; thử lại tự động và thủ công',
@@ -17,13 +18,14 @@ const SIMULATED = [
   'Danh mục ICD-10, thuốc và đơn mẫu: tập con minh họa, chưa được cố vấn y khoa duyệt, chưa phải danh mục chính thức',
   'MFA qua OTP tin nhắn (SMS) và "thiết bị tin cậy": bộ nối giả cùng giao diện với bộ nối thật, chưa gửi tin thật (M1); TOTP là xác thực hai bước THẬT',
   'Gửi đơn qua Zalo: nút ở màn hình kết quả ký chỉ mở bản xem trước tin nhắn, không gửi gì; tin nhắn không có thuốc hay chẩn đoán (gửi thật cần bệnh nhân đồng ý và mẫu tin ZNS được duyệt, M1)',
+  'Nhắc giờ chờ qua SMS/Zalo: chỉ hiện bản xem trước, không gửi; chống spam (ngưỡng lệch, im lặng tối thiểu, trần số tin); tin không chứa dữ liệu sức khỏe (gửi SMS thật cần brandname + đồng ý nhận tin, M1)',
 ];
 /** Chỉ hiện khi số "Thời gian khám" đúng là từ dữ liệu demo mô phỏng (xem metricsSource.ts), không ở phòng khám thử M0-1. */
 const M01_MISSING = 'M0-1 (đo thời gian mở hồ sơ đến in đơn với 3 bác sĩ thật, mỗi người ≥10 lượt) chưa đo: số p50/p90 ở màn "Thời gian khám" hiện tính từ dữ liệu demo mô phỏng';
 const MISSING = [
   'Ngoại tuyến, phần chưa có: hai máy thấy nhau khi phòng khám mất Internet (mỗi máy tự làm, có mạng lại mới thấy nhau); hợp nhất tự động khi xung đột (bản này phát hiện, báo và cho xử lý tay — bác sĩ liên hệ bệnh nhân rồi đánh dấu đã xử lý; chưa tự đưa bản khám lên máy chủ)',
   'Ngoại tuyến, phần chưa có: chờ ký số và gửi cổng khi mất mạng ở mức đầy đủ; lưu toàn bộ danh sách bệnh nhân trên máy (chỉ có người trong hàng chờ hôm nay, hồ sơ đã mở trong ngày và người tạo trên máy này); mã PIN cho kho trên máy (khóa mã hóa nằm cùng máy với dữ liệu)',
-  'Zalo, phần chưa có: gửi tin thật (ZNS); đặt lịch, nhắc lịch',
+  'Zalo, phần chưa có: gửi SMS/Zalo thật; khách tự đăng ký từ xa; khung giờ hẹn cứng',
   'Thu tiền, hóa đơn điện tử, bệnh án điện tử đầy đủ, tương tác thuốc, đơn thuốc cổ truyền',
   'Đồng ý điện tử, xuất/xóa dữ liệu theo yêu cầu, phân quyền chi tiết, nhiều cơ sở',
 ];

@@ -1,25 +1,37 @@
 import { createHash } from 'node:crypto';
 import { getDrug, getIcd10, resolveLine, type Icd10Entry, type LineInput } from '@phongmach/catalogs';
 import {
+  DEFAULT_FALLBACK_SECONDS,
+  DEFAULT_SPAM_POLICY,
   PRIORITIES,
   SPECIALTIES,
   addDays,
+  decideReminder,
+  estimateEta,
   makePrescriptionCode,
+  peopleAhead,
+  pickChannel,
+  plannableVisits,
   plausibleClientTime,
+  reminderMessage,
+  selectMilestone,
   sortQueue,
   toDisplayBoard,
   toRuleAllergy,
   vnDay,
+  type QueueItem,
   type PrescriptionToSign,
+  type ReminderMessage,
   type SignedLine,
 } from '@phongmach/clinical';
-import { DomainError } from '@phongmach/fhir-vn-model';
+import { DomainError, normalizePhone } from '@phongmach/fhir-vn-model';
 import { ageInYears, checkPrescription, judge } from '@phongmach/rules';
 import type { FastifyInstance } from 'fastify';
 import { z } from 'zod';
 import { computeMetrics } from '../metrics.js';
 import { renderPrescriptionHtml } from '@phongmach/print';
-import type { Doctor } from '../store.js';
+import { DoctorP50Cache } from '../p50-cache.js';
+import type { ClinicStore, Doctor } from '../store.js';
 import { ALL_ROLES, CLINICAL_ROLES, type RouteContext } from './context.js';
 
 const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/i;
@@ -40,6 +52,15 @@ const checkInBody = z.object({
   // Cấp số lúc mất mạng (OFF-2): giờ đến theo máy khách và số tạm đã báo cho bệnh nhân.
   arrivedAt: clientTime.optional(),
   proposedNumber: z.number().int().min(1).max(999).optional(),
+  // Đăng ký từ xa (planned, appointment): lễ tân cấp số trước khi khách tới quầy (M0).
+  remote: z.boolean().optional(),
+}).superRefine((b, issue) => {
+  // Đăng ký từ xa luôn cần mạng, dùng giờ máy chủ và số kế tiếp của hôm nay: không nhận hai trường chỉ dành cho cấp số lúc
+  // mất mạng (nếu nhận, người gọi có thể lùi ngày đăng ký hoặc chiếm một số trống nhỏ hơn, chen trước người đã xếp hàng).
+  if (!b.remote) return;
+  for (const path of ['arrivedAt', 'proposedNumber'] as const) {
+    if (b[path] !== undefined) issue.addIssue({ code: 'custom', path: [path], message: 'Đăng ký từ xa không nhận trường cấp số lúc mất mạng' });
+  }
 });
 
 /** Mở hồ sơ lúc mất mạng (OFF-3): mốc mở theo máy khách. Không có body là mở bình thường. */
@@ -99,32 +120,84 @@ const doctorOf = (ctx: RouteContext, req: { session?: { userId: string; userName
 
 const sha256Base64 = (text: string) => createHash('sha256').update(text).digest('base64');
 
+/** Cửa sổ số liệu p50 theo bác sĩ cho ETA (Lớp 1). Dùng chung bởi /api/queue và /reminder-preview. */
+const ETA_METRICS_DAYS = 14;
+const ETA_METRICS_LIMIT = 1000;
+/** Lệch ETA > 15 phút so với giờ đã báo khách gần nhất → cờ cảnh báo lễ tân (AC-6.2). KHÔNG phải ngưỡng gửi tin. */
+const ETA_WARN_MS = 15 * 60_000;
+
+/**
+ * Làm giàu một lượt với ETA theo ĐÚNG hai lớp (AC-2.3): Lớp 1 — p50 theo bác sĩ nếu lượt đã gán bác sĩ và có số liệu;
+ * Lớp 2 — hằng số dự phòng theo chuyên khoa (rough=true). KHÔNG dùng all.p50. Chỉ tính cho lượt còn chờ.
+ */
+function enrichEta(item: QueueItem, sorted: QueueItem[], p50: Map<string, number>, now: Date): QueueItem {
+  if (item.status !== 'waiting' && item.status !== 'planned-remote') return item;
+  // Lượt đang no-show (chưa quay lại) không có ETA xác định — nhất quán với đường nhắc (decideReminder bỏ ETA của no-show).
+  if (item.noShow) return item;
+  const ahead = peopleAhead(sorted, item);
+  const doctorP50 = item.doctorUserId ? p50.get(item.doctorUserId) : undefined;
+  const eta = estimateEta({ now, ahead, ...(doctorP50 !== undefined ? { p50Seconds: doctorP50 } : {}), fallbackSeconds: DEFAULT_FALLBACK_SECONDS[item.specialty] });
+  const etaWarn = item.lastNotifiedEtaAt ? Math.abs(new Date(eta.at).getTime() - new Date(item.lastNotifiedEtaAt).getTime()) > ETA_WARN_MS : false;
+  return { ...item, etaAt: eta.at, etaRough: eta.rough, ...(etaWarn ? { etaWarn: true } : {}) };
+}
+
 export function registerClinicalRoutes(api: FastifyInstance, ctx: RouteContext): void {
+  // p50 theo bác sĩ đổi theo ngày, không theo giây: giữ theo phòng khám trong TTL, xóa khi phòng khám đó vừa hoàn tất lượt khám.
+  const p50Cache = new DoctorP50Cache();
+  const doctorP50 = (tenant: string, store: ClinicStore, day: string) => {
+    const fromDay = addDays(day, -(ETA_METRICS_DAYS - 1));
+    return p50Cache.get(tenant, fromDay, () => store.doctorP50(fromDay, ETA_METRICS_LIMIT));
+  };
+
   // ------------------------------------------------------------------------------------------------ hàng chờ
 
   api.get('/api/queue', { preHandler: ctx.guard('queue-read', ...ALL_ROLES) }, async (req) => {
     const day = vnDay(ctx.now());
-    const items = await (await ctx.store(req)).listQueue(day);
+    const store = await ctx.store(req);
+    const items = await store.listQueue(day);
     await ctx.record(req, 'queue-read', { resultCount: items.length });
-    return { day, items: sortQueue(items) };
+    const sorted = sortQueue(items);
+    // Làm giàu ETA tại BFF (không ở web). p50 theo BÁC SĨ (bộ nhớ đệm theo phòng khám); KHÔNG dùng all.p50.
+    const p50 = await doctorP50(req.session!.tenant, store, day);
+    return { day, items: sorted.map((item) => enrichEta(item, sorted, p50, ctx.now())) };
   });
 
   api.post('/api/queue', { preHandler: ctx.guard('check-in', ...ALL_ROLES) }, async (req, reply) => {
-    const { arrivedAt, proposedNumber, ...body } = checkInBody.parse(req.body);
+    const { arrivedAt, proposedNumber, remote, ...body } = checkInBody.parse(req.body);
     const now = ctx.now();
-    // Giờ đến ở tương lai (đồng hồ máy khách chạy nhanh) thì dùng giờ máy chủ.
-    const arrived = plausibleClientTime(arrivedAt, now);
-    const result = await (await ctx.store(req)).checkIn(
-      { ...body, specialty: body.specialty as 'noi' | 'nhi', priority: body.priority as 'normal' | 'appointment' | 'urgent' },
+    // Đăng ký từ xa LUÔN là 'appointment' — BFF cưỡng chế bất biến chống chen hàng (requirements §1, AC-1.2),
+    // KHÔNG tin `priority` do client gửi: mọi vai trò trong ALL_ROLES (gồm phụ tá) đều gọi được route này, nên
+    // nếu dựa vào body thì phụ tá có thể gửi remote:true, priority:'urgent' để chen hàng. Nâng ca khẩn đi qua
+    // luồng doctor-only riêng (visit-open / markCalled), không qua đăng ký từ xa.
+    const priority = remote ? 'appointment' : body.priority;
+    // Giờ đến ở tương lai (đồng hồ máy khách chạy nhanh) thì dùng giờ máy chủ. Đăng ký từ xa: schema đã từ chối
+    // `arrivedAt`/`proposedNumber`, và ở đây cũng không chuyển gì xuống kho (giờ máy chủ, số kế tiếp của hôm nay).
+    const store = await ctx.store(req);
+    const result = await store.checkIn(
+      { ...body, specialty: body.specialty as 'noi' | 'nhi', priority: priority as 'normal' | 'appointment' | 'urgent', ...(remote ? { remote: true } : {}) },
       now,
-      { arrivedAt: arrived, proposedNumber }
+      remote ? {} : { arrivedAt: plausibleClientTime(arrivedAt, now), proposedNumber }
     );
     if (!result) return reply.code(404).send({ error: 'not-found' });
-    await ctx.record(req, 'check-in', {
+    // Đăng ký từ xa ghi action riêng; không ghi SĐT/tên/nội dung (chỉ id + số).
+    await ctx.record(req, remote ? 'remote-register' : 'check-in', {
       resourceIds: [result.item.patientId, result.item.id],
       resultCount: result.created ? 1 : 0,
       ...(arrivedAt ? { queryKind: 'offline', clientTs: arrivedAt } : {}),
     });
+    // Đăng ký từ xa: màn hình xác nhận cần giờ ước tính NGAY (AC-5.2) — làm giàu item bằng cùng nguồn ETA ở BFF
+    // như GET /api/queue (không để web tự tính). Tải lại hàng chờ một lần và lấy đúng item vừa tạo.
+    if (remote) {
+      const day = vnDay(now);
+      const listed = await store.listQueue(day);
+      // Đọc ngay sau khi ghi có thể chưa thấy lượt vừa tạo: dùng chính lượt kho vừa trả để vẫn tính được ETA.
+      const mine = listed.find((i) => i.id === result.item.id) ?? result.item;
+      const sorted = sortQueue([...listed.filter((i) => i.id !== mine.id), mine]);
+      const enriched = enrichEta(mine, sorted, await doctorP50(req.session!.tenant, store, day), ctx.now());
+      // Không tính được (ví dụ gửi lại cho một lượt đã hủy): nói rõ để màn xác nhận báo, không im lặng bỏ dòng giờ ước tính.
+      const item: QueueItem = enriched.etaAt ? enriched : { ...enriched, etaUnavailable: true };
+      return reply.code(result.created ? 201 : 200).send({ item, created: result.created });
+    }
     return reply.code(result.created ? 201 : 200).send(result);
   });
 
@@ -132,9 +205,67 @@ export function registerClinicalRoutes(api: FastifyInstance, ctx: RouteContext):
     const { id } = idParams.parse(req.params);
     const outcome = await (await ctx.store(req)).cancelVisit(id);
     if (outcome === 'not-found') return reply.code(404).send({ error: 'not-found' });
-    if (outcome === 'not-waiting') return reply.code(409).send({ error: 'not-waiting', message: 'Chỉ hủy được lượt đang chờ' });
+    if (outcome === 'not-waiting') return reply.code(409).send({ error: 'not-waiting', message: 'Chỉ hủy được lượt đang chờ hoặc đã đăng ký chưa tới' });
     await ctx.record(req, 'queue-cancel', { resourceIds: [id] });
     return { ok: true };
+  });
+
+  // Lễ tân check-in một lượt đăng ký từ xa (planned → arrived) khi khách tới quầy.
+  api.post('/api/queue/:id/checkin', { preHandler: ctx.guard('remote-arrive', ...ALL_ROLES) }, async (req, reply) => {
+    const { id } = idParams.parse(req.params);
+    const outcome = await (await ctx.store(req)).arriveRemote(id, ctx.now());
+    if (outcome === 'not-found') return reply.code(404).send({ error: 'not-found' });
+    if (outcome === 'not-planned') return reply.code(409).send({ error: 'not-planned', message: 'Chỉ check-in được lượt đã đăng ký chưa tới' });
+    await ctx.record(req, 'remote-arrive', { resourceIds: [id] });
+    return { ok: true };
+  });
+
+  // Bác sĩ "gọi tiếp" khi tới lượt mà khách chưa có mặt: đánh dấu lượt N là "chưa có mặt", giữ planned. KHÔNG tự mở lượt kế.
+  api.post('/api/queue/:id/no-show', { preHandler: ctx.guard('remote-no-show', ...CLINICAL_ROLES) }, async (req, reply) => {
+    const { id } = idParams.parse(req.params);
+    const outcome = await (await ctx.store(req)).markNoShow(id, ctx.now());
+    if (outcome === 'not-found') return reply.code(404).send({ error: 'not-found' });
+    if (outcome === 'not-waiting') return reply.code(409).send({ error: 'not-waiting', message: 'Chỉ đánh dấu được lượt đã đăng ký chưa tới' });
+    await ctx.record(req, 'remote-no-show', { resourceIds: [id] });
+    return { ok: true };
+  });
+
+  // Xem trước tin nhắc giờ chờ (M0: MÔ PHỎNG, không gửi). Không ghi nội dung tin vào nhật ký.
+  // Chỉ đọc Encounter + tên/SĐT bệnh nhân (reminderContext), KHÔNG dị ứng/tiền sử. Chỉ chấp nhận lượt CÒN có thể nhắc.
+  api.get('/api/queue/:id/reminder-preview', { preHandler: ctx.guard('reminder-preview', ...ALL_ROLES) }, async (req, reply) => {
+    const { id } = idParams.parse(req.params);
+    const store = await ctx.store(req);
+    const context = await store.reminderContext(id);
+    if (!context) return reply.code(404).send({ error: 'not-found' });
+    const day = vnDay(ctx.now());
+    const items = sortQueue(await store.listQueue(day));
+    // Chỉ cho xem trước lượt còn có thể nhắc (waiting / planned-remote). Lượt đang khám/đã xong/đã hủy → 409 (không dựa vào UI).
+    const target = plannableVisits(items).find((i) => i.id === id);
+    if (!target) return reply.code(409).send({ error: 'not-plannable', message: 'Chỉ xem trước tin nhắc cho lượt đang chờ hoặc đã đăng ký chưa tới' });
+    const now = ctx.now();
+    const enriched = enrichEta(target, items, await doctorP50(req.session!.tenant, store, day), now);
+    const clinic = ctx.tenants.tenants.find((t) => t.slug === req.session!.tenant)!;
+    // Cùng đường quyết định với bộ gửi (chạy thử, không ghi gì): mốc do `selectMilestone`, gửi-hay-chưa do `decideReminder`.
+    const input = { now, ahead: peopleAhead(items, target), etaAt: enriched.etaAt, noShow: !!target.noShow, state: context.reminder, policy: DEFAULT_SPAM_POLICY };
+    const { milestone } = selectMilestone(input);
+    const decision = decideReminder(input);
+    const dryRun = { wouldSend: decision.send, reason: decision.reason };
+    // Kênh theo SĐT HỢP LỆ (normalizePhone), không theo việc trường có chữ: số cũ/nhập sai thì không có kênh gửi được.
+    // M0 chưa có nguồn liên hệ Zalo riêng trên hồ sơ bệnh nhân → hasZalo=false (nhánh Zalo phụ nối nguồn thật ở M1).
+    const phone = context.patient.phone ? normalizePhone(context.patient.phone) : undefined;
+    const channel = pickChannel(phone !== undefined, false);
+    await ctx.record(req, 'reminder-preview', { resourceIds: [context.patient.id, id] });
+    if (!milestone) {
+      return { simulated: true, channel: channel ?? null, recipient: null, lines: [], milestone: null, ...dryRun, note: 'Hiện không có tin nào cần gửi cho lượt này' };
+    }
+    const base = { clinic: clinic.name, patientName: context.patient.fullName, number: target.number, ...(enriched.etaAt ? { etaAt: enriched.etaAt } : {}), milestone, ...(phone ? { phone } : {}) };
+    if (!channel) {
+      // Không có kênh gửi được: dựng tin minh họa (kênh sms để hiện nội dung) nhưng báo rõ sẽ không gửi được.
+      const msg = reminderMessage({ ...base, channel: 'sms' });
+      return { simulated: true, channel: null, recipient: null, lines: msg.lines, milestone, ...dryRun, note: 'Chưa có số điện thoại hợp lệ: sẽ không gửi được' };
+    }
+    const msg: ReminderMessage = reminderMessage({ ...base, channel });
+    return { simulated: true, channel, recipient: msg.recipient ?? null, lines: msg.lines, milestone, ...dryRun };
   });
 
   // Nạp trước cho lúc mất mạng (OFF-4): tóm tắt và dị ứng của người đang chờ hoặc đang khám hôm nay, không ai khác.
@@ -242,6 +373,8 @@ export function registerClinicalRoutes(api: FastifyInstance, ctx: RouteContext):
       await ctx.record(req, 'visit-complete', { outcome: 'error', resourceIds: [context.patient.id, id], ...offline });
       return reply.code(503).send({ error: 'incomplete', retry: true, message: 'Lưu chưa trọn vẹn, hãy bấm lại: dữ liệu sẽ không bị trùng.' });
     }
+    // Số đo thời gian khám của phòng khám vừa đổi: lần đọc hàng chờ sau tính lại p50.
+    if (!result.replayed) p50Cache.invalidate(req.session!.tenant);
     await ctx.record(req, 'visit-complete', { resourceIds: [context.patient.id, id], resultCount: result.visit.prescription?.lines.length ?? 0, ...offline });
     return reply.code(result.replayed ? 200 : 201).send({ visit: result.visit, prescription: result.visit.prescription, replayed: result.replayed });
   });

@@ -9,6 +9,7 @@ import type {
   PrescriptionToSign,
   QueueItem,
   QueuePatient,
+  ReminderState,
   VisitSecondsSource,
   VisitContext,
   VisitSummary,
@@ -20,6 +21,17 @@ import type { GatewayPayload } from './gateway.js';
 export interface PatientSearchResult {
   results: PatientSummary[];
   hasMore: boolean;
+}
+
+/**
+ * Ngữ cảnh TỐI THIỂU để dựng tin nhắc giờ chờ: chỉ Encounter (QueueItem) + tên/SĐT/id bệnh nhân.
+ * KHÔNG đọc dị ứng/tiền sử/lượt khám trước (tối thiểu hóa dữ liệu — tin nhắc không chứa dữ liệu sức khỏe).
+ */
+export interface ReminderContext {
+  visit: QueueItem;
+  patient: { id: string; fullName: string; phone?: string | undefined };
+  /** Trạng thái nhắc đã lưu trên lượt (để xem trước chạy đúng đường quyết định gửi, ở chế độ chạy thử). */
+  reminder: ReminderState;
 }
 
 export interface Doctor {
@@ -140,6 +152,15 @@ export interface ClinicStore extends OutboxStore {
   checkIn(input: CheckInInput, now: Date, options?: CheckInOptions): Promise<{ item: QueueItem; created: boolean } | undefined>;
   listQueue(day: string): Promise<QueueItem[]>;
   /**
+   * Lễ tân check-in một lượt đăng ký từ xa (planned → arrived), đặt `checkedInAt`. Lượt đang no-show thì đặt thêm
+   * `returnedAt` (dấu hiệu bền "quay lại sau khi lỡ lượt") — chỉ lượt có dấu hiệu này được chen ngay sau ca đang khám.
+   */
+  arriveRemote(encounterId: string, now: Date): Promise<'ok' | 'not-found' | 'not-planned'>;
+  /** Bác sĩ gọi tiếp khi tới lượt mà lượt đăng ký từ xa chưa có mặt: đặt `noShowAt`, giữ `planned`. KHÔNG tự mở lượt kế. */
+  markNoShow(encounterId: string, now: Date): Promise<'ok' | 'not-found' | 'not-waiting'>;
+  /** p50 (giây) theo BÁC SĨ từ các lượt đã khám xong gần đây: Lớp 1 của ETA. KHÔNG trả all.p50. Một truy vấn (tái dùng finishedVisits). */
+  doctorP50(fromDay: string, limit: number): Promise<Map<string, number>>;
+  /**
    * Tóm tắt và dị ứng của bệnh nhân đang chờ hoặc đang khám trong ngày (nạp trước cho lúc mất mạng, OFF-4).
    * `patientIds` chỉ lọc bớt: không bao giờ trả về người ngoài hàng chờ của ngày đó.
    */
@@ -148,6 +169,8 @@ export interface ClinicStore extends OutboxStore {
   /** `openedAt`: mở lúc mất mạng, mốc theo máy khách (đã kiểm tra hợp lý). */
   openVisit(encounterId: string, doctor: Doctor, now: Date, openedAt?: Date): Promise<OpenResult>;
   readVisit(encounterId: string): Promise<VisitContext | undefined>;
+  /** Ngữ cảnh tối thiểu cho xem trước tin nhắc: chỉ Encounter + tên/SĐT/id bệnh nhân, KHÔNG đọc dị ứng/tiền sử/lượt trước. */
+  reminderContext(encounterId: string): Promise<ReminderContext | undefined>;
   completeVisit(command: CompleteCommand): Promise<CompleteResult>;
 
   listAllergies(patientId: string): Promise<AllergyView[]>;
