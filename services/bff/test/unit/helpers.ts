@@ -299,7 +299,7 @@ export class FakeStore implements ClinicStore {
   }
 }
 
-export function makeApp(options: { audit?: AuditSink; logStream?: Writable; simulator?: AppDeps['simulator']; now?: () => Date; rules?: AppDeps['rules']; tenants?: AppDeps['tenants'] } = {}) {
+export function makeApp(options: { audit?: AuditSink; logStream?: Writable; simulator?: AppDeps['simulator']; now?: () => Date; rules?: AppDeps['rules']; tenants?: AppDeps['tenants']; rehearsalId?: string } = {}) {
   const stores = new Map<string, FakeStore>();
   const requested: string[] = [];
   const factory: StoreFactory = async (slug) => {
@@ -320,6 +320,7 @@ export function makeApp(options: { audit?: AuditSink; logStream?: Writable; simu
     ...(options.simulator ? { simulator: options.simulator } : {}),
     ...(options.now ? { now: options.now } : {}),
     ...(options.rules ? { rules: options.rules } : {}),
+    ...(options.rehearsalId ? { rehearsalId: options.rehearsalId } : {}),
   });
   return { app, stores, requested, audit, sessions, factory };
 }

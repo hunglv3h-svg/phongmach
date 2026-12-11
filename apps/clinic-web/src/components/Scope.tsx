@@ -20,6 +20,8 @@ const SIMULATED = [
   'Gửi đơn qua Zalo: nút ở màn hình kết quả ký chỉ mở bản xem trước tin nhắn, không gửi gì; tin nhắn không có thuốc hay chẩn đoán (gửi thật cần bệnh nhân đồng ý và mẫu tin ZNS được duyệt, M1)',
   'Nhắc giờ chờ qua SMS/Zalo: chỉ hiện bản xem trước, không gửi; chống spam (ngưỡng lệch, im lặng tối thiểu, trần số tin); tin không chứa dữ liệu sức khỏe (gửi SMS thật cần brandname + đồng ý nhận tin, M1)',
 ];
+/** Chỉ hiện khi số "Thời gian khám" đúng là từ dữ liệu demo mô phỏng (xem metricsSource.ts), không ở phòng khám thử M0-1. */
+const M01_MISSING = 'M0-1 (đo thời gian mở hồ sơ đến in đơn với 3 bác sĩ thật, mỗi người ≥10 lượt) chưa đo: số p50/p90 ở màn "Thời gian khám" hiện tính từ dữ liệu demo mô phỏng';
 const MISSING = [
   'Ngoại tuyến, phần chưa có: hai máy thấy nhau khi phòng khám mất Internet (mỗi máy tự làm, có mạng lại mới thấy nhau); hợp nhất tự động khi xung đột (bản này phát hiện, báo và cho xử lý tay — bác sĩ liên hệ bệnh nhân rồi đánh dấu đã xử lý; chưa tự đưa bản khám lên máy chủ)',
   'Ngoại tuyến, phần chưa có: chờ ký số và gửi cổng khi mất mạng ở mức đầy đủ; lưu toàn bộ danh sách bệnh nhân trên máy (chỉ có người trong hàng chờ hôm nay, hồ sơ đã mở trong ngày và người tạo trên máy này); mã PIN cho kho trên máy (khóa mã hóa nằm cùng máy với dữ liệu)',
@@ -28,7 +30,7 @@ const MISSING = [
   'Đồng ý điện tử, xuất/xóa dữ liệu theo yêu cầu, phân quyền chi tiết, nhiều cơ sở',
 ];
 
-export function Scope() {
+export function Scope({ simulatedMetrics }: { simulatedMetrics: boolean }) {
   const block = (title: string, items: string[], tone: string) => (
     <section className="card scope" aria-label={title}>
       <h2><span className={`badge ${tone}`}>{title}</span></h2>
@@ -42,7 +44,7 @@ export function Scope() {
       <div className="scope-grid">
         {block('Đã làm thật', REAL, 'ok')}
         {block('Mô phỏng (có nhãn trên màn hình)', SIMULATED, 'warn')}
-        {block('Chưa làm ở M0', MISSING, 'muted')}
+        {block('Chưa làm ở M0', simulatedMetrics ? [M01_MISSING, ...MISSING] : MISSING, 'muted')}
       </div>
     </main>
   );

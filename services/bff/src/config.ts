@@ -38,6 +38,11 @@ const schema = z.object({
   OUTBOX_CAP_MS: z.coerce.number().int().min(100).default(30_000),
   OUTBOX_MAX_ATTEMPTS: z.coerce.number().int().min(1).max(50).default(6),
   LOG_LEVEL: z.enum(['fatal', 'error', 'warn', 'info', 'debug', 'trace', 'silent']).default('info'),
+  /**
+   * Mã ngẫu nhiên của MỘT lần `pnpm demo:rehearsal` (infra/demo-rehearsal.mjs đặt cho BFF riêng của lần chạy đó). Chỉ chế độ demo
+   * trả nó ở /api/session/demo-users, để bài diễn tập xác nhận E2E_URL trỏ đúng BFF đó trước khi ghi hay hủy hàng chờ.
+   */
+  DEMO_REHEARSAL_ID: z.string().min(16).max(64).optional(),
 });
 
 export type AuthMode = 'real' | 'demo';
@@ -61,6 +66,7 @@ export interface Config {
   simulateGateway: boolean;
   outbox: { pollMs: number; baseMs: number; capMs: number; maxAttempts: number };
   logLevel: z.infer<typeof schema>['LOG_LEVEL'];
+  rehearsalId: string | undefined;
 }
 
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
@@ -104,5 +110,6 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     simulateGateway: e.SIMULATE_GATEWAY === '1',
     outbox: { pollMs: e.OUTBOX_POLL_MS, baseMs: e.OUTBOX_BASE_MS, capMs: e.OUTBOX_CAP_MS, maxAttempts: e.OUTBOX_MAX_ATTEMPTS },
     logLevel: e.LOG_LEVEL,
+    rehearsalId: e.DEMO_REHEARSAL_ID,
   };
 }

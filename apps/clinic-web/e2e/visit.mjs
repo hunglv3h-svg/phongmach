@@ -395,6 +395,10 @@ try {
   const metrics = await page.getByTestId('metrics-table').innerText();
   assert.match(metrics, /Lê Thị Thu Hà|Lê Thu Hà|BS\./);
   assert.match(metrics, /giây/);
+  // M0-6: nhãn trung thực — số p50/p90 là từ dữ liệu demo mô phỏng, không phải số đo M0-1 với bác sĩ thật.
+  const metricsNote = await page.getByTestId('metrics-demo-note').innerText();
+  assert.match(metricsNote, /mô phỏng/, 'màn "Thời gian khám" phải có nhãn nói số đang xem là dữ liệu demo mô phỏng');
+  assert.match(metricsNote, /M0-1/, 'nhãn phải nhắc rõ mốc M0-1 (bác sĩ thật) chưa đo');
   await shot('17-metrics');
   ok('chủ phòng khám xem thời gian khám theo bác sĩ (p50/p90 so với mục tiêu 60/120 giây)');
 
@@ -428,6 +432,9 @@ try {
   const real = await scopeBlock('Đã làm thật');
   const simulated = await scopeBlock('Mô phỏng (có nhãn trên màn hình)');
   const missing = await scopeBlock('Chưa làm ở M0');
+  // M0-6: trang "Phạm vi" phải nêu rõ M0-1 (3 bác sĩ thật) chưa đo — khớp với nhãn ở màn "Thời gian khám".
+  const m01Missing = missing.filter((t) => /M0-1/.test(t) && /chưa đo/.test(t));
+  assert.equal(m01Missing.length, 1, `khối "Chưa làm ở M0" phải có đúng một dòng M0-1 chưa đo, thực tế ${m01Missing.length}`);
   const offlineReal = real.filter((t) => /ngoại tuyến/i.test(t));
   assert.equal(offlineReal.length, 1, `khối "Đã làm thật" phải có đúng một dòng ngoại tuyến, thực tế ${offlineReal.length}`);
   for (const part of [/mất mạng vẫn/, /cấp số tạm/, /khám/, /in đơn/, /đồng bộ/, /không mất, không trùng/]) assert.match(offlineReal[0], part, 'dòng ngoại tuyến ở "Đã làm thật" phải nói đúng cái đã làm');
@@ -477,7 +484,27 @@ try {
   assert.match(bannerSimulated, /Zalo \(chỉ xem trước\)/, 'dải nhãn phải ghi Zalo là mô phỏng, chỉ xem trước');
   assert.match(bannerSimulated, /nhắc giờ chờ/i, 'dải nhãn phải ghi nhắc giờ chờ là mô phỏng');
   await shot('20-scope');
-  ok('trang "Phạm vi": ngoại tuyến + đăng ký khám từ xa ở "Đã làm thật", Zalo/nhắc giờ (chỉ xem trước) ở "Mô phỏng", phần còn thiếu ở "Chưa làm ở M0"; dải nhãn khớp với trang (tiêu chí M0-5)');
+  // M0-6: ở phòng khám thử M0-1 (`thu-m0-1`, bác sĩ thật) số đo là thật, nên KHÔNG có nhãn "dữ liệu demo mô phỏng" ở "Thời gian khám"
+  // và không có dòng M0-1 ở "Chưa làm". Giao diện chọn nhãn theo chế độ BFF và slug phòng khám của phiên (src/metricsSource.ts); bài này
+  // không nạp phòng khám thử, nên mở một context riêng với chính phiên này mang slug `thu-m0-1` (máy chủ vẫn trả số của phòng Nội).
+  const trialAuth = await page.evaluate(() => ({ ...JSON.parse(sessionStorage.getItem('phongmach.auth')), tenant: { slug: 'thu-m0-1', name: 'Phòng khám thử M0-1' } }));
+  const trialContext = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'vi-VN' });
+  try {
+    await trialContext.addInitScript((auth) => sessionStorage.setItem('phongmach.auth', JSON.stringify(auth)), trialAuth);
+    const trial = await trialContext.newPage();
+    await trial.goto(BASE);
+    await trial.locator('.demo-banner').waitFor(); // dải nhãn chỉ hiện khi đã biết chế độ BFF
+    await trial.getByTestId('tab-metrics').click();
+    await trial.getByTestId('metrics-table').waitFor();
+    assert.equal(await trial.getByTestId('metrics-demo-note').count(), 0, 'phòng khám thử M0-1 không được có nhãn "dữ liệu demo mô phỏng"');
+    await trial.getByTestId('tab-scope').click();
+    const trialMissing = await trial.getByTestId('scope').locator('section[aria-label="Chưa làm ở M0"] li').allInnerTexts();
+    assert.ok(trialMissing.length > 0, 'trang "Phạm vi" của phòng khám thử phải có khối "Chưa làm ở M0"');
+    assert.equal(trialMissing.filter((t) => /M0-1/.test(t)).length, 0, 'phòng khám thử M0-1 không được có dòng "M0-1 chưa đo, số từ dữ liệu demo"');
+  } finally {
+    await trialContext.close();
+  }
+  ok('trang "Phạm vi": ngoại tuyến + đăng ký khám từ xa ở "Đã làm thật", Zalo/nhắc giờ (chỉ xem trước) ở "Mô phỏng", phần còn thiếu ở "Chưa làm ở M0"; dải nhãn khớp với trang (tiêu chí M0-5); phòng khám thử M0-1 không có nhãn "dữ liệu demo"');
 
   // ============================================= Đăng ký khám từ xa + giữ chỗ nhẹ + nhắc giờ (mô phỏng)
   await resetQueue();

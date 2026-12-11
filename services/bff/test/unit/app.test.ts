@@ -26,6 +26,13 @@ describe('xác thực', () => {
     expect(body).not.toContain('clientId');
     expect(body).toContain('a-owner');
   });
+  it('danh sách người dùng demo chỉ mang mã lần diễn tập khi BFF được chạy với mã đó', async () => {
+    const plain = (await makeApp().app.inject({ method: 'GET', url: '/api/session/demo-users' })).json();
+    expect(plain).not.toHaveProperty('rehearsal');
+    const id = 'r'.repeat(32);
+    const tagged = (await makeApp({ rehearsalId: id }).app.inject({ method: 'GET', url: '/api/session/demo-users' })).json();
+    expect(tagged.rehearsal).toBe(id);
+  });
 });
 
 describe('phòng khám lấy từ phiên, không từ tham số', () => {
