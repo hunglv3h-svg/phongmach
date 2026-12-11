@@ -10,7 +10,8 @@
 //   E2E_URL=http://127.0.0.1:4173 pnpm --filter @phongmach/clinic-web e2e:demo
 //
 // Bài GHI dữ liệu vào hai phòng khám mà nó đang chạy trên (cấp số, ký đơn, đồng bộ) nên CHỈ chạy trên cặp phòng khám tạm do
-// `pnpm demo:rehearsal` vừa nạp, KHÔNG chạy trên phòng khám demo dùng chung.
+// `pnpm demo:rehearsal` vừa nạp, KHÔNG chạy trên phòng khám demo dùng chung. Khối dọn cuối bài chỉ hủy hàng chờ khi bước 0 đã
+// xác nhận đúng cặp phòng khám tạm và có tệp services/bff/.data/demo-rehearsal/tenants.json.
 // Ngắt mạng bằng `context.setOffline` (sự kiện offline/online thật của trình duyệt), không dừng container hay chặn cổng.
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
@@ -29,18 +30,31 @@ const problems = [];
 const d = await device(browser, 'máy trình diễn', problems);
 const { context, page } = d;
 
+// Tổng cố định của bài: thêm/bớt bước hay nhịp thì sửa ở đây (và ở README, docs/kich-ban-trinh-dien.md), không để bài tự đếm rồi tự đạt.
+const TOTAL_STEPS = 25;
+const TOTAL_BEATS = 7;
+// Tệp phòng khám tạm do `pnpm demo:rehearsal` (infra/demo-rehearsal.mjs) nạp. Không có nó thì bài không dọn hàng chờ ở `finally`.
+const rehearsalTenants = fileURLToPath(new URL('../../../services/bff/.data/demo-rehearsal/tenants.json', import.meta.url));
 let beat = 0;
 let beatStart = Date.now();
 const started = Date.now();
-const timings = [];
-/** Đóng một nhịp: in thời lượng của nhịp vừa xong. */
+/** Các khối đã chạy: "Chuẩn bị" rồi 7 nhịp "Kịch bản N"; mỗi khối giữ số bước và tổng thời lượng để in bảng cuối bài. */
+const phases = [];
+/** Đóng một bước: in thời lượng của bước vừa xong và cộng vào khối đang chạy. */
 const ok = (msg) => {
   const ms = Date.now() - beatStart;
-  timings.push(ms);
+  const current = phases.at(-1);
+  current.steps += 1;
+  current.ms += ms;
   console.log(`✓ ${String(++beat).padStart(2)}. ${msg}  (${ms} ms)`);
   beatStart = Date.now();
 };
-const phase = (name) => console.log(`\n── ${name}`);
+const phase = (name) => {
+  phases.push({ name, steps: 0, ms: 0 });
+  console.log(`\n── ${name}`);
+};
+// Chỉ được dọn hàng chờ ở `finally` khi bước 0 đã xác nhận đúng cặp phòng khám tạm (xem khối `finally`).
+let guardPassed = false;
 const shot = (name) => page.screenshot({ path: `${shots}demo-${name}.png` });
 const tag = Math.random().toString(36).slice(2, 7);
 const NEW_NAME = `Zq Diễn Tập ${tag}`;
@@ -102,6 +116,7 @@ try {
   const count = (s) => states.filter((x) => x === s).length;
   assert.equal(states.length, 6, `hàng chờ Nội hôm nay phải có 6 ca, thực tế ${states.length}`);
   assert.deepEqual([count('in-exam'), count('waiting'), count('done')], [1, 3, 2], `hàng chờ Nội phải trộn 1 đang khám, 3 chờ, 2 xong, thực tế ${JSON.stringify(states)}`);
+  guardPassed = true;
   // Bắt đầu kịch bản từ hàng chờ trống để số thứ tự và thứ tự gọi do chính bài này tạo ra.
   await resetDemoQueue(BASE);
   ok(`hai phòng khám demo (${demoUsers.tenants.map((t) => t.slug).join(', ')}); hàng chờ Nội có sẵn 6 ca trộn (1 đang khám, 3 chờ, 2 xong), đã dọn để bắt đầu kịch bản`);
@@ -133,9 +148,15 @@ try {
   await openPatient('tran thi', 'Trần Thị Bình');
   const binhNumber = await checkIn('Hắt hơi, ngạt mũi', 'appointment');
   await page.getByTestId('tab-queue').click();
-  await page.getByTestId('queue-row').first().waitFor();
-  const waiting = await page.getByTestId('waiting').getByTestId('queue-row').allInnerTexts();
-  assert.ok(waiting.findIndex((t) => t.includes('Trần Thị Bình')) < waiting.findIndex((t) => t.includes('Nguyễn Văn An')), 'người đã hẹn được gọi trước dù đến sau');
+  const waitingRows = page.getByTestId('waiting').getByTestId('queue-row');
+  // Chờ CẢ HAI dòng có mặt rồi mới so vị trí: thiếu một dòng thì findIndex trả -1 và phép so sánh đỗ sai.
+  await waitingRows.filter({ hasText: 'Trần Thị Bình' }).first().waitFor();
+  await waitingRows.filter({ hasText: 'Nguyễn Văn An' }).first().waitFor();
+  const waiting = await waitingRows.allInnerTexts();
+  const binhAt = waiting.findIndex((t) => t.includes('Trần Thị Bình'));
+  const anAt = waiting.findIndex((t) => t.includes('Nguyễn Văn An'));
+  assert.ok(binhAt >= 0 && anAt >= 0, `hàng chờ phải có cả Trần Thị Bình và Nguyễn Văn An, thực tế ${JSON.stringify(waiting)}`);
+  assert.ok(binhAt < anAt, 'người đã hẹn được gọi trước dù đến sau');
   assert.equal(await page.getByTestId('call').count(), 0, 'phụ tá không có nút "Gọi vào khám"');
   ok(`hàng chờ: số ${binhNumber} (đã hẹn) đứng trước số ${anNumber} (thường)`);
 
@@ -415,8 +436,14 @@ try {
   assert.deepEqual(problems, [], `lỗi trong console:\n${problems.join('\n')}`);
   ok('không có lỗi nào trong console của trình duyệt (ngoài lỗi tải do cố ý ngắt mạng)');
 
+  const beats = phases.filter((p) => /^Kịch bản \d/.test(p.name));
+  assert.equal(beat, TOTAL_STEPS, `bài phải đi đủ ${TOTAL_STEPS} bước, thực tế ${beat}`);
+  assert.deepEqual(beats.map((p) => Number(/^Kịch bản (\d+)/.exec(p.name)[1])), Array.from({ length: TOTAL_BEATS }, (_, i) => i + 1), `bài phải đi đủ ${TOTAL_BEATS} nhịp theo thứ tự`);
+  assert.ok(phases.every((p) => p.steps > 0), 'nhịp nào cũng phải có ít nhất một bước');
   const total = Date.now() - started;
-  console.log(`\nĐạt ${beat}/${beat} bước (đủ 7 nhịp của kịch bản 5.3) trên ${BASE}. Tổng thời lượng: ${total} ms (${(total / 1000).toFixed(1)} giây). Ảnh chụp: ${shots}`);
+  console.log('\nThời lượng từng nhịp:');
+  for (const p of phases) console.log(`  ${(p.ms / 1000).toFixed(1).padStart(6)} giây  ${String(p.steps).padStart(2)} bước  ${p.name.split(' — ')[0]}`);
+  console.log(`\nĐạt ${TOTAL_STEPS}/${TOTAL_STEPS} bước (đủ ${TOTAL_BEATS} nhịp của kịch bản 5.3) trên ${BASE}. Tổng thời lượng: ${total} ms (${(total / 1000).toFixed(1)} giây). Ảnh chụp: ${shots}`);
 } catch (err) {
   await shot('FAILED').catch(() => {});
   console.error(`\n✗ Hỏng ở bước ${beat + 1}\n`, err);
@@ -426,7 +453,10 @@ try {
 } finally {
   try {
     await context.setOffline(false);
-    await resetDemoQueue(BASE);
+    // Chỉ dọn khi bước 0 đã xác nhận đúng cặp phòng khám tạm VÀ tệp phòng khám tạm của `pnpm demo:rehearsal` có mặt: bài chạy nhầm
+    // vào phòng khám demo dùng chung (E2E_URL sai) thì không hủy hàng chờ của người khác.
+    if (guardPassed && existsSync(rehearsalTenants)) await resetDemoQueue(BASE);
+    else console.error('Không dọn hàng chờ: bước 0 chưa xác nhận cặp phòng khám tạm, hoặc không có tệp phòng khám tạm của pnpm demo:rehearsal.');
   } catch {
     // bỏ qua
   }
