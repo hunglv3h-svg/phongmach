@@ -9,15 +9,31 @@ import type { Tenant } from '../src/tenants.js';
 
 export const MEDPLUM_URL = (process.env['MEDPLUM_URL'] ?? 'http://localhost:8103').replace(/\/$/, '');
 
-export async function adminClient(baseUrl = MEDPLUM_URL): Promise<MedplumClient> {
+/** Số lần gửi /auth/login tối đa khi Medplum trả 429, và thời gian chờ giữa hai lần (qua hết cửa sổ 1 phút của hạn mức). */
+export const ADMIN_LOGIN_ATTEMPTS = 3;
+export const ADMIN_LOGIN_RETRY_MS = 61_000;
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+/**
+ * Medplum chỉ cho siêu quản trị đăng nhập 5 lần/phút theo IP (infra/medplum/README.md). Mỗi tệp kiểm thử tích hợp gọi hàm này
+ * một lần, chạy song song: từ tệp thứ sáu trở đi có thể nhận 429. Gặp 429 thì chờ 61 giây rồi thử lại, tối đa 3 lần gửi, như
+ * secure-admin.mjs và check-security.mjs; `hookTimeout` trong vitest.config.ts đủ cho hai lần chờ.
+ */
+export async function adminClient(baseUrl = MEDPLUM_URL, wait: (ms: number) => Promise<void> = sleep): Promise<MedplumClient> {
   // Không có mật khẩu mặc định (T-SEC0): biến môi trường hoặc .env của stack, xem admin-credentials.mjs.
   const { email, password } = adminCredentials(baseUrl);
   const verifier = randomBytes(32).toString('base64url');
-  const login = await fetch(`${baseUrl}/auth/login`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ email, password, scope: 'openid', codeChallenge: verifier, codeChallengeMethod: 'plain' }),
-  });
+  let login: Response;
+  for (let attempt = 1; ; attempt++) {
+    login = await fetch(`${baseUrl}/auth/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email, password, scope: 'openid', codeChallenge: verifier, codeChallengeMethod: 'plain' }),
+    });
+    if (login.status !== 429 || attempt >= ADMIN_LOGIN_ATTEMPTS) break;
+    console.log(`  Medplum báo 429 (hạn mức đăng nhập 5 lần/phút theo IP): chờ ${ADMIN_LOGIN_RETRY_MS / 1000} giây…`);
+    await wait(ADMIN_LOGIN_RETRY_MS);
+  }
   const code = ((await login.json()) as { code?: string }).code;
   if (!login.ok || !code) {
     throw new Error(`Đăng nhập siêu quản trị thất bại (HTTP ${login.status}). Stack Medplum đã chạy chưa? Thông tin đăng nhập đọc được không khớp với stack ở ${baseUrl} (xem infra/medplum/admin-credentials.mjs).`);
