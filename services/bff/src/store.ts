@@ -9,6 +9,7 @@ import type {
   PrescriptionToSign,
   QueueItem,
   QueuePatient,
+  ReminderState,
   VisitSecondsSource,
   VisitContext,
   VisitSummary,
@@ -29,6 +30,8 @@ export interface PatientSearchResult {
 export interface ReminderContext {
   visit: QueueItem;
   patient: { id: string; fullName: string; phone?: string | undefined };
+  /** Trạng thái nhắc đã lưu trên lượt (để xem trước chạy đúng đường quyết định gửi, ở chế độ chạy thử). */
+  reminder: ReminderState;
 }
 
 export interface Doctor {
@@ -148,7 +151,10 @@ export interface ClinicStore extends OutboxStore {
 
   checkIn(input: CheckInInput, now: Date, options?: CheckInOptions): Promise<{ item: QueueItem; created: boolean } | undefined>;
   listQueue(day: string): Promise<QueueItem[]>;
-  /** Lễ tân check-in một lượt đăng ký từ xa (planned → arrived), đặt `checkedInAt`. */
+  /**
+   * Lễ tân check-in một lượt đăng ký từ xa (planned → arrived), đặt `checkedInAt`. Lượt đang no-show thì đặt thêm
+   * `returnedAt` (dấu hiệu bền "quay lại sau khi lỡ lượt") — chỉ lượt có dấu hiệu này được chen ngay sau ca đang khám.
+   */
   arriveRemote(encounterId: string, now: Date): Promise<'ok' | 'not-found' | 'not-planned'>;
   /** Bác sĩ gọi tiếp khi tới lượt mà lượt đăng ký từ xa chưa có mặt: đặt `noShowAt`, giữ `planned`. KHÔNG tự mở lượt kế. */
   markNoShow(encounterId: string, now: Date): Promise<'ok' | 'not-found' | 'not-waiting'>;

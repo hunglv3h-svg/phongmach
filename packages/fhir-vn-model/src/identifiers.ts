@@ -44,6 +44,11 @@ export const EXTENSIONS = {
   checkedInAt: 'urn:phongmach:ext:check-in-luc',
   /** Mốc bác sĩ gọi tiếp mà lượt đăng ký từ xa chưa có mặt tại quầy (no-show tạm). */
   noShowAt: 'urn:phongmach:ext:chua-co-mat',
+  /**
+   * Mốc khách quay lại quầy SAU KHI đã lỡ lượt (có `noShowAt` lúc check-in). Dấu hiệu bền, duy nhất để `sortQueue` cho chen
+   * ngay sau ca đang khám; khách đăng ký từ xa tới đúng lượt không có extension này và giữ thứ tự theo số.
+   */
+  returnedAt: 'urn:phongmach:ext:quay-lai-sau-lo-luot',
   /** Số tin nhắc đã gửi cho lượt (chống spam: trần số tin). */
   reminderSentCount: 'urn:phongmach:ext:nhac-so-tin',
   /** Thời điểm gửi tin nhắc gần nhất (chống spam: im lặng tối thiểu). */

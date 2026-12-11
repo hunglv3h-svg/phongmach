@@ -1,5 +1,6 @@
 // Ước tính giờ khám (ETA) cho một lượt đang chờ. Hàm thuần, không phụ thuộc Medplum: test được bằng thời gian ảo.
 import type { QueueItem, Specialty } from './dto.js';
+import { sortQueue } from './queue.js';
 
 /**
  * Hằng số dự phòng (Lớp 2): thời gian trung bình một lượt theo chuyên khoa, dùng khi chưa đủ số liệu p50 theo bác sĩ.
@@ -8,18 +9,17 @@ import type { QueueItem, Specialty } from './dto.js';
 export const DEFAULT_FALLBACK_SECONDS: Record<Specialty, number> = { nhi: 480, noi: 600 };
 
 /**
- * Số người thực sự còn trước mặt `target` trên danh sách đã `sortQueue`: đếm các lượt đứng TRƯỚC còn phải khám
- * (`in-exam` + `waiting` đã tới quầy), CHỈ cùng chuyên khoa với `target`. KHÔNG đếm `planned-remote` (chưa chắc tới
+ * Số người thực sự còn trước mặt `target` theo ĐÚNG thứ tự gọi của `sortQueue`: đếm các lượt còn phải khám (`in-exam` +
+ * `waiting` đã tới quầy) CÙNG chuyên khoa mà `sortQueue` xếp trước `target`. KHÔNG đếm `planned-remote` khác (chưa chắc tới
  * đúng lượt), `done`/`cancelled`, hay lượt khác chuyên khoa (mỗi chuyên khoa một luồng bác sĩ ở M0).
+ *
+ * Lượt `planned-remote` được tính ở vị trí nó SẼ đứng khi check-in (như một lượt `waiting` tới đúng lượt: cùng mức ưu tiên,
+ * giữ số), để giờ báo khách qua điện thoại khớp thứ tự thật khi khách tới quầy. `items` không cần đã sắp.
  */
-export function peopleAhead(sorted: QueueItem[], target: QueueItem): number {
-  let count = 0;
-  for (const i of sorted) {
-    if (i.id === target.id) break;
-    if (i.specialty !== target.specialty) continue;
-    if (i.status === 'in-exam' || i.status === 'waiting') count += 1;
-  }
-  return count;
+export function peopleAhead(items: QueueItem[], target: QueueItem): number {
+  const self: QueueItem = target.status === 'planned-remote' ? { ...target, status: 'waiting' } : target;
+  const lane = items.filter((i) => i.id !== target.id && i.specialty === target.specialty && (i.status === 'in-exam' || i.status === 'waiting'));
+  return sortQueue([...lane, self]).findIndex((i) => i.id === target.id);
 }
 
 export interface EtaInput {

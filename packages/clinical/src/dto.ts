@@ -42,12 +42,16 @@ export interface QueueItem {
   reason?: string;
   /** Lượt đăng ký từ xa (có extension origin = 'remote'). */
   remote?: boolean;
-  /** Mốc check-in vật lý (nếu đã tới quầy). Để xếp "ngay sau ca đang khám". */
+  /** Mốc check-in vật lý tại quầy của lượt đăng ký từ xa. Thời gian chờ trên màn hàng chờ tính từ mốc này. */
   checkedInAt?: string;
   /** Tới lượt mà chưa có mặt tại quầy: bác sĩ đã gọi tiếp. */
   noShow?: boolean;
+  /** Mốc quay lại quầy SAU KHI đã lỡ lượt (no-show). Chỉ lượt có mốc này được chen ngay sau ca đang khám cùng chuyên khoa. */
+  returnedAt?: string;
   /** Giờ khám ước tính (ISO). Không có khi không tính được (đã done/cancelled). */
   etaAt?: string;
+  /** Phản hồi đăng ký từ xa: BFF không tính được giờ ước tính cho lượt vừa tạo (giao diện phải nói rõ, không im lặng bỏ dòng). */
+  etaUnavailable?: boolean;
   /** ETA là ước tính thô (dùng hằng số dự phòng vì chưa đủ số liệu p50). */
   etaRough?: boolean;
   /** Cờ cảnh báo cho lễ tân: ETA lệch > 15 phút so với giờ đã báo khách gần nhất. */

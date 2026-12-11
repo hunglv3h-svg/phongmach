@@ -11,6 +11,7 @@ import {
   plannableVisits,
   readReminderState,
   reminderMessage,
+  selectMilestone,
   type QueueItem,
   type ReminderDecision,
   type ReminderState,
@@ -150,6 +151,64 @@ describe('decideReminder: chống spam (thời gian ảo)', () => {
     expect(belowThreshold.send).toBe(false);
     const atThreshold = call({ ahead: 10, etaAt: iso(P.deltaMinutes), state: { sentCount: 1, sentSoon: true, lastNotifiedEtaAt: iso(0) } });
     expect(atThreshold).toMatchObject({ send: true, milestone: 'delayed' });
+  });
+});
+
+// Finding 6 (review PR #35): chọn mốc TRƯỚC, chống spam SAU; `missed` không bị im lặng tối thiểu/trần chặn.
+describe('decideReminder: missed không bị chống spam chặn', () => {
+  // ĐỎ-KHI-GỠ: kiểm cap trước khi chọn mốc (bản cũ) thì khách đã nhận 4 tin không bao giờ được mời quay lại.
+  it('đã đạt trần maxPerVisit (registered + soon + 2 delayed) vẫn gửi missed', () => {
+    const d = decideReminder({ now: NOW0, ahead: 0, noShow: true, state: { sentCount: P.maxPerVisit, sentSoon: true, lastSentAt: iso(-60) }, policy: P });
+    expect(d).toEqual({ send: true, milestone: 'missed', reason: 'missed' });
+  });
+
+  // ĐỎ-KHI-GỠ: kiểm quiet trước khi chọn mốc thì lỡ lượt trong 15 phút sau tin delayed sẽ bị nuốt.
+  it('trong im lặng tối thiểu (vừa gửi delayed 5 phút trước) vẫn gửi missed', () => {
+    const d = decideReminder({ now: NOW0, ahead: 0, noShow: true, state: { sentCount: 2, lastSentAt: iso(-5) }, policy: P });
+    expect(d).toMatchObject({ send: true, milestone: 'missed' });
+  });
+
+  it('missed có suất riêng: sau missed, trần maxPerVisit vẫn đếm đủ cho các tin khác', () => {
+    // 3 tin thường + 1 missed = 4 = maxPerVisit, nhưng chỉ 3 tin thường tính vào trần → còn gửi được delayed.
+    const state: ReminderState = { sentCount: P.maxPerVisit, sentMissed: true, sentSoon: true, lastSentAt: iso(-60), lastNotifiedEtaAt: iso(0) };
+    expect(decideReminder({ now: NOW0, ahead: 10, etaAt: iso(P.deltaMinutes), noShow: false, state, policy: P })).toMatchObject({ send: true, milestone: 'delayed' });
+    // 4 tin thường + missed: hết trần.
+    expect(decideReminder({ now: NOW0, ahead: 10, etaAt: iso(P.deltaMinutes), noShow: false, state: { ...state, sentCount: P.maxPerVisit + 1 }, policy: P })).toEqual({ send: false, reason: 'cap' });
+  });
+
+  it('không có mốc nào thì lý do là no-change, không phải cap/quiet', () => {
+    const d = decideReminder({ now: NOW0, ahead: 10, noShow: false, state: { sentCount: P.maxPerVisit, sentSoon: true, lastSentAt: iso(-1) }, policy: P });
+    expect(d).toEqual({ send: false, reason: 'no-change' });
+  });
+});
+
+// Finding 9 (review PR #35): một nguồn chọn mốc dùng chung cho xem trước và bộ gửi.
+describe('selectMilestone: nguồn duy nhất của mốc tin', () => {
+  const sel = (over: Partial<Parameters<typeof selectMilestone>[0]> = {}) => selectMilestone({ ahead: 10, noShow: false, state: { sentCount: 0 }, policy: P, ...over });
+  it('chưa gửi tin nào → registered (xác nhận đăng ký); decideReminder gửi đúng mốc đó', () => {
+    expect(sel().milestone).toBe('registered');
+    expect(decideReminder({ now: NOW0, ahead: 10, noShow: false, state: { sentCount: 0 }, policy: P })).toMatchObject({ send: true, milestone: 'registered' });
+  });
+  it('no-show → missed; sắp tới → soon; đã có tin và ETA không đổi → không có mốc', () => {
+    expect(sel({ noShow: true }).milestone).toBe('missed');
+    expect(sel({ ahead: P.soonAhead }).milestone).toBe('soon');
+    expect(sel({ state: { sentCount: 1, lastNotifiedEtaAt: iso(0) }, etaAt: iso(1) })).toEqual({ reason: 'no-change' });
+  });
+  it('decideReminder luôn chọn đúng mốc của selectMilestone khi được gửi (không có bộ quy tắc thứ hai)', () => {
+    const states: ReminderState[] = [{ sentCount: 0 }, { sentCount: 1, lastNotifiedEtaAt: iso(0) }, { sentCount: 2, sentSoon: true, lastNotifiedEtaAt: iso(0) }, { sentCount: 1, sentMissed: true }];
+    for (const state of states) {
+      for (const ahead of [0, 2, 3, 10]) {
+        for (const noShow of [false, true]) {
+          const args = { ahead, noShow, state, policy: P, etaAt: iso(45) };
+          const d = decideReminder({ now: NOW0, ...args });
+          if (d.send) expect(d.milestone).toBe(selectMilestone(args).milestone);
+        }
+      }
+    }
+  });
+  it('applyReminder registered ghi giờ đã báo khách (lastNotifiedEtaAt)', () => {
+    const enc = applyReminder({ resourceType: 'Encounter', status: 'planned', class: { code: 'AMB' } }, { send: true, milestone: 'registered', reason: 'registered' }, iso(50), NOW0);
+    expect(readReminderState(enc).lastNotifiedEtaAt).toBe(iso(50));
   });
 });
 

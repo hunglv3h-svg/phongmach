@@ -18,6 +18,7 @@ import {
   percentile,
   planCompletion,
   queueNumberOf,
+  readReminderState,
   requeue,
   toAllergyView,
   toDiagnosisView,
@@ -280,9 +281,13 @@ export class MedplumClinicStore implements ClinicStore {
     if (!enc) return 'not-found';
     if (enc.status !== 'planned') return 'not-planned';
     // Chuyển planned → arrived: bỏ dấu no-show, đặt mốc check-in vật lý. KHÔNG đụng reminder*/period.start/origin.
+    // Đang no-show (đã lỡ lượt) thì ghi `returnedAt`: dấu hiệu bền duy nhất để sortQueue cho chen ngay sau ca đang khám.
+    // Khách tới đúng lượt thì không có dấu hiệu này và giữ thứ tự theo số. Không xóa `returnedAt` đã có.
+    const missedTurn = enc.extension?.some((x) => x.url === EXTENSIONS.noShowAt) ?? false;
     const extension = [
       ...(enc.extension ?? []).filter((x) => x.url !== EXTENSIONS.noShowAt && x.url !== EXTENSIONS.checkedInAt),
       { url: EXTENSIONS.checkedInAt, valueDateTime: now.toISOString() },
+      ...(missedTurn && !enc.extension?.some((x) => x.url === EXTENSIONS.returnedAt) ? [{ url: EXTENSIONS.returnedAt, valueDateTime: now.toISOString() }] : []),
     ];
     try {
       await this.medplum.updateResource({ ...enc, status: 'arrived', extension }, ifMatch(enc));
@@ -380,7 +385,7 @@ export class MedplumClinicStore implements ClinicStore {
     const visit = patient ? toQueueItem(enc, patient) : undefined;
     if (!patient || !visit) return undefined;
     const summary = toPatientSummary(patient);
-    return { visit, patient: { id: summary.id, fullName: summary.fullName, ...(summary.phone ? { phone: summary.phone } : {}) } };
+    return { visit, patient: { id: summary.id, fullName: summary.fullName, ...(summary.phone ? { phone: summary.phone } : {}) }, reminder: readReminderState(enc) };
   }
 
   async completeVisit(cmd: CompleteCommand): Promise<CompleteResult> {
