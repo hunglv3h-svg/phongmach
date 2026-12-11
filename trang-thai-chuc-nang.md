@@ -11,6 +11,9 @@
 > (QT11): chỉ định, thủ thuật, kho và giá, thu tiền tại quầy, lịch hẹn, sổ khám, doanh thu. Mốc "M1 (đề xuất)" lấy từ
 > `ke-hoach-trien-khai.md` mục 6.4, **chưa chốt** (Q23).
 >
+> **Cập nhật 11/12/2026** (đối chiếu `gh pr list --state all` và `git`, `origin/main` = `cd12c7f`): T-TEN (PR #32) và T-SEC0 (PR #33)
+> đã merge; thêm các dòng của PR đang mở #30, #34, #35, #36 (ghi "chờ duyệt"). Mục "Tiến độ M0 / việc tiếp theo" ngay dưới đây.
+>
 > Cập nhật: 13/10/2026. Bảng này **tổng hợp** trạng thái chức năng của toàn bộ phần mềm,
 > gom từ các chỗ rải rác trong `docs/ke-hoach-trien-khai.md` (mục 5.2, 5.6–5.9, 6, 7, 8),
 > `README.md` và trang "Phạm vi" trong ứng dụng, thành một chỗ dễ liếc. Mỗi dòng dẫn nguồn
@@ -32,6 +35,23 @@
 Cột **Mốc**: M0 = MVP trình nhà đầu tư (hạn 13/11/2026); M1 = pilot (đến 03/2027);
 GĐ2 = 04–07/2027; GĐ3 = 08–12/2027. Nguồn mốc: `ke-hoach-trien-khai.md` mục 5–8.
 
+## Tiến độ M0 / việc tiếp theo
+
+Năm việc theo `.agents/tasks/project-status-next-5-tasks.md` (mục 5), cộng các PR khác đang mở. Ký hiệu trạng thái như bảng 11.3
+của `ke-hoach-trien-khai.md`: 🔍 chờ duyệt (có PR), ⏳ chưa làm, 🚧 bị chặn, 👤 việc của người, ✅ đã merge.
+
+| Việc | Trạng thái | PR | Cập nhật |
+|---|---|---|---|
+| 1. Đồng bộ git, đưa hai nhánh đã review lên PR | 🔍 Hai PR đã mở, CI xanh cả ba job; `main` cục bộ = `origin/main` (`cd12c7f`) | #35, #36 | 11/12/2026 |
+| 2. Chạy e2e đặt lịch/nhắc giờ sau rebase, quyết định có nối gửi tin thật | ⏳ CI e2e Chromium của `22cb5e7` xanh; chưa chạy `pnpm e2e` trên stack riêng; chưa quyết định nối gửi (`reminder-send` chưa có đường gửi), nhắc giờ vẫn mô phỏng | #35 | 11/12/2026 |
+| 3. Làm tươi tài liệu theo dõi, gói bằng chứng GO-1311 | 🔍 Tài liệu: kế hoạch 5.9 và 11.3, bảng này, hai bản Word (PR `docs/ke-hoach-tracker-sync`). ⏳ Gói bằng chứng T1–T10: chưa làm | `docs/ke-hoach-tracker-sync` | 11/12/2026 |
+| 4. Đo M0-1 với 3 bác sĩ thật, đo T6-40 | 👤 M0-1 chưa đo (cần 3 bác sĩ). 🚧 T6-40 chưa đo, chờ PR #30 vào `main` | — | 11/12/2026 |
+| 5. Nợ độ tin cậy: Q-ROW, T-IDEM-2a, T-IDEM-2b, T-EGR | 🚧 Q-ROW chờ PR #30. 🔍 T-IDEM-2a: PR #31 đã merge vào nhánh của #30, chưa vào `main`. ⏳ T-IDEM-2b, T-EGR chưa làm | #31 (qua #30) | 11/12/2026 |
+| M0-6: diễn tập tự động, kịch bản 10 phút, checklist máy dự phòng | 🔍 `pnpm demo:rehearsal` đạt 25/25 bước (11/12/2026). Video dự phòng chưa có | #36 | 11/12/2026 |
+| M0-S3.5c: hai bản sửa của lát 5 | 🔍 Đã gộp `main` sau #32, #33; CI xanh | #30 | 11/12/2026 |
+| OFF-8-R3: 401 đúng lúc ký làm kho đóng trước khi kịp chuyển | 🔍 CI xanh | #34 | 11/12/2026 |
+| T-TEN, T-SEC0 | ✅ Merge 07/12/2026. Stack Medplum dev dùng chung đã đổi siêu quản trị bằng `secure-admin.mjs` ngày 11/12/2026 (`check-security.mjs` 3/3) | #32, #33 | 11/12/2026 |
+
 ---
 
 ## 1. Tiếp đón & hàng chờ
@@ -46,8 +66,9 @@ GĐ2 = 04–07/2027; GĐ3 = 08–12/2027. Nguồn mốc: `ke-hoach-trien-khai.md
 | Hủy lượt chờ (chỉ khi đang chờ) | ✅ | M0 | `medplum.ts` `cancelVisit` (chặn nếu không ở trạng thái `arrived`); `components/Queue.tsx` |
 | Báo "còn người trùng tên" khi >20 kết quả | ✅ | M0 | `medplum.ts` `searchPatients` trả `hasMore`; UI nhắc khi tràn. (Trước ghi ⬜/M1 — đã làm, nâng ✅) |
 | Gõ lẫn tên và số trong một lần tìm ("an 5678") | ✅ | M0 | `packages/fhir-vn-model/src/search.ts` `classifyQuery` nhánh `name+number`; `medplum.ts` tìm tên AND đuôi số. (Trước ghi ⬜/M1 — đã làm, nâng ✅; `ke-hoach` dòng 186 "chưa gõ lẫn" đã cũ) |
+| Đăng ký khám từ xa (lễ tân cấp số trước khi khách tới), giữ chỗ nhẹ, giờ khám ước tính | ✅ (PR #35, chờ duyệt, 11/12/2026) | M0 | Lượt `planned`, BFF luôn ép ưu tiên "đã hẹn" (`POST /api/queue` với `remote:true`); khách chưa tới thì bác sĩ "gọi tiếp", số không mất; check-in chen ngay sau ca đang khám cùng chuyên khoa (`queue.ts` `sortQueue`). Route `POST /api/queue/:id/checkin`, `.../no-show` (`routes/clinical.ts`, `If-Match`, 412 → 409). Giờ ước tính `packages/clinical/src/eta.ts` `estimateEta` (p50 bác sĩ hoặc hằng số dự phòng nhi 8, nội 10 phút, nhãn "ước tính thô"). Màn `queue/RemoteRegister.tsx`; `e2e:visit` có đoạn đăng ký từ xa, giữ chỗ và nhắc giờ. Khách tự đăng ký từ xa: M1 |
 | Đặt lịch qua Zalo, check-in QR, nhập Excel | ⬜ | M1 (Excel), GĐ2 (lịch) | mục 5.2 "Không làm ở M0"; T-MIG, T-ZALO |
-| Lịch hẹn thật (ngày giờ) + danh sách đến hẹn để gọi/nhắn tay | ⬜ | M1 (đề xuất) | Hiện chỉ có cờ ưu tiên `appointment` do lễ tân chọn tay (`queue.ts` `PRIORITY_RANK`), không có tài nguyên lịch hẹn. QT11 bước "Bệnh nhân đến", ⑤ và "Dịch vụ sau khám"; T-APPT, `ke-hoach` 6.4 |
+| Lịch hẹn thật (ngày giờ) + danh sách đến hẹn để gọi/nhắn tay | ⬜ | M1 (đề xuất) | Hiện chỉ có cờ ưu tiên `appointment` do lễ tân chọn tay (`queue.ts` `PRIORITY_RANK`), không có tài nguyên lịch hẹn. Đăng ký từ xa (PR #35) cấp số trước nhưng không có giờ hẹn cứng. QT11 bước "Bệnh nhân đến", ⑤ và "Dịch vụ sau khám"; T-APPT, `ke-hoach` 6.4 |
 
 ## 2. Khám
 
@@ -57,7 +78,7 @@ GĐ2 = 04–07/2027; GĐ3 = 08–12/2027. Nguồn mốc: `ke-hoach-trien-khai.md
 | Chẩn đoán ICD-10 gõ tắt | ✅ | M0 | `packages/catalogs/src/icd10.ts` (tập con có nhãn minh họa) + `search.ts`; `components/Typeahead.tsx` |
 | Dị ứng, tiền sử, lịch sử khám | ✅ | M0 | `packages/clinical/src/notes.ts` (`buildAllergy`/`buildHistoryItem`/`withdraw*`); `components/Allergies.tsx`; `medplum.ts` `listAllergies`/`listHistory`/`patientVisits` |
 | Hai chuyên khoa (nội tổng quát, nhi) | ✅ | M0 | `packages/clinical/src/dto.ts` `SPECIALTIES = [noi, nhi]`; quy tắc nhi theo tuổi/cân nặng ở `rules/check.ts` |
-| Đo thời gian phiên khám (đồng hồ mở hồ sơ → in) | ✅ | M0 | `packages/clinical/src/{time,clientTime}.ts` (`measureVisit`, `percentile`); `components/Metrics.tsx`; `medplum.ts` `finishedVisits`. Mất mạng: đo bằng đồng hồ máy khách (OFF-3) |
+| Đo thời gian phiên khám (đồng hồ mở hồ sơ → in) | ✅ | M0 | `packages/clinical/src/{time,clientTime}.ts` (`measureVisit`, `percentile`); `components/Metrics.tsx`; `medplum.ts` `finishedVisits`. Mất mạng: đo bằng đồng hồ máy khách (OFF-3). Nhãn "số từ dữ liệu demo mô phỏng, M0-1 chưa đo" (`Metrics.tsx` `metrics-demo-note`, `Scope.tsx`): PR #36, chờ duyệt (11/12/2026) |
 | Mẫu khám tự thiết kế, ảnh đính kèm, ký phiếu khám | ⬜ | M1 (S4) | mục 5.2 "Không làm ở M0"; lịch 6.3 |
 | Chuyên khoa khác (ngoài 2 khoa) | ⬜ | M1+ | mục 5.2 |
 | Bệnh án điện tử đầy đủ + khóa sau ký | ⬜ | GĐ2 | mục 7; T-EMR |
@@ -94,8 +115,8 @@ GĐ2 = 04–07/2027; GĐ3 = 08–12/2027. Nguồn mốc: `ke-hoach-trien-khai.md
 
 | Chức năng | Trạng thái | Mốc | Ghi chú / nguồn |
 |---|---|---|---|
-| Tiếp đón/khám/kê đơn/ký/in khi mất mạng (theo từng máy) | ✅ | M0 | `apps/clinic-web/src/local/*` (`store.ts` IndexedDB + `crypto.ts` AES-GCM-256 `extractable:false`, IV mới mỗi lần, AAD=bảng+id); in qua `whileLocalStoreQuiet` (F12) |
-| Đồng bộ khi có mạng, 0 mất / 0 trùng | ✅ | M0 | `local/sync.ts` `SyncEngine`; `clientUuid` + `createResourceIfNoneExist` ở BFF; `infra/e2e-cycles.mjs` 20 chu kỳ (M0-2) |
+| Tiếp đón/khám/kê đơn/ký/in khi mất mạng (theo từng máy) | ✅ | M0 | `apps/clinic-web/src/local/*` (`store.ts` IndexedDB + `crypto.ts` AES-GCM-256 `extractable:false`, IV mới mỗi lần, AAD=bảng+id); in qua `whileLocalStoreQuiet` (F12). OFF-8-R3 (401 đúng lúc ký làm kho đóng trước khi kịp chuyển, `local/sync.ts` `closeAfterSync`): PR #34, chờ duyệt (11/12/2026) |
+| Đồng bộ khi có mạng, 0 mất / 0 trùng | ✅ | M0 | `local/sync.ts` `SyncEngine`; `clientUuid` + `createResourceIfNoneExist` ở BFF; `infra/e2e-cycles.mjs` 20 chu kỳ (M0-2). Hai bản sửa của lát 5 (mục "thử lại" gửi ngay; hàng chờ một dòng theo `clientUuid`) và T-IDEM-2a (#31): PR #30, chờ duyệt (11/12/2026). Vế "đồng bộ 40 ca ≤ 60 giây" (T6-40) chưa đo |
 | Tạo bệnh nhân / cấp số tạm / in lại khi mất mạng | ✅ | M0 | `local/client.ts`, `visit/OfflineSignResult.tsx` (`recordLocalPrint`); cấp số tạm `medplum.ts` `checkIn` (`proposedNumber`/`arrivedAt`) |
 | Tự thoát "Mất mạng" khi máy chủ hồi (thăm dò /api/health) | ✅ | M0 | `local/OfflineProvider.tsx` (`probe: api.health`, đọc lại `navigator.onLine`); PR #22; `.agents/tasks/fix-offline-stuck.md` |
 | Phát hiện, báo & xử lý tay xung đột sửa đồng thời + chạy lại quy tắc khi đồng bộ | 🔧 | M0 (phát hiện + xử lý tay) → GĐ2 (hợp nhất tự động) | `local/deps.ts` `needsAttention` (conflict/rules/error → held, không tự bỏ/ghi đè, N3). Xử lý tay (M0): 422 xác nhận lý do gửi lại (`syncActions.ts` `acknowledge`); xung đột 409/lỗi dữ liệu xem chi tiết lý do, in lại đơn đã lưu (`reprint` qua `whileLocalStoreQuiet`), và **đánh dấu "đã xử lý"** để mục rời danh sách (`syncActions.ts` `markHandled` → `sync.ts` `resolveByUser` → trạng thái `resolved`, có xác nhận hai nhịp ở `SyncPanel.tsx`, KHÔNG gửi/ghi đè máy chủ). GĐ2: hợp nhất/đưa bản khám lên máy chủ tự động |
@@ -109,6 +130,7 @@ GĐ2 = 04–07/2027; GĐ3 = 08–12/2027. Nguồn mốc: `ke-hoach-trien-khai.md
 | Chức năng | Trạng thái | Mốc | Ghi chú / nguồn |
 |---|---|---|---|
 | Nút "Gửi đơn qua Zalo" (bản xem trước tin nhắn) | 🟡 | M0 → M1 | Chỉ hiện bản xem trước, **không gửi**, không gọi mạng, không ghi nhật ký. Nhãn `MÔ PHỎNG` (`ZALO_SIMULATED_LABEL`). `packages/clinical/src/zalo.ts` (`zaloPrescriptionMessage`, không có thuốc/chẩn đoán), `visit/ZaloPreview.tsx` |
+| Nhắc giờ chờ qua SMS/Zalo (bản xem trước) | 🟡 (PR #35, chờ duyệt, 11/12/2026) | M0 → M1 | Chỉ xem trước, **không gửi**: nhãn "MÔ PHỎNG: không có tin nhắn nào được gửi" (`queue/ReminderPreview.tsx`, `GET /api/queue/:id/reminder-preview`). Chống spam `packages/clinical/src/reminder.ts` `decideReminder` (lệch 20 phút, im lặng 15 phút, trần 4 tin/lượt); tin không có dữ liệu sức khỏe, số đã che. Hành động nhật ký `reminder-send` có trong kiểu (`audit.ts`) nhưng chưa có đường gửi. Gửi thật: T-ZALO |
 | Gửi ZNS thật (đơn thuốc) | ⬜ | M1 (S6) | Cần bệnh nhân đồng ý + mẫu ZNS duyệt + pháp chế; T-ZALO, T-CONSENT |
 | Nhắc lịch, hẹn tái khám qua ZNS | ⬜ | GĐ2 | mục 6.2 danh sách cắt |
 
@@ -137,7 +159,7 @@ GĐ2 = 04–07/2027; GĐ3 = 08–12/2027. Nguồn mốc: `ke-hoach-trien-khai.md
 | Nhật ký truy cập (fail-closed, không PII) + màn hình xem | ✅ | M0 | `services/bff/src/audit.ts` (`NdjsonAuditSink`, `h.sync()` trước khi trả; `AuditEntry` không chứa nội dung truy vấn/tên/token); ghi trước khi trả dữ liệu ở `routes/context.ts`; `components/AuditLog.tsx` |
 | Trang "Phạm vi" (đã thật / mô phỏng / chưa làm) | ✅ | M0 | `components/Scope.tsx` (3 nhóm REAL/SIMULATED/MISSING) + `DemoBanner.tsx`; tiêu chí M0-5 |
 | Xác thực nhân viên thật (đăng nhập, MFA) | ✅ | M0 | T-IDP, PR #26 (Phương án B: IdP tối giản nhúng trong BFF). `AUTH_MODE=real` hoặc `demo`, không có mặc định (`services/bff/src/config.ts`). Mật khẩu Argon2id (`identity/crypto.ts`), TOTP bắt buộc cho chủ phòng khám và bác sĩ (`identity/totp.ts`, `MFA_REQUIRED_ROLES`), kho phiên và refresh xoay-một-lần trên SQLite (`sessionStore.ts` `SqliteSessionStore`); màn `components/Login.tsx`. Chế độ `demo` (chọn người dùng, không mật khẩu, chỉ localhost) giữ cho dev, e2e và buổi thử. IdP OIDC tách rời: M1 |
-| Khóa tài khoản siêu quản trị mặc định Medplum, tắt tự đăng ký, bí mật ngoài kho mã | ✅ | M1 (S1) | T-SEC0, PR #33 (chờ duyệt). Stack mới: `infra/medplum/setup.mjs` đặt `defaultSuperAdminEmail/Password` nên không có `admin@example.com` (F1); stack cũ: `infra/medplum/secure-admin.mjs` đổi email và mật khẩu không gọi HIBP (F2), `--rotate` để đổi định kỳ; `dev-up.sh` tự chạy. Script dev đọc tài khoản qua `infra/medplum/admin-credentials.mjs`, không còn mật khẩu mặc định. Smoke test `infra/medplum/check-security.mjs` (tài khoản mặc định, `/auth/newuser`, `/auth/newproject` bị từ chối) và `pnpm scan:secrets` chạy ở CI. Kho bí mật thật cho production: T-IAC |
+| Khóa tài khoản siêu quản trị mặc định Medplum, tắt tự đăng ký, bí mật ngoài kho mã | ✅ | M1 (S1) | T-SEC0, PR #33 (merge 07/12/2026). Stack mới: `infra/medplum/setup.mjs` đặt `defaultSuperAdminEmail/Password` nên không có `admin@example.com` (F1); stack cũ: `infra/medplum/secure-admin.mjs` đổi email và mật khẩu không gọi HIBP (F2), `--rotate` để đổi định kỳ; `dev-up.sh` tự chạy. Script dev đọc tài khoản qua `infra/medplum/admin-credentials.mjs`, không còn mật khẩu mặc định. Smoke test `infra/medplum/check-security.mjs` (tài khoản mặc định, `/auth/newuser`, `/auth/newproject` bị từ chối) và `pnpm scan:secrets` chạy ở CI. Stack dev dùng chung đã khóa bằng `secure-admin.mjs` ngày 11/12/2026 (`check-security.mjs` 3/3). Kho bí mật thật cho production: T-IAC |
 | OTP qua SMS, thiết bị tin cậy | 🟡 | M0 → M1 | `identity/connectors.ts` `SimulatedSmsOtp`: không gửi gì ra ngoài. Thiết bị tin cậy cũng mô phỏng có nhãn (README, mục "Giới hạn"). TOTP là MFA thật |
 | Nhật ký bất biến ngoài Medplum | ⬜ | M1 (S5) | M0 ghi file cục bộ; T-AUD |
 | Đồng ý điện tử đầy đủ, xuất/xóa theo yêu cầu, DPIA | ⬜ | M1 | T-CONSENT, T-OFFB, T-LEGAL |
@@ -151,7 +173,7 @@ GĐ2 = 04–07/2027; GĐ3 = 08–12/2027. Nguồn mốc: `ke-hoach-trien-khai.md
 | Medplum 5.2.0 + PostgreSQL 16 + Redis (Docker Compose) | ✅ | M0 | `infra/medplum/` (Compose, smoke-test) |
 | BFF là lớp duy nhất gọi Medplum | ✅ | M0 | **Đã kiểm**: `apps/clinic-web/src` 0 import `@medplum/*`, web chỉ gọi `/api` qua `api.ts`. Lời gọi Medplum thật nằm ở `services/bff/src/medplum.ts`; `@phongmach/{clinical,fhir-vn-model}` chỉ dùng *kiểu* FHIR của `@medplum/*` để dựng tài nguyên |
 | Ghi nhiều bản ghi chạy lại được (idempotent, chốt cuối) + chịu xung đột giao dịch | ✅ | M0 | `medplum.ts` `completeVisit`/`writeAll` (kiểm `failedEntries` từng mục dù HTTP 200, chốt đóng lượt khám cuối cùng — F11); `conflict.ts` `retryOnConflict` cho 40001 (`05af7cb`) |
-| Cấp phòng khám tự động (Project/Client/AccessPolicy), tạm khóa, mở lại | ✅ (PR #32, chờ duyệt) | M1-S1 | T-TEN: `pnpm tenant create` / `suspend` / `reopen` / `list` (`services/bff/scripts/tenant.ts`, lõi `scripts/medplum-admin.ts` `provisionTenant`): Project + `Project.link` tới danh mục dùng chung + hạn mức FHIR riêng + AccessPolicy `phongmach-bff` + tài khoản máy + chủ phòng khám đầu tiên; chạy lại không tạo trùng; cả quy trình ~0,1 giây. Tạm khóa ở sổ phòng khám (`tenants.ts` `status`, `watchTenantsFile`): BFF từ chối mọi yêu cầu kể cả phiên đang mở (`app.ts` `requireSession`). Kiểm thử: `test/integration/tenant.test.ts`, `test/unit/tenant.test.ts`. Xóa phòng khám: T-OFFB |
+| Cấp phòng khám tự động (Project/Client/AccessPolicy), tạm khóa, mở lại | ✅ | M1-S1 | T-TEN, PR #32 (merge 07/12/2026): `pnpm tenant create` / `suspend` / `reopen` / `list` (`services/bff/scripts/tenant.ts`, lõi `scripts/medplum-admin.ts` `provisionTenant`): Project + `Project.link` tới danh mục dùng chung + hạn mức FHIR riêng + AccessPolicy `phongmach-bff` + tài khoản máy + chủ phòng khám đầu tiên; chạy lại không tạo trùng; cả quy trình ~0,1 giây. Tạm khóa ở sổ phòng khám (`tenants.ts` `status`, `watchTenantsFile`): BFF từ chối mọi yêu cầu kể cả phiên đang mở (`app.ts` `requireSession`). Kiểm thử: `test/integration/tenant.test.ts`, `test/unit/tenant.test.ts`. Xóa phòng khám: T-OFFB |
 | Hạ tầng dạng mã (dựng lại < 1 giờ) | 🔧 | M0 (staging) → M1 | T-IAC |
 | Hạn mức FHIR theo project (nâng cho nhập liệu) | 🔧 | M0 (phần T6) → M1 | T-QUOTA, PR #25: phòng khám thử của `e2e:cycles` và buổi thử đặt `userFhirQuota` và `totalFhirQuota` = 1.000.000 điểm/phút (`services/bff/scripts/e2e-clinic.ts`, `scripts/trial/clinic.ts`); T6 100 chu kỳ chạy xanh, 0 kết quả 429. Từ T-TEN mọi phòng khám cấp bằng `pnpm tenant create` (cả seed và kiểm thử) đặt cùng mức này (`scripts/medplum-admin.ts` `FHIR_QUOTA`). Còn lại M1: tài khoản nhập dữ liệu hạn mức cao, proxy chuyển IP thật cho hạn mức đăng nhập |
 | Chạy nhiều bản Medplum (HA) | ⬜ | GĐ2 | T-HA |
@@ -173,7 +195,7 @@ GĐ2 = 04–07/2027; GĐ3 = 08–12/2027. Nguồn mốc: `ke-hoach-trien-khai.md
 
 - **M0 (demo nhà đầu tư):** luồng lõi tiếp đón → hàng chờ → khám → kê đơn → in A5/QR → liên thông,
   cộng ngoại tuyến từng máy và cách ly tenant, **đã chạy thật**. Ba thứ còn **mô phỏng có nhãn**:
-  ký số, cổng đơn thuốc quốc gia, Zalo.
+  ký số, cổng đơn thuốc quốc gia, Zalo (cùng nhắc giờ SMS/Zalo ở PR #35).
 - **Xác thực nhân viên thật** (mật khẩu + TOTP) đã có từ PR #26; OTP qua SMS và thiết bị tin cậy còn mô phỏng.
 - **Còn phải làm để thành sản phẩm thật (M1 trở đi):** nối thật cổng đơn thuốc + ký số + Zalo + thanh
   toán, ngoại tuyến đầy đủ (chờ ký, hai máy thấy nhau), bệnh án điện tử đầy đủ, hóa đơn điện tử, HA/DR.
