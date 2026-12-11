@@ -453,11 +453,14 @@ try {
   // "Chưa có" của dải nhãn là bản rút gọn của khối "Chưa làm ở M0", theo cả hai chiều: (a) mỗi mục trên dải nhãn có trong
   // khối đó; (b) các khoảng trống sản phẩm phải nêu ở dải nhãn (thu tiền, đặt lịch theo khung giờ) có ở CẢ hai nơi.
   // Không đòi MỌI dòng của khối xuất hiện trên dải nhãn: dải nhãn cố ý không ghi các "phần chưa có" của ngoại tuyến (khẳng định ở trên).
-  const bannerGaps = bannerMissing.replace(/^Chưa có:\s*/, '').split(',').map((t) => t.trim().toLowerCase()).filter(Boolean);
+  // Chỉ đọc phần chữ của dải nhãn (`.demo-banner` còn chứa nút đổi giao diện, chữ của nút dính vào mục cuối).
+  const bannerTextMissing = (await page.locator('.demo-banner-text').innerText()).split('·').map((t) => t.trim()).find((t) => t.startsWith('Chưa có:')) ?? '';
+  const bannerGaps = bannerTextMissing.replace(/^Chưa có:\s*/, '').split(',').map((t) => t.trim().toLowerCase()).filter(Boolean);
+  assert.ok(bannerGaps.length > 0, 'dải nhãn phải có ít nhất một mục "Chưa có"');
   for (const gap of bannerGaps) assert.ok(missing.some((t) => t.toLowerCase().includes(gap)), `dải nhãn ghi "chưa có: ${gap}" nhưng khối "Chưa làm ở M0" không có`);
   for (const gap of [/thu tiền/i, /khung giờ hẹn/i]) {
     assert.ok(missing.some((t) => gap.test(t)), `khối "Chưa làm ở M0" phải nêu ${gap}`);
-    assert.match(bannerMissing, gap, `dải nhãn "Chưa có" phải nêu ${gap} như khối "Chưa làm ở M0"`);
+    assert.match(bannerTextMissing, gap, `dải nhãn "Chưa có" phải nêu ${gap} như khối "Chưa làm ở M0"`);
   }
   assert.equal(/zalo/i.test(bannerSimulated), simulated.some((t) => /zalo/i.test(t)), 'dải nhãn và trang "Phạm vi" phải xếp Zalo vào cùng một nhóm (mô phỏng hay không)');
   assert.equal(/zalo/i.test(bannerMissing), !simulated.some((t) => /zalo/i.test(t)), 'Zalo chưa có phần mô phỏng thì dải nhãn phải ghi là chưa có');
