@@ -47,7 +47,7 @@ async function resetQueue() {
   const doctor = await as('noi-tong-quat', 'noi-doctor');
   const { items } = await assistant('GET', '/api/queue');
   for (const i of items) {
-    if (i.status === 'waiting') await assistant('POST', `/api/queue/${i.id}/cancel`);
+    if (i.status === 'waiting' || i.status === 'planned-remote') await assistant('POST', `/api/queue/${i.id}/cancel`);
     if (i.status === 'in-exam' && i.doctorUserId === 'noi-doctor') {
       await doctor('POST', `/api/visits/${i.id}/complete`, { clientUuid: crypto.randomUUID(), exam: { vitals: {} }, diagnoses: ['J06.9'] });
     }
@@ -450,18 +450,80 @@ try {
   const bannerMissing = banner.find((t) => t.startsWith('Chưa có:')) ?? '';
   assert.ok(bannerSimulated && bannerMissing, `dải nhãn thiếu phần "Mô phỏng" hoặc "Chưa có:": ${banner.join(' | ')}`);
   assert.ok(!/ngoại tuyến/i.test(bannerMissing), 'dải nhãn không được ghi ngoại tuyến là chưa có');
+  // "Chưa có" của dải nhãn là bản rút gọn của khối "Chưa làm ở M0", theo cả hai chiều: (a) mỗi mục trên dải nhãn có trong
+  // khối đó; (b) các khoảng trống sản phẩm phải nêu ở dải nhãn (thu tiền, đặt lịch theo khung giờ) có ở CẢ hai nơi.
+  // Không đòi MỌI dòng của khối xuất hiện trên dải nhãn: dải nhãn cố ý không ghi các "phần chưa có" của ngoại tuyến (khẳng định ở trên).
+  // Chỉ đọc phần chữ của dải nhãn (`.demo-banner` còn chứa nút đổi giao diện, chữ của nút dính vào mục cuối).
+  const bannerTextMissing = (await page.locator('.demo-banner-text').innerText()).split('·').map((t) => t.trim()).find((t) => t.startsWith('Chưa có:')) ?? '';
+  const bannerGaps = bannerTextMissing.replace(/^Chưa có:\s*/, '').split(',').map((t) => t.trim().toLowerCase()).filter(Boolean);
+  assert.ok(bannerGaps.length > 0, 'dải nhãn phải có ít nhất một mục "Chưa có"');
+  for (const gap of bannerGaps) assert.ok(missing.some((t) => t.toLowerCase().includes(gap)), `dải nhãn ghi "chưa có: ${gap}" nhưng khối "Chưa làm ở M0" không có`);
+  for (const gap of [/thu tiền/i, /khung giờ hẹn/i]) {
+    assert.ok(missing.some((t) => gap.test(t)), `khối "Chưa làm ở M0" phải nêu ${gap}`);
+    assert.match(bannerTextMissing, gap, `dải nhãn "Chưa có" phải nêu ${gap} như khối "Chưa làm ở M0"`);
+  }
   assert.equal(/zalo/i.test(bannerSimulated), simulated.some((t) => /zalo/i.test(t)), 'dải nhãn và trang "Phạm vi" phải xếp Zalo vào cùng một nhóm (mô phỏng hay không)');
   assert.equal(/zalo/i.test(bannerMissing), !simulated.some((t) => /zalo/i.test(t)), 'Zalo chưa có phần mô phỏng thì dải nhãn phải ghi là chưa có');
-  // Zalo (M0-ZALO): bản xem trước nằm ở "Mô phỏng"; "Chưa làm" chỉ nêu phần còn thiếu (gửi thật, đặt lịch, nhắc lịch).
-  const zaloSimulated = simulated.filter((t) => /zalo/i.test(t));
-  assert.equal(zaloSimulated.length, 1, `khối "Mô phỏng" phải có đúng một dòng Zalo, thực tế ${zaloSimulated.length}`);
-  for (const part of [/xem trước/, /không gửi/, /không có thuốc hay chẩn đoán/]) assert.match(zaloSimulated[0], part, 'dòng Zalo ở "Mô phỏng" phải nói đúng cái đã làm');
+  // Zalo gửi ĐƠN (M0-ZALO): bản xem trước nằm ở "Mô phỏng"; "Chưa làm" chỉ nêu phần còn thiếu (gửi thật).
+  const zaloRxSimulated = simulated.filter((t) => /đơn qua zalo/i.test(t));
+  assert.equal(zaloRxSimulated.length, 1, `khối "Mô phỏng" phải có đúng một dòng Zalo gửi đơn, thực tế ${zaloRxSimulated.length}`);
+  for (const part of [/xem trước/, /không gửi/, /không có thuốc hay chẩn đoán/]) assert.match(zaloRxSimulated[0], part, 'dòng Zalo gửi đơn ở "Mô phỏng" phải nói đúng cái đã làm');
   assert.ok(!real.some((t) => /zalo/i.test(t)), 'Zalo không phải phần đã làm thật');
   for (const t of missing.filter((x) => /zalo/i.test(x))) assert.match(t, /phần chưa có/, `khối "Chưa làm ở M0" không được ghi Zalo là chưa làm: "${t}"`);
-  assert.ok(missing.some((t) => /đặt lịch/.test(t) && /nhắc lịch/.test(t)), 'đặt lịch, nhắc lịch vẫn ở "Chưa làm ở M0"');
+  // Đặt lịch / nhắc giờ (tính năng này): nhắc giờ nay là MÔ PHỎNG, đăng ký khám từ xa là ĐÃ LÀM THẬT.
+  assert.ok(simulated.some((t) => /nhắc giờ/i.test(t)), '"nhắc giờ" (SMS/Zalo) phải nằm ở "Mô phỏng"');
+  assert.ok(real.some((t) => /đăng ký khám từ xa/i.test(t)), '"đăng ký khám từ xa" phải nằm ở "Đã làm thật"');
+  assert.ok(!missing.some((t) => /nhắc lịch/.test(t)), '"nhắc lịch" không còn ở "Chưa làm ở M0" (đã có bản mô phỏng)');
   assert.match(bannerSimulated, /Zalo \(chỉ xem trước\)/, 'dải nhãn phải ghi Zalo là mô phỏng, chỉ xem trước');
+  assert.match(bannerSimulated, /nhắc giờ chờ/i, 'dải nhãn phải ghi nhắc giờ chờ là mô phỏng');
   await shot('20-scope');
-  ok('trang "Phạm vi": ngoại tuyến nằm ở "Đã làm thật", Zalo (chỉ xem trước) ở "Mô phỏng", phần còn thiếu của chúng ở "Chưa làm ở M0"; dải nhãn khớp với trang (tiêu chí M0-5)');
+  ok('trang "Phạm vi": ngoại tuyến + đăng ký khám từ xa ở "Đã làm thật", Zalo/nhắc giờ (chỉ xem trước) ở "Mô phỏng", phần còn thiếu ở "Chưa làm ở M0"; dải nhãn khớp với trang (tiêu chí M0-5)');
+
+  // ============================================= Đăng ký khám từ xa + giữ chỗ nhẹ + nhắc giờ (mô phỏng)
+  await resetQueue();
+  await logout();
+  await login('noi-doctor'); // bác sĩ: thấy nút "Gọi tiếp (chưa có mặt)"
+  // (1) Lễ tân/bác sĩ đăng ký từ xa cho một bệnh nhân -> thấy số + ETA; mở "Xem trước tin nhắc" -> MÔ PHỎNG, không thuốc/chẩn đoán.
+  await openPatient('nguyen van an', 'Nguyễn Văn An');
+  await page.getByTestId('remote-register').getByTestId('remote-register-submit').click();
+  await page.getByTestId('remote-registered').waitFor();
+  assert.match(await page.getByTestId('remote-registered').innerText(), /Đã cấp số\s+\d+/, 'đăng ký từ xa phải hiện số thứ tự');
+  assert.match(await page.getByTestId('remote-registered').innerText(), /ước tính/, 'đăng ký từ xa phải hiện giờ khám ước tính');
+  await page.getByTestId('remote-reminder-open').click();
+  await page.getByTestId('reminder-preview').waitFor();
+  assert.match(await page.getByTestId('reminder-simulated').innerText(), /MÔ PHỎNG/, 'bản xem trước tin nhắc phải có nhãn MÔ PHỎNG');
+  const reminderText = await page.getByTestId('reminder-message').innerText();
+  for (const forbidden of [/J0\d/, /Amoxicillin/i, /Paracetamol/i, /chẩn đoán/i, /triệu chứng/i]) assert.ok(!forbidden.test(reminderText), `tin nhắc không được chứa dữ liệu sức khỏe: ${forbidden}`);
+  await page.getByTestId('reminder-close').click();
+  ok('đăng ký khám từ xa: cấp số + ETA; bản xem trước tin nhắc có nhãn MÔ PHỎNG, không chứa dữ liệu sức khỏe');
+
+  // (2) Khách tới quầy -> check-in -> lượt chuyển sang "Đang chờ".
+  await page.getByTestId('tab-queue').click();
+  await page.getByTestId('planned-remote').waitFor();
+  await page.getByTestId('planned-remote').getByTestId('queue-row').filter({ hasText: 'Nguyễn Văn An' }).first().getByTestId('remote-checkin').click();
+  await page.getByTestId('waiting').getByTestId('queue-row').filter({ hasText: 'Nguyễn Văn An' }).first().waitFor();
+  ok('check-in lượt đăng ký từ xa: chuyển từ "Đã đăng ký · chưa tới" sang "Đang chờ"');
+
+  // (3) Giữ chỗ nhẹ: no-show số N (chưa có mặt), khám số kế; N check-in -> N chen NGAY SAU ca đang khám (trước người chờ số lớn hơn).
+  await resetQueue();
+  const newPt = async (fullName) => (await api('POST', '/api/patients', { clientUuid: crypto.randomUUID(), fullName, phone: `09${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`, birthDate: '1990-01-01' })).json.patient.id;
+  const regRemote = async (patientId) => (await api('POST', '/api/queue', { clientUuid: crypto.randomUUID(), patientId, specialty: 'noi', remote: true })).json.item;
+  const nName = `Lê Giữ Chỗ ${Date.now() % 100000}`;
+  const laterName = `Trần Đến Sau ${Date.now() % 100000}`;
+  const n = await regRemote(await newPt(nName));
+  const later = await regRemote(await newPt(laterName));
+  // Số N nhỏ hơn số "đến sau". N chưa có mặt -> bác sĩ gọi tiếp; "đến sau" check-in và vào khám.
+  assert.ok(n.number < later.number, 'số N phải nhỏ hơn số đến sau');
+  await api('POST', `/api/queue/${n.id}/no-show`); // đánh dấu N chưa có mặt (giữ planned)
+  await api('POST', `/api/queue/${later.id}/checkin`); // người đến sau tới quầy
+  await api('POST', `/api/visits/${later.id}/open`); // bác sĩ khám người đến sau (in-progress)
+  await api('POST', `/api/queue/${n.id}/checkin`); // N tới quầy, check-in sau no-show
+  const order = (await api('GET', '/api/queue')).json.items.filter((i) => i.status === 'waiting').map((i) => i.id);
+  // N (quay lại sau khi lỡ lượt, có returnedAt) đứng NGAY sau ca đang khám, trước mọi người chờ số lớn hơn cùng chuyên khoa.
+  assert.equal(order[0], n.id, 'người quay lại sau no-show phải đứng đầu hàng chờ (ngay sau ca đang khám cùng chuyên khoa)');
+  await page.getByTestId('tab-queue').click();
+  await page.getByTestId('waiting').getByTestId('queue-row').filter({ hasText: nName }).first().waitFor();
+  ok('giữ chỗ nhẹ: no-show số N rồi khám số kế; N check-in -> chen ngay sau ca đang khám (kiểm thứ tự hàng chờ)');
 
   // ================================================================== Máy tính bảng ngang
   await logout();

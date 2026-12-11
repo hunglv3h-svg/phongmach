@@ -9,6 +9,7 @@ import { NEED_NETWORK } from '../local/client';
 import { isTmp } from '../local/ops';
 import { useOffline } from '../local/OfflineProvider';
 import { Allergies } from './Allergies';
+import { RemoteRegister } from '../queue/RemoteRegister';
 
 export function PatientDetail({ token, summary, onQueued }: { token: string; summary: PatientSummary; onQueued: (message: string) => void }) {
   const { client, online } = useOffline();
@@ -154,6 +155,8 @@ export function PatientDetail({ token, summary, onQueued }: { token: string; sum
         </label>
         <button className="primary" disabled={queuing} data-testid="check-in">Cấp số</button>
       </form>
+
+      <RemoteRegister token={token} patient={patient} online={online} />
     </article>
   );
 }

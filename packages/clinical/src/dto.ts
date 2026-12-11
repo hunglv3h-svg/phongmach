@@ -10,7 +10,17 @@ export type QueuePriority = 'normal' | 'appointment' | 'urgent';
 export const PRIORITIES: readonly QueuePriority[] = ['normal', 'appointment', 'urgent'];
 export const PRIORITY_LABEL: Record<QueuePriority, string> = { normal: 'Thường', appointment: 'Đã hẹn', urgent: 'Cấp cứu/ưu tiên' };
 
-export type QueueStatus = 'waiting' | 'in-exam' | 'done' | 'cancelled';
+// 'planned-remote' là trạng thái HIỂN THỊ (đã đăng ký-chưa tới quầy), ánh xạ từ Encounter.status 'planned';
+// không phải một giá trị enum lưu trữ mới trên FHIR.
+export type QueueStatus = 'planned-remote' | 'waiting' | 'in-exam' | 'done' | 'cancelled';
+
+export const QUEUE_STATUS_LABEL: Record<QueueStatus, string> = {
+  'planned-remote': 'Đã đăng ký · chưa tới',
+  waiting: 'Đang chờ',
+  'in-exam': 'Đang khám',
+  done: 'Xong',
+  cancelled: 'Hủy',
+};
 
 export interface QueueItem {
   /** id lượt khám (Encounter). */
@@ -30,6 +40,24 @@ export interface QueueItem {
   /** Người dùng đang giữ hồ sơ (để giao diện biết "bạn đang khám"). */
   doctorUserId?: string;
   reason?: string;
+  /** Lượt đăng ký từ xa (có extension origin = 'remote'). */
+  remote?: boolean;
+  /** Mốc check-in vật lý tại quầy của lượt đăng ký từ xa. Thời gian chờ trên màn hàng chờ tính từ mốc này. */
+  checkedInAt?: string;
+  /** Tới lượt mà chưa có mặt tại quầy: bác sĩ đã gọi tiếp. */
+  noShow?: boolean;
+  /** Mốc quay lại quầy SAU KHI đã lỡ lượt (no-show). Chỉ lượt có mốc này được chen ngay sau ca đang khám cùng chuyên khoa. */
+  returnedAt?: string;
+  /** Giờ khám ước tính (ISO). Không có khi không tính được (đã done/cancelled). */
+  etaAt?: string;
+  /** Phản hồi đăng ký từ xa: BFF không tính được giờ ước tính cho lượt vừa tạo (giao diện phải nói rõ, không im lặng bỏ dòng). */
+  etaUnavailable?: boolean;
+  /** ETA là ước tính thô (dùng hằng số dự phòng vì chưa đủ số liệu p50). */
+  etaRough?: boolean;
+  /** Cờ cảnh báo cho lễ tân: ETA lệch > 15 phút so với giờ đã báo khách gần nhất. */
+  etaWarn?: boolean;
+  /** ETA đã báo khách gần nhất (từ trạng thái nhắc lịch). BFF dùng để tính `etaWarn`; web không cần hiển thị. */
+  lastNotifiedEtaAt?: string;
 }
 
 /** Màn hình chờ chỉ có số thứ tự và chữ cái đầu: không có họ tên đầy đủ (tối thiểu hóa dữ liệu hiển thị nơi công cộng). */

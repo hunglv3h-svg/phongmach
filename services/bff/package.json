@@ -14,7 +14,7 @@
     "trial": "tsx scripts/trial.ts",
     "typecheck": "tsc -p tsconfig.json",
     "test": "vitest run test/unit",
-    "test:integration": "vitest run test/integration --silent=false"
+    "test:integration": "vitest run --config vitest.integration.config.ts test/integration --silent=false"
   },
   "dependencies": {
     "@medplum/core": "5.2.0",

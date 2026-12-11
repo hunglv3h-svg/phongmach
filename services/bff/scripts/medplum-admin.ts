@@ -9,15 +9,61 @@ import type { Tenant } from '../src/tenants.js';
 
 export const MEDPLUM_URL = (process.env['MEDPLUM_URL'] ?? 'http://localhost:8103').replace(/\/$/, '');
 
-export async function adminClient(baseUrl = MEDPLUM_URL): Promise<MedplumClient> {
+/** Số lần gửi /auth/login tối đa khi Medplum trả 429, và thời gian chờ mặc định giữa hai lần (qua hết cửa sổ 1 phút của hạn mức). */
+export const ADMIN_LOGIN_ATTEMPTS = 3;
+export const ADMIN_LOGIN_RETRY_MS = 61_000;
+/** Trần thời gian chờ theo `Retry-After` của máy chủ (không để một giá trị lạ treo kiểm thử), và độ lệch ngẫu nhiên cộng thêm. */
+export const ADMIN_LOGIN_RETRY_CAP_MS = 65_000;
+export const ADMIN_LOGIN_JITTER_MS = 5_000;
+/** Thời gian adminClient() có thể chờ hạn mức nhiều nhất: beforeAll của kiểm thử tích hợp cộng thêm vào timeout của mình. */
+export const ADMIN_LOGIN_MAX_WAIT_MS = (ADMIN_LOGIN_ATTEMPTS - 1) * (ADMIN_LOGIN_RETRY_CAP_MS + ADMIN_LOGIN_JITTER_MS);
+const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
+
+/**
+ * Thời gian chờ trước lần đăng nhập kế sau một 429: theo `Retry-After` (số giây hoặc ngày HTTP) nếu có, không thì 61 giây;
+ * tối đa ADMIN_LOGIN_RETRY_CAP_MS; cộng độ lệch ngẫu nhiên 0..ADMIN_LOGIN_JITTER_MS để các tiến trình cùng bị chặn không
+ * tỉnh dậy cùng lúc rồi lại tranh cùng một cửa sổ 5 lần/phút.
+ */
+export function loginRetryDelay(retryAfter: string | null, random: () => number = Math.random, nowMs = Date.now()): number {
+  let base = ADMIN_LOGIN_RETRY_MS;
+  if (retryAfter) {
+    const seconds = Number(retryAfter);
+    const date = Date.parse(retryAfter);
+    if (Number.isFinite(seconds) && seconds >= 0) base = seconds * 1000 + 1000;
+    else if (Number.isFinite(date)) base = Math.max(0, date - nowMs) + 1000;
+  }
+  return Math.min(base, ADMIN_LOGIN_RETRY_CAP_MS) + Math.floor(random() * ADMIN_LOGIN_JITTER_MS);
+}
+
+/**
+ * Medplum chỉ cho siêu quản trị đăng nhập 5 lần/phút theo IP (infra/medplum/README.md). Kiểm thử tích hợp đăng nhập MỘT lần cho
+ * cả bộ (test/integration/global-setup.ts); seed, `pnpm tenant` và e2e gọi hàm này trực tiếp. Gặp 429 thì chờ theo
+ * `loginRetryDelay` rồi thử lại, tối đa 3 lần gửi, như secure-admin.mjs và check-security.mjs.
+ */
+export async function adminClient(baseUrl = MEDPLUM_URL, wait: (ms: number) => Promise<void> = sleep, random: () => number = Math.random): Promise<MedplumClient> {
   // Không có mật khẩu mặc định (T-SEC0): biến môi trường hoặc .env của stack, xem admin-credentials.mjs.
   const { email, password } = adminCredentials(baseUrl);
   const verifier = randomBytes(32).toString('base64url');
-  const login = await fetch(`${baseUrl}/auth/login`, {
-    method: 'POST',
-    headers: { 'content-type': 'application/json' },
-    body: JSON.stringify({ email, password, scope: 'openid', codeChallenge: verifier, codeChallengeMethod: 'plain' }),
-  });
+  let login: Response;
+  let waited = 0;
+  for (let attempt = 1; ; attempt++) {
+    login = await fetch(`${baseUrl}/auth/login`, {
+      method: 'POST',
+      headers: { 'content-type': 'application/json' },
+      body: JSON.stringify({ email, password, scope: 'openid', codeChallenge: verifier, codeChallengeMethod: 'plain' }),
+    });
+    if (login.status !== 429 || attempt >= ADMIN_LOGIN_ATTEMPTS) break;
+    const delay = loginRetryDelay(login.headers.get('retry-after'), random);
+    console.log(`  Medplum báo 429 (hạn mức đăng nhập 5 lần/phút theo IP): chờ ${Math.round(delay / 1000)} giây…`);
+    await wait(delay);
+    waited += delay;
+  }
+  if (login.status === 429) {
+    throw new Error(
+      `Đăng nhập siêu quản trị bị Medplum giới hạn tần suất (HTTP 429, hạn mức 5 lần/phút theo IP): đã gửi ${ADMIN_LOGIN_ATTEMPTS} lần, chờ tổng ${Math.round(waited / 1000)} giây. ` +
+        'Tiến trình khác trên cùng máy đang đăng nhập (kiểm thử song song, seed, e2e): chờ một phút rồi chạy lại. Đây không phải lỗi sai mật khẩu.'
+    );
+  }
   const code = ((await login.json()) as { code?: string }).code;
   if (!login.ok || !code) {
     throw new Error(`Đăng nhập siêu quản trị thất bại (HTTP ${login.status}). Stack Medplum đã chạy chưa? Thông tin đăng nhập đọc được không khớp với stack ở ${baseUrl} (xem infra/medplum/admin-credentials.mjs).`);
@@ -29,6 +75,11 @@ export async function adminClient(baseUrl = MEDPLUM_URL): Promise<MedplumClient>
   });
   const accessToken = ((await token.json()) as { access_token?: string }).access_token;
   if (!accessToken) throw new Error('Không lấy được token siêu quản trị');
+  return adminClientFromToken(accessToken, baseUrl);
+}
+
+/** Client siêu quản trị từ một token đã có (kiểm thử tích hợp dùng chung một lần đăng nhập). Không ghi token ra đâu cả. */
+export function adminClientFromToken(accessToken: string, baseUrl = MEDPLUM_URL): MedplumClient {
   const medplum = new MedplumClient({ baseUrl, cacheTime: 0 });
   medplum.setAccessToken(accessToken);
   return medplum;
