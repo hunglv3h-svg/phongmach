@@ -65,4 +65,4 @@ docker compose -p phongmach-medplum-e2es1 --project-directory infra/medplum/.sta
 docker compose -p phongmach-medplum-e2es1 --project-directory infra/medplum/.stack-e2es1 -f infra/medplum/docker-compose.yml down -v; Remove-Item -Recurse infra/medplum/.stack-e2es1
 ```
 
-Ghi chú: `bff.log`, `web.log`, `preview.log` là bản chụp lúc commit; tiến trình vẫn ghi tiếp vào tệp gốc. Log ghi qua `*>` của PowerShell nên chữ tiếng Việt bị lỗi mã hóa (mojibake), số liệu và đường dẫn vẫn đọc được.
+Ghi chú: `.gitignore` của repo bỏ qua `*.log`, nên các log thô chỉ nằm trên đĩa trong `logs/` của worktree này, không có trong commit (ảnh `FAILED-*.png`, tệp `.pid` và script khởi động thì có). `bff.log`, `web.log`, `preview.log` vẫn đang được tiến trình ghi tiếp. Log ghi qua `*>` của PowerShell nên chữ tiếng Việt bị lỗi mã hóa (mojibake), số liệu và đường dẫn vẫn đọc được.
