@@ -1088,7 +1088,7 @@ M0-S3 (02–13/11) được làm trước lịch, ngay sau M0-S2. Phần ngoại
 | Đo M0-3: tìm bệnh nhân qua BFF trên 20.000 bệnh nhân | **Đạt** (04/10/2026, sau khi sửa tính đúng) | p95 tuần tự 19–31 ms cho 4 số cuối và tên không dấu (ngưỡng 200 ms). Người cần tìm có mặt mỗi khi không quá 20 người khớp: 4 số cuối 200/200 (ca khó 50/50), tên hai từ 116/116 và 121/121, đủ họ tên 194/194 và 189/189. Lần đo đầu ngày 03/10 chưa đạt tính đúng. Cách sửa, kiểm thử và phần còn lại ở mục 2 ("Sau khi sửa") |
 | Zalo mô phỏng (nút, bản xem trước tin nhắn) | Xong (M0-ZALO, PR #11) | Nút có huy hiệu MÔ PHỎNG ở màn hình kết quả ký, cả khi có mạng lẫn khi ký lúc mất mạng; hộp thoại ghi "MÔ PHỎNG: không có tin nhắn nào được gửi". Tin không có thuốc hay chẩn đoán, số nhận đã che; bài e2e ghi mọi yêu cầu mạng từ lúc bấm tới lúc đóng. Trang "Phạm vi" và dải nhãn đưa Zalo trở lại "Mô phỏng". Xem đoạn "M0-ZALO" bên dưới |
 | Phiên thử với 3 bác sĩ (M0-1) | **Đã sẵn sàng đo, chưa đo**: cần người thật | Phòng khám thử riêng, bộ ca, lệnh xếp hàng chờ và xuất số đo, tài liệu điều phối; diễn tập kỹ thuật đạt (đoạn "M0-THU" bên dưới). Chưa có con số M0-1 nào |
-| Kịch bản 10 phút, bản dự phòng, diễn tập hai lần (M0-6) | **Xong phần code; video dự phòng chưa có** | Kịch bản 10 phút theo phút ở `docs/kich-ban-trinh-dien.md` (ai nói gì, mở màn nào, số nào hiện, câu trả lời sẵn; nhãn mô phỏng ký số/cổng/Zalo kèm câu nói nguyên văn; cách ngắt mạng an toàn; sự cố đã xảy ra). Bài diễn tập **tự động** `pnpm demo:rehearsal` (`infra/demo-rehearsal.mjs` + `e2e/demo-rehearsal.mjs`) nạp một cặp phòng khám demo mới, build giao diện, chạy BFF riêng và `vite preview` (bản build, cổng 4173) rồi đi hết 7 nhịp của kịch bản 5.3 bằng giao diện thật, thoát mã khác 0 nếu một nhịp hỏng. **Danh sách kiểm tra máy dự phòng** (cài đặt, dữ liệu demo, tắt/bật mạng, máy in) ở mục "Danh sách kiểm tra máy dự phòng" của `README.md`. **Video quay sẵn: CHƯA CÓ** (việc của người, không bịa). **Còn lại cần người:** quay video, diễn tập hai lần với người thật và chuẩn bị máy dự phòng vật lý (kể cả thử máy in A5) trước 13/11 |
+| Kịch bản 10 phút, bản dự phòng, diễn tập hai lần (M0-6) | **Xong phần code; video dự phòng chưa có** | Kịch bản 10 phút theo phút ở `docs/kich-ban-trinh-dien.md` (ai nói gì, mở màn nào, số nào hiện, câu trả lời sẵn; nhãn mô phỏng ký số/cổng/Zalo kèm câu nói nguyên văn; cách ngắt mạng an toàn; sự cố đã xảy ra). Bài diễn tập **tự động** `pnpm demo:rehearsal` (`infra/demo-rehearsal.mjs` + `e2e/demo-rehearsal.mjs`) nạp một cặp phòng khám demo mới, build giao diện, chạy BFF riêng và `vite preview` (bản build, cổng 4173) rồi đi hết 7 nhịp của kịch bản 5.3 bằng giao diện thật, thoát mã khác 0 nếu một nhịp hỏng. **Danh sách kiểm tra máy dự phòng** (cài đặt, dữ liệu demo, tắt/bật mạng, máy in) ở mục "Danh sách kiểm tra máy dự phòng" của `README.md`. **Video quay sẵn: CHƯA CÓ** (việc của người, không bịa). **Còn lại cần người:** quay video, diễn tập hai lần với người thật và chuẩn bị máy dự phòng vật lý (kể cả thử máy in A5) trước buổi trình diễn |
 | T6 đầy đủ (100 chu kỳ, đồng bộ 40 ca trong 60 giây) | ✅ **Đã chạy xanh (13/10/2026)**; vế "40 ca trong 60 giây" chưa đo đúng nghĩa (xem cuối dòng) | T-QUOTA đã nâng hạn mức phòng khám thử (cả `userFhirQuota` lẫn `totalFhirQuota` = 1.000.000 điểm/phút), gỡ trần `totalFhirQuota` mặc định (500.000) vốn là nút thắt. Chạy thật `E2E_CYCLES=100 pnpm e2e:cycles` trên stack Medplum thật (Windows + Git Bash): **100/100 chu kỳ, 13/13 kiểm cuối bài đạt, 0 bản ghi mất, 0 trùng, 0 kết quả 429** (hạt giống 3495038889, 243 giây; máy chủ nhận lượt khám sau khi có mạng: trung vị 0.0s, lâu nhất 2.3s — dư xa ngưỡng 60s). Mức 80 chu kỳ cũng đã chạy xanh 13/13 (hạt giống 1217833390/1905334753). Bằng chứng: `.agents/tasks/tquota-fhir-quota/verification.md`. **Giới hạn [Phân tích, 17/10/2026]:** mỗi chu kỳ chỉ có một lượt khám chờ đồng bộ, nên số "lâu nhất 2,3 giây" là thời gian của một lượt; chưa có lần nào 40 lượt dồn lại lúc mất mạng rồi đồng bộ cùng lúc khi có mạng, là điều vế thứ hai của T6 hỏi |
 | Nhiều lời ghi tới cùng lúc (xung đột giao dịch của Medplum, F13) | Xong (PR #14) | Tạo bệnh nhân, cấp số, dị ứng, tiền sử: BFF thử lại có giới hạn, hết lượt trả 503 `busy`. Hoàn tất lượt khám ghi theo bước, đóng lượt khám sau cùng: 3, 5, 12 lượt ký cùng lúc từ 5/24, 12/25, 20/24 lượt thiếu bản ghi xuống 0. Xem đoạn "Ghi cùng lúc" bên dưới |
 | "Ký & In" lúc có mạng mà máy chủ chưa nhận ngay (OFF-8) | Xong (PR #17, 12/10/2026) | Mục hoàn tất chưa dứt điểm được in từ dữ liệu trên máy, hoặc báo rõ "CHƯA in"; `e2e:offline` và `e2e:conflict` có ca 503 và 401 đúng lúc ký. Thiết kế ở mục 5.8 |
@@ -1103,7 +1103,7 @@ M0-S3 (02–13/11) được làm trước lịch, ngay sau M0-S2. Phần ngoại
 - **Còn trên `main`:** hai lỗi của lát 5 (giới hạn (a) dưới đây). Bản sửa của chúng (commit `376bd97` của PR #7; bốn commit của PR #9) được merge vào nhánh `claude/m0-s3-5-network-cycles-098118` sau khi nhánh đó đã vào `main` (bài học 8), nên chưa có trên `main` [Đã đo bằng git, 17/10/2026]. Từ đó `sync.ts`, `cache.ts`, `client.ts` đã đổi nhiều (OFF-8, PR #20, #22, #25), nên phải làm lại trên `main` chứ không cherry-pick nguyên.
 - **Chưa làm ở gốc:** dòng hàng chờ bị dựng lại liên tục (nguyên nhân C của PR #20) mới chữa ở bài kiểm thử, chưa chữa ở `Queue.tsx`.
 - **M0-1:** chưa đo; Q15 đến Q18 (đoạn "M0-THU") chưa có câu trả lời nào ghi trong kho; bộ ca và danh mục chưa có cố vấn y khoa duyệt.
-- **M0-6:** treo lại theo quyết định chủ dự án; phần mã đã viết ở nhánh cục bộ chưa đẩy (dòng M0-6 trong bảng).
+- **M0-6:** đã bỏ treo; phần code (kịch bản 10 phút, `pnpm demo:rehearsal`, checklist máy dự phòng, nhãn "Thời gian khám") ở PR #36. Còn việc của người: quay video, diễn tập hai lần với người thật, máy dự phòng vật lý (dòng M0-6 trong bảng).
 - **Việc kế tiếp đề xuất [Đề xuất]:** đưa hai bản sửa của lát 5 về `main` (prompt ở `docs/prompts/README.md`, mục "Còn phải chạy"), vì đây là hai lỗi cuối cùng đã biết trên `main` và lỗi hàng chờ hai dòng có thể gặp trên sân khấu.
 
 **M0-ZALO (03/10/2026, PR #11).** Thiết kế được chủ dự án duyệt cùng ngày, gồm ba điểm chốt: e2e lọc đúng các yêu cầu nền của màn hình thay vì đổi ứng dụng cho dễ kiểm; che số còn 3 số đầu và 3 số cuối; thêm một bước vào `offline-sign.mjs`.
@@ -1149,10 +1149,10 @@ M0-S3 (02–13/11) được làm trước lịch, ngay sau M0-S2. Phần ngoại
 - **Phát hiện ngoài phạm vi, chưa sửa** [Đã đọc mã]: số trên "Thời gian khám" của hai phòng khám demo là của e2e và của người trong đội; số của bác sĩ sẽ nằm ở phòng khám thử. Bước 6 của kịch bản trình diễn ("số đo thật") vì vậy phải lấy từ phòng khám thử hoặc từ biên bản: việc của `M0-DEMO`.
 - **Chờ chủ dự án trước buổi thử:** Q15 (chuyên khoa của ba bác sĩ), Q16 (máy cục bộ hay staging; BFF bản M0 chỉ nghe trên localhost nên hiện chỉ chạy được trên một máy), Q17, Q18.
 
-**M0-6 (ổn định khi trình diễn): kịch bản, bài diễn tập tự động và nhãn trung thực cho số "Thời gian khám".** Ba việc đã làm bằng code (diễn tập hai lần với người thật và máy dự phòng vật lý vẫn cần người, trước 13/11):
+**M0-6 (ổn định khi trình diễn): kịch bản, bài diễn tập tự động và nhãn trung thực cho số "Thời gian khám".** Ba việc đã làm bằng code (diễn tập hai lần với người thật và máy dự phòng vật lý vẫn cần người, trước buổi trình diễn):
 - **Kịch bản 10 phút** `docs/kich-ban-trinh-dien.md`: chia theo phút, mỗi nhịp ghi ai nói gì / mở màn nào / bấm gì / số nào hiện (lấy từ kỳ vọng đã đo) / câu trả lời sẵn cho câu hỏi nhà đầu tư. Bám luồng lõi (tiếp đón → hàng chờ → khám → kê đơn có quy tắc → in A5+QR → liên thông) + một nhịp ngoại tuyến + một nhịp Thời gian khám/Nhật ký. Nêu rõ nhịp mô phỏng (ký số, cổng quốc gia, Zalo) kèm **câu nói nguyên văn** để không ai hiểu nhầm là tích hợp thật.
 - **Bài diễn tập tự động** `pnpm demo:rehearsal` (`infra/demo-rehearsal.mjs` chạy `apps/clinic-web/e2e/demo-rehearsal.mjs`): chạy trên **bản build** (`vite preview`, http://127.0.0.1:4173), không phải bản dev. Nạp một cặp phòng khám demo mới + BFF riêng (cổng 8114) nên không đụng hai phòng khám demo dùng chung, rồi đi hết **7 nhịp của kịch bản 5.3** bằng giao diện: tìm theo tên không dấu/4 số cuối và cấp số, khám + cảnh báo + Ký & In + A5 (PDF một trang), liên thông (chèn lỗi cổng, tự gửi lại), ngắt mạng trên một máy rồi đồng bộ (đúng 1 bệnh nhân/lượt khám/đơn), cách ly + nhật ký không PII, Thời gian khám kèm nhãn mô phỏng, trang "Phạm vi" và bảng T1–T10. Thoát mã khác 0 nếu một nhịp hỏng. Không quay video. Phần không tự động hóa được: chi phí hạ tầng theo số đo, thư cam kết/rủi ro/phương án B, máy in thật.
-- **Nhãn trung thực cho số Thời gian khám** (giải chính "Phát hiện ngoài phạm vi, chưa sửa" ở trên): `Metrics.tsx` thêm dòng nhãn nói số p50/p90 tính từ dữ liệu demo mô phỏng, không phải số đo M0-1 với bác sĩ thật; `Scope.tsx` thêm dòng M0-1 chưa đo vào mục "Chưa làm". Bài e2e `visit.mjs` kiểm cả hai; đã chứng minh đỏ khi gỡ từng nhãn rồi xanh lại khi khôi phục.
+- **Nhãn trung thực cho số Thời gian khám** (giải chính "Phát hiện ngoài phạm vi, chưa sửa" ở trên): `Metrics.tsx` thêm dòng nhãn nói số p50/p90 tính từ dữ liệu demo mô phỏng, không phải số đo M0-1 với bác sĩ thật; `Scope.tsx` thêm dòng M0-1 chưa đo vào mục "Chưa làm". Cả hai chỉ hiện khi số đo đúng là từ dữ liệu demo (chế độ demo; không ở phòng khám thử M0-1 `thu-m0-1` và đường `AUTH_MODE=real`, nơi số là thật; `src/metricsSource.ts`). Bài e2e `visit.mjs` kiểm cả hai, và kiểm phòng khám thử M0-1 không có nhãn; đã chứng minh đỏ khi gỡ từng nhãn rồi xanh lại khi khôi phục.
 - **Nhịp ngoại tuyến:** kịch bản yêu cầu ngắt mạng **chỉ** bằng tắt Wi-Fi hoặc DevTools → Network → Offline (cùng cơ chế `context.setOffline` của bài tự động), **cấm** dừng container hoặc chặn cổng. Lỗi "Mất mạng không tự thoát khi hàng đợi rỗng" đã được sửa ở `main` (ứng dụng thăm dò `GET /api/health`, bài `e2e:offline` kiểm); nếu thanh trên vẫn kẹt thì "Thử kết nối lại" hoặc F5.
 
 Sau M0-THU [Đã đo, 03/10/2026, cùng máy dev]: kiểu đạt cả 8 gói; 481 kiểm thử đơn vị (thêm 13 ở gói `trial`, 32 ở `clinic-web`, 12 ở BFF); 41 kiểm thử tích hợp (không đổi). Các bài e2e trên phòng khám demo (`pnpm e2e`, `pnpm e2e:cycles`) không chạy lại trên máy dev ở phiên này: CI chạy (kết quả ở gạch đầu dòng "CI của PR #13" phía trên). Gói JS của bản build không đổi (514,9 KB, nén 165,2 KB): bộ ca chỉ được kiểm thử và script dùng, không vào giao diện.
@@ -1490,7 +1490,7 @@ Agent đọc mục này trước khi làm bất kỳ việc nào ở 11.4.
 | M0-S3.5c | Đưa hai bản sửa của lát 5 (PR #7, #9) về `main` | M0 | — | ⏳ | | |
 | QT11-V12 | Soạn quy trình phòng khám v1.2 gửi chủ phòng khám | M0 | — | 🔍 Chờ duyệt | `D:\My Documents D\UNIGIS\PM\Quy-trinh-phong-mach-PHONGMACH-v1.2.docx` | |
 | M0-1 | Phiên thử 3 bác sĩ thật, đo p50/p90 | M0 | Cần 3 bác sĩ | 👤 | | |
-| M0-6 | Diễn tập trình diễn, bản dự phòng | M0 | Chủ dự án bỏ treo | ⏸ | | |
+| M0-6 | Diễn tập trình diễn, bản dự phòng (phần code; quay video, diễn tập hai lần với người và máy dự phòng vật lý là 👤) | M0 | — | 🔍 Chờ duyệt | #36 | |
 | GO-1311 | Họp đi/không đi 13/11, gói bằng chứng T1–T10 | M0 | — | 👤 | | |
 | CHOT-Q | Chốt Q19–Q24 với chủ phòng khám và PO | Trước M1-S1 | QT11-V12 | 👤 | | |
 | Q-ROW | Chữa gốc chuyện dòng hàng chờ bị dựng lại liên tục | M1-S1 | — | ⏳ | | |
@@ -1658,20 +1658,20 @@ Ranh giới (không đụng)
 
 ##### M0-6 — Diễn tập trình diễn, bản dự phòng
 
-Đang treo theo quyết định chủ dự án. Chỉ chạy khi chủ dự án bỏ treo.
+Chủ dự án đã bỏ treo. Phần code ở PR #36 (nhánh `feat/m0-6-demo-rehearsal`, đã rebase lên `main` và đẩy); prompt dưới đây giữ để đối chiếu.
 
 ```text
 [M0-6] Làm theo "Quy ước chung" ở docs/ke-hoach-trien-khai.md mục 11.2.
 
 Mục tiêu
-Phần mã đã viết nằm ở nhánh cục bộ `feat/m0-6-demo-rehearsal` (worktree
-`.worktrees/m0-6-demo-rehearsal`, chưa đẩy): kịch bản 10 phút, lệnh `pnpm demo:rehearsal`,
+Phần mã đã viết nằm ở nhánh `feat/m0-6-demo-rehearsal` (PR #36, worktree
+`.worktrees/m0-6-demo-rehearsal`): kịch bản 10 phút, lệnh `pnpm demo:rehearsal`,
 nhãn cho số "Thời gian khám". Rebase nhánh đó lên `main` hiện tại, cho bài diễn tập tự động
 chạy hết kịch bản ở mục 5.3 trên bản build (không phải bản dev), và viết danh sách kiểm tra
 cho máy dự phòng.
 
 Đầu vào cần có trước
-- Chủ dự án đã bỏ treo việc này.
+- Chủ dự án đã bỏ treo việc này (đã có).
 
 Tiêu chí xong (đo được)
 - `pnpm demo:rehearsal` xanh 2 lần liên tiếp.
