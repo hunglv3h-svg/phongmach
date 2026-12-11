@@ -46,12 +46,32 @@ Nguyên nhân gốc (suy từ mã, khớp với triệu chứng; chưa gắn log
 
 Không do PR #35: `git diff a18d568^1 8053a29` không đổi `local/client.ts`, `local/sync.ts`, `print.ts`, `useLocalStore.ts`, `offline-conflict.mjs`; `api.ts` chỉ thêm kiểu và lời gọi mới, `App.tsx` chỉ thêm prop `mode` cho `Shell`. Đây là cuộc đua có sẵn trong đường ký khi hết phiên (OFF-8), nằm ngoài phạm vi đặt lịch/nhắc giờ. Lần chạy đối chứng ở `cd12c7f` phía trên đã xác nhận điều này.
 
+## Ca âm S1: client không được tự đặt priority khi đăng ký từ xa
+
+Bản sửa: commit `aa83069` (có trong main), `services/bff/src/routes/clinical.ts`, route `POST /api/queue`: `const priority = remote ? 'appointment' : body.priority;`. Trước bản sửa, route chỉ đặt `appointment` khi client KHÔNG gửi `priority` (`remote && !clientSentPriority ? 'appointment' : body.priority`), nên phụ tá gửi `remote: true, priority: 'urgent'` là chen được hàng.
+
+| Lớp | Ca âm | Có sẵn / mới | Khẳng định |
+|---|---|---|---|
+| Integration (Medplum thật) | `services/bff/test/integration/remote.test.ts`, ca "đăng ký từ xa LUÔN là appointment: phụ tá gửi priority:urgent vẫn bị ép về appointment (chống chen hàng)" | có sẵn (thêm cùng `aa83069`) | 201, `status = planned-remote`, `item.priority = appointment`, và Encounter đọc thẳng từ Medplum có mã priority `appointment` |
+| e2e (Chromium + BFF + Medplum thật) | `apps/clinic-web/e2e/visit.mjs`, bước 28 "ca âm S1: phụ tá đăng ký từ xa kèm priority:urgent -> server bỏ qua, lượt vẫn là appointment" | MỚI, commit `d514285` | phiên `noi-assistant` gọi `POST /api/queue` với `remote: true, priority: 'urgent'`: 201, `status = planned-remote`, `item.priority = appointment`, và `GET /api/queue` đọc lại cũng là `appointment` |
+
+Trước bước này e2e không có ca nào gửi `priority` kèm `remote: true` (chỉ có `regRemote` không gửi priority), nên ca e2e là mới. `e2e:visit` giờ có 30 bước (trước là 29).
+
+Chứng minh đỏ/xanh (11/12/2026, cùng stack riêng 8303/8130, e2e trên bản build 5391):
+
+| Bước | Mã server | Integration `remote.test.ts` | e2e `e2e:visit` | Bằng chứng |
+|---|---|---|---|---|
+| ĐỎ | hunk của `aa83069` tạm hoàn tác trong `clinical.ts` (chưa commit), BFF khởi động lại | exit 1: 1 fail / 11 pass; `expected 'urgent' to be 'appointment'` ở `remote.test.ts:102` | exit 1: 27 pass, hỏng ở bước 28; `actual 'urgent'`, `expected 'appointment'` ở `visit.mjs:563` | `s1-red.txt` (có kèm `git diff` của hunk đã gỡ) |
+| XANH | `git checkout -- services/bff/src/routes/clinical.ts`, BFF khởi động lại | exit 0: 12/12 pass | exit 0: 30/30 pass | `s1-green.txt` |
+
+Sau khi khôi phục, `git diff --stat -- services/bff/src` rỗng (ghi trong `s1-green.txt`): mã server về đúng nguyên trạng. Không gặp HTTP 429 (giữa các lần chạy có chờ 65 giây). Lệnh integration dùng `pnpm --filter @phongmach/bff exec vitest run --config vitest.integration.config.ts test/integration/remote.test.ts` để chạy đúng tệp có ca S1. BFF khởi động lại bằng `logs/start-bff.ps1` (cùng biến môi trường như `env-plan.md`, log `logs/bff-s1-red.log`, `logs/bff-s1-green.log`).
+
 ### Stack đang chạy (để bước S1 dùng tiếp)
 
 | Thành phần | Địa chỉ | PID / tên |
 |---|---|---|
 | Medplum | `http://localhost:8303` | compose project `phongmach-medplum-e2es1` |
-| BFF | `http://127.0.0.1:8130` | PID 24404 (node) |
+| BFF | `http://127.0.0.1:8130` | khởi động lại ở bước S1 bằng `logs/start-bff.ps1 -Tag s1-green`: chuỗi PID 43024 (node server) ← 32112 ← 41900 ← 32864 ← 40944 ← 18976 (vỏ pwsh). PID 24404 cũ đã tắt |
 | Web Vite dev | `http://127.0.0.1:5390` | PID 18144 (node), vỏ pwsh 30944 |
 | Web bản build (preview) | `http://127.0.0.1:5391` | PID 43848 (node), vỏ pwsh 39804 |
 Đối chứng `cd12c7f` (BFF 8131, Vite dev 5392) đã tắt theo PID và worktree tạm `.worktrees/pre35-dev` đã gỡ (`git worktree remove`) sau khi chạy xong.
@@ -59,7 +79,7 @@ Không do PR #35: `git diff a18d568^1 8053a29` không đổi `local/client.ts`, 
 Tắt (chỉ của phiên này, theo PID, không theo tên tiến trình):
 
 ```powershell
-Stop-Process -Id 24404, 18144, 30944, 43848, 39804
+Stop-Process -Id 43024, 32112, 41900, 32864, 40944, 18976, 18144, 30944, 43848, 39804
 docker compose -p phongmach-medplum-e2es1 --project-directory infra/medplum/.stack-e2es1 -f infra/medplum/docker-compose.yml down        # giữ volume
 # Xóa hẳn khi xong việc:
 docker compose -p phongmach-medplum-e2es1 --project-directory infra/medplum/.stack-e2es1 -f infra/medplum/docker-compose.yml down -v; Remove-Item -Recurse infra/medplum/.stack-e2es1
