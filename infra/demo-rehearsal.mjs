@@ -6,14 +6,20 @@
 //   3. chạy một BFF riêng (DEMO_AUTH=1, chỉ localhost, cổng 8114) và `vite preview` của bản build ở http://127.0.0.1:4173
 //      trỏ /api tới BFF đó;
 //   4. chạy apps/clinic-web/e2e/demo-rehearsal.mjs: đi hết 7 nhịp của kịch bản ở mục 5.3 của docs/ke-hoach-trien-khai.md;
-//   5. dừng hai tiến trình vừa chạy. Script chỉ dừng tiến trình do chính nó chạy; thoát mã khác 0 nếu một nhịp hỏng.
+//   5. dừng hai tiến trình vừa chạy. Script chỉ dừng tiến trình do chính nó chạy; thoát mã khác 0 nếu một nhịp hỏng;
+//   6. chạy xanh thì xóa cặp phòng khám tạm (`pnpm demo:rehearsal:clean`: thu hồi tài khoản máy, `$expunge` hai Project, xóa tệp
+//      phòng khám tạm và nhật ký truy cập). Chạy đỏ thì giữ lại để xem; lần chạy sau dọn trước khi nạp cặp mới.
 //
 //   pnpm demo:rehearsal                    (cần stack Medplum đang chạy; không cần BFF hay giao diện chạy sẵn)
+//   pnpm demo:rehearsal:clean              (dọn tay cặp phòng khám tạm còn lại sau một lần chạy đỏ)
+//
+// Cần tài khoản siêu quản trị Medplum để tạo và xóa Project: MEDPLUM_ADMIN_EMAIL/MEDPLUM_ADMIN_PASSWORD hoặc .env của stack
+// (infra/medplum/admin-credentials.mjs). Mỗi lần chạy đăng nhập siêu quản trị 2 lần (nạp, dọn), cách nhau vài phút.
 //
 // Biến môi trường: DEMO_BFF_PORT (8114), DEMO_WEB_PORT (4173), DEMO_SKIP_BUILD=1, DEMO_SEED_PATIENTS (mặc định 12), MEDPLUM_URL, CHROMIUM_PATH.
 // Dữ liệu hoàn toàn là giả. BFF chạy ở chế độ demo (chưa có xác thực thật), chỉ nghe trên localhost.
 import { spawn, spawnSync } from 'node:child_process';
-import { closeSync, mkdirSync, openSync, readFileSync, rmSync } from 'node:fs';
+import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync } from 'node:fs';
 import { createConnection } from 'node:net';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -26,6 +32,9 @@ const WEB_PORT = Number(process.env.DEMO_WEB_PORT ?? 4173);
 const BFF = `http://127.0.0.1:${BFF_PORT}`;
 const WEB = `http://127.0.0.1:${WEB_PORT}`;
 const TENANTS_FILE = join(WORK, 'tenants.json');
+const AUDIT_FILE = join(WORK, 'audit.ndjson');
+// Lệnh dọn chỉ đọc đúng TENANTS_FILE ở trên (services/bff/scripts/demo-rehearsal-clean.ts).
+const CLEAN = ['--filter', '@phongmach/bff', 'demo-rehearsal:clean'];
 // pnpm trên Windows là tệp .cmd: phải gọi qua shell. Hai tiến trình chạy lâu thì gọi thẳng node (một tiến trình, dừng gọn trên mọi hệ điều hành).
 const SHELL = process.platform === 'win32';
 const say = (msg) => console.log(`▶ ${msg}`);
@@ -66,17 +75,23 @@ function launch(name, cwd, args, env) {
   children.push(child);
   return { child, log };
 }
+const READY_TRIES = 120;
+const READY_FETCH_MS = 2000;
+const READY_PAUSE_MS = 500;
 async function ready(url, { child, log }, what) {
-  for (let i = 0; i < 120; i++) {
+  const from = Date.now();
+  for (let i = 0; i < READY_TRIES; i++) {
     if (child.exitCode !== null) fail(`${what} đã thoát (mã ${child.exitCode})`, [log]);
     try {
-      if ((await fetch(url, { signal: AbortSignal.timeout(2000) })).ok) return;
+      if ((await fetch(url, { signal: AbortSignal.timeout(READY_FETCH_MS) })).ok) return;
     } catch {
       // chưa lên
     }
-    await new Promise((r) => setTimeout(r, 500));
+    await new Promise((r) => setTimeout(r, READY_PAUSE_MS));
   }
-  fail(`${what} không sẵn sàng ở ${url} sau 60 giây`, [log]);
+  // Mỗi lần thử chờ tối đa READY_FETCH_MS rồi nghỉ READY_PAUSE_MS, nên thời gian thật nằm giữa hai mốc: in cả số đã chờ.
+  const ceiling = (READY_TRIES * (READY_FETCH_MS + READY_PAUSE_MS)) / 1000;
+  fail(`${what} không sẵn sàng ở ${url} sau ${READY_TRIES} lần thử (đã chờ ${seconds(from)}, trần ${ceiling} giây)`, [log]);
 }
 process.on('SIGINT', () => (stopAll(), process.exit(130)));
 process.on('SIGTERM', () => (stopAll(), process.exit(143)));
@@ -86,15 +101,22 @@ mkdirSync(WORK, { recursive: true });
 for (const [port, name] of [[BFF_PORT, 'DEMO_BFF_PORT'], [WEB_PORT, 'DEMO_WEB_PORT']]) {
   if (await portBusy(port)) fail(`Cổng ${port} đang do một tiến trình khác giữ. Script không dừng tiến trình lạ: đặt ${name} sang một cổng trống.`);
 }
-// Mỗi lần chạy một cặp phòng khám mới: bỏ tệp phòng khám của lần trước (seed chỉ tạo khi tệp chưa có). Dự án Medplum cũ để nguyên.
+// Mỗi lần chạy một cặp phòng khám mới (seed chỉ tạo khi tệp chưa có). Lần trước còn để lại cặp phòng khám (chạy đỏ, hoặc bị ngắt):
+// xóa nó trong Medplum trước. Dọn lỗi thì chỉ cảnh báo, không chặn buổi diễn tập: hai Project cũ còn lại, dọn sau bằng tay.
+if (existsSync(TENANTS_FILE)) {
+  const r = spawnSync('pnpm', CLEAN, { cwd: ROOT, stdio: 'inherit', shell: SHELL });
+  if (r.status !== 0) console.warn(`⚠ Không dọn được cặp phòng khám tạm của lần trước (mã ${r.status}); hai Project đó còn lại trong Medplum.`);
+}
+// Nhật ký truy cập đi cùng tệp phòng khám: không để sự kiện của lần trước lọt vào khẳng định nhật ký của lần này.
 rmSync(TENANTS_FILE, { force: true });
+rmSync(AUDIT_FILE, { force: true });
 run('nạp hai phòng khám demo mới', ['--filter', '@phongmach/bff', 'seed'], { env: { ...process.env, TENANTS_FILE, SEED_PATIENTS: process.env.DEMO_SEED_PATIENTS ?? '12' } });
 if (process.env.DEMO_SKIP_BUILD === '1') say('bỏ qua build (DEMO_SKIP_BUILD=1): dùng apps/clinic-web/dist đang có');
 else run('build giao diện', ['--filter', '@phongmach/clinic-web', 'build']);
 const started = Date.now();
 // OUTBOX_*: rút ngắn thời gian chờ thử lại của hộp thư đi để nhịp "chèn lỗi cổng rồi tự gửi lại" không phải chờ nhiều giây.
 const bff = launch('bff', BFF_DIR, ['--import', 'tsx', 'src/server.ts'], {
-  AUTH_MODE: 'demo', DEMO_AUTH: '1', PORT: String(BFF_PORT), TENANTS_FILE, AUDIT_FILE: join(WORK, 'audit.ndjson'), OUTBOX_BASE_MS: '500', OUTBOX_CAP_MS: '2000',
+  AUTH_MODE: 'demo', DEMO_AUTH: '1', PORT: String(BFF_PORT), TENANTS_FILE, AUDIT_FILE, OUTBOX_BASE_MS: '500', OUTBOX_CAP_MS: '2000',
 });
 // `vite preview` phục vụ thư mục dist (bản build), KHÔNG phải `vite` (bản dev).
 const web = launch('web', WEB_DIR, [join('node_modules', 'vite', 'bin', 'vite.js'), 'preview', '--host', '127.0.0.1', '--port', String(WEB_PORT), '--strictPort'], { BFF_URL: BFF, PREVIEW_PORT: String(WEB_PORT) });
@@ -106,5 +128,6 @@ const test = spawn(process.execPath, [join(WEB_DIR, 'e2e', 'demo-rehearsal.mjs')
 children.push(test);
 const code = await new Promise((resolve) => test.on('exit', (c) => resolve(c ?? 1)));
 say(`bài diễn tập: ${seconds(testStarted)}; cả lần chạy: ${seconds(total)}`);
-if (code !== 0) fail(`bài diễn tập đỏ (mã ${code}); log của BFF và giao diện ở ${WORK}`);
+if (code !== 0) fail(`bài diễn tập đỏ (mã ${code}); log của BFF và giao diện ở ${WORK}. Cặp phòng khám tạm được giữ để xem; lần chạy sau tự dọn, hoặc chạy pnpm demo:rehearsal:clean`);
 stopAll();
+run('xóa cặp phòng khám tạm (thu hồi tài khoản máy, xóa hai Project)', CLEAN);
