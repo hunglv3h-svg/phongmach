@@ -1,0 +1,10 @@
+{
+  "verdict": "APPROVED",
+  "findings": [
+    "[confirmed, không chặn] Thân commit 13fdf83 còn mô tả thiết kế cũ (13 nhịp trên :8081, RECORD_VIDEO, mode-loss). Reword trước khi mở PR (nhánh chưa đẩy) hoặc squash; mô tả PR phải ghi đúng: 7 nhịp, 25 bước, bản build 4173, không quay video.",
+    "[confirmed, không chặn] Chưa có bằng chứng ĐỎ riêng cho assert nhãn ở bước 22/23 của e2e/demo-rehearsal.mjs; ghi vào mô tả PR theo 11.2 mục 4.",
+    "[confirmed, không chặn] Bước tracker 🔍 Chờ duyệt và sinh .docx (11.2 mục 7–8) chưa làm vì mục 11, trang-thai-chuc-nang.md, scripts/md-to-docx.py không có trên main (chỉ ở 1a5ba3f); ghi vào mô tả PR để chủ dự án quyết định.",
+    "[likely, không chặn] docs/ke-hoach-trien-khai.md: đoạn '**M0-6 (ổn định khi trình diễn)...**' chèn ngay sau gạch đầu dòng '- **Chờ chủ dự án...**' không có dòng trống nên có thể bị dựng thành phần tiếp của mục danh sách; thêm một dòng trống."
+  ],
+  "reviewDoc": "d:\\My Documents D\\UNIGIS\\PM\\phongmach\\.agents\\tasks\\phongmach-m0-6-demo-rehearsal-2026-10-16\\review.md"
+}

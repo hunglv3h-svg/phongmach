@@ -1,0 +1,10 @@
+{
+  "url": "https://github.com/hunglv3h-svg/phongmach/pull/26",
+  "number": 26,
+  "title": "T-IDP: xac thuc nhan vien that (Option B, MFA/TOTP) thay DEMO_AUTH=1",
+  "branch": "t-idp-design",
+  "base": "main",
+  "state": "OPEN",
+  "repository": "hunglv3h-svg/phongmach",
+  "host": "github.com"
+}
