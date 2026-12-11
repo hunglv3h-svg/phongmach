@@ -101,6 +101,13 @@ jobs:
         run: pnpm e2e:cycles
         env:
           CYCLES_SKIP_BUILD: '1'
+      # M0-6: tự nạp cặp phòng khám tạm, chạy BFF riêng ở 8114 và bản build ở 4175 (4173 đang do bước trên giữ; dùng lại dist),
+      # đi hết 7 nhịp kịch bản 5.3 (25 bước), rồi xóa cặp phòng khám tạm. Đăng nhập siêu quản trị 2 lần (nạp, dọn), cách nhau vài phút.
+      - name: Diễn tập trình diễn M0-6 (7 nhịp, 25 bước, trên bản build)
+        run: pnpm demo:rehearsal
+        env:
+          DEMO_SKIP_BUILD: '1'
+          DEMO_WEB_PORT: '4175'
       - name: Ảnh chụp màn hình
         if: always()
         uses: actions/upload-artifact@v4
@@ -114,4 +121,5 @@ jobs:
         run: |
           tail -n 100 "$RUNNER_TEMP/bff.log" || true
           tail -n 100 services/bff/.data/e2e-cycles/bff.log || true
+          tail -n 100 services/bff/.data/demo-rehearsal/bff.log || true
           docker compose -f infra/medplum/docker-compose.yml logs --tail 100 medplum-server
