@@ -1024,7 +1024,7 @@ describe('hẹn lượt sau', () => {
     await e.enqueue([a]);
     await e.run();
     clock.advance(900);
-    session = { ...docSession, token: 'tok-expired' };
+    session = { ...docSession, token: 'tok-expired' }; // scan-secrets: allow — token giả của kiểm thử
     await e.enqueue([b]);
     const release = hold();
     const run = e.run();
