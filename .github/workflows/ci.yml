@@ -30,6 +30,19 @@ jobs:
         run: pnpm scan:secrets
       - run: pnpm build
 
+  docs:
+    name: Bản Word khớp Markdown
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - run: pip install python-docx==1.2.0
+      # Dựng lại .docx từ .md trong bộ nhớ và so phần chữ (đoạn, tiêu đề, dòng bảng) với .docx đã commit; không so byte.
+      - name: So chữ của docs/ke-hoach-trien-khai.docx và trang-thai-chuc-nang.docx với tệp .md
+        run: python scripts/check-docx-sync.py
+
   integration:
     name: Kiểm thử tích hợp với Medplum thật
     runs-on: ubuntu-latest
