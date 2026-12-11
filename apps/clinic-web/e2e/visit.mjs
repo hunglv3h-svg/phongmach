@@ -450,6 +450,15 @@ try {
   const bannerMissing = banner.find((t) => t.startsWith('Chưa có:')) ?? '';
   assert.ok(bannerSimulated && bannerMissing, `dải nhãn thiếu phần "Mô phỏng" hoặc "Chưa có:": ${banner.join(' | ')}`);
   assert.ok(!/ngoại tuyến/i.test(bannerMissing), 'dải nhãn không được ghi ngoại tuyến là chưa có');
+  // "Chưa có" của dải nhãn là bản rút gọn của khối "Chưa làm ở M0", theo cả hai chiều: (a) mỗi mục trên dải nhãn có trong
+  // khối đó; (b) các khoảng trống sản phẩm phải nêu ở dải nhãn (thu tiền, đặt lịch theo khung giờ) có ở CẢ hai nơi.
+  // Không đòi MỌI dòng của khối xuất hiện trên dải nhãn: dải nhãn cố ý không ghi các "phần chưa có" của ngoại tuyến (khẳng định ở trên).
+  const bannerGaps = bannerMissing.replace(/^Chưa có:\s*/, '').split(',').map((t) => t.trim().toLowerCase()).filter(Boolean);
+  for (const gap of bannerGaps) assert.ok(missing.some((t) => t.toLowerCase().includes(gap)), `dải nhãn ghi "chưa có: ${gap}" nhưng khối "Chưa làm ở M0" không có`);
+  for (const gap of [/thu tiền/i, /khung giờ hẹn/i]) {
+    assert.ok(missing.some((t) => gap.test(t)), `khối "Chưa làm ở M0" phải nêu ${gap}`);
+    assert.match(bannerMissing, gap, `dải nhãn "Chưa có" phải nêu ${gap} như khối "Chưa làm ở M0"`);
+  }
   assert.equal(/zalo/i.test(bannerSimulated), simulated.some((t) => /zalo/i.test(t)), 'dải nhãn và trang "Phạm vi" phải xếp Zalo vào cùng một nhóm (mô phỏng hay không)');
   assert.equal(/zalo/i.test(bannerMissing), !simulated.some((t) => /zalo/i.test(t)), 'Zalo chưa có phần mô phỏng thì dải nhãn phải ghi là chưa có');
   // Zalo gửi ĐƠN (M0-ZALO): bản xem trước nằm ở "Mô phỏng"; "Chưa làm" chỉ nêu phần còn thiếu (gửi thật).
@@ -507,7 +516,7 @@ try {
   await api('POST', `/api/visits/${later.id}/open`); // bác sĩ khám người đến sau (in-progress)
   await api('POST', `/api/queue/${n.id}/checkin`); // N tới quầy, check-in sau no-show
   const order = (await api('GET', '/api/queue')).json.items.filter((i) => i.status === 'waiting').map((i) => i.id);
-  // N (vừa quay lại, có checkedInAt) đứng NGAY sau ca đang khám, trước mọi người chờ số lớn hơn cùng chuyên khoa.
+  // N (quay lại sau khi lỡ lượt, có returnedAt) đứng NGAY sau ca đang khám, trước mọi người chờ số lớn hơn cùng chuyên khoa.
   assert.equal(order[0], n.id, 'người quay lại sau no-show phải đứng đầu hàng chờ (ngay sau ca đang khám cùng chuyên khoa)');
   await page.getByTestId('tab-queue').click();
   await page.getByTestId('waiting').getByTestId('queue-row').filter({ hasText: nName }).first().waitFor();
