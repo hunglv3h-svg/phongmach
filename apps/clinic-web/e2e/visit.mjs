@@ -468,7 +468,27 @@ try {
   assert.ok(missing.some((t) => /đặt lịch/.test(t) && /nhắc lịch/.test(t)), 'đặt lịch, nhắc lịch vẫn ở "Chưa làm ở M0"');
   assert.match(bannerSimulated, /Zalo \(chỉ xem trước\)/, 'dải nhãn phải ghi Zalo là mô phỏng, chỉ xem trước');
   await shot('20-scope');
-  ok('trang "Phạm vi": ngoại tuyến nằm ở "Đã làm thật", Zalo (chỉ xem trước) ở "Mô phỏng", phần còn thiếu của chúng ở "Chưa làm ở M0"; dải nhãn khớp với trang (tiêu chí M0-5)');
+  // M0-6: ở phòng khám thử M0-1 (`thu-m0-1`, bác sĩ thật) số đo là thật, nên KHÔNG có nhãn "dữ liệu demo mô phỏng" ở "Thời gian khám"
+  // và không có dòng M0-1 ở "Chưa làm". Giao diện chọn nhãn theo chế độ BFF và slug phòng khám của phiên (src/metricsSource.ts); bài này
+  // không nạp phòng khám thử, nên mở một context riêng với chính phiên này mang slug `thu-m0-1` (máy chủ vẫn trả số của phòng Nội).
+  const trialAuth = await page.evaluate(() => ({ ...JSON.parse(sessionStorage.getItem('phongmach.auth')), tenant: { slug: 'thu-m0-1', name: 'Phòng khám thử M0-1' } }));
+  const trialContext = await browser.newContext({ viewport: { width: 1280, height: 900 }, locale: 'vi-VN' });
+  try {
+    await trialContext.addInitScript((auth) => sessionStorage.setItem('phongmach.auth', JSON.stringify(auth)), trialAuth);
+    const trial = await trialContext.newPage();
+    await trial.goto(BASE);
+    await trial.locator('.demo-banner').waitFor(); // dải nhãn chỉ hiện khi đã biết chế độ BFF
+    await trial.getByTestId('tab-metrics').click();
+    await trial.getByTestId('metrics-table').waitFor();
+    assert.equal(await trial.getByTestId('metrics-demo-note').count(), 0, 'phòng khám thử M0-1 không được có nhãn "dữ liệu demo mô phỏng"');
+    await trial.getByTestId('tab-scope').click();
+    const trialMissing = await trial.getByTestId('scope').locator('section[aria-label="Chưa làm ở M0"] li').allInnerTexts();
+    assert.ok(trialMissing.length > 0, 'trang "Phạm vi" của phòng khám thử phải có khối "Chưa làm ở M0"');
+    assert.equal(trialMissing.filter((t) => /M0-1/.test(t)).length, 0, 'phòng khám thử M0-1 không được có dòng "M0-1 chưa đo, số từ dữ liệu demo"');
+  } finally {
+    await trialContext.close();
+  }
+  ok('trang "Phạm vi": ngoại tuyến nằm ở "Đã làm thật", Zalo (chỉ xem trước) ở "Mô phỏng", phần còn thiếu của chúng ở "Chưa làm ở M0"; dải nhãn khớp với trang (tiêu chí M0-5); phòng khám thử M0-1 không có nhãn "dữ liệu demo"');
 
   // ================================================================== Máy tính bảng ngang
   await logout();
