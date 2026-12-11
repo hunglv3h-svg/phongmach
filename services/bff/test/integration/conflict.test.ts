@@ -19,7 +19,8 @@ import { MedplumClinicStore, MedplumTenants } from '../../src/medplum.js';
 import { runOutboxOnce } from '../../src/outbox.js';
 import { SessionService } from '../../src/session.js';
 import { parseTenantsFile, type Tenant } from '../../src/tenants.js';
-import { MEDPLUM_URL, adminClient, createTenantProject, tenantClient } from '../../scripts/medplum-admin.js';
+import { ADMIN_LOGIN_MAX_WAIT_MS, MEDPLUM_URL, createTenantProject, tenantClient } from '../../scripts/medplum-admin.js';
+import { sharedAdminClient } from './admin.js';
 
 const RUN = Math.random().toString(36).slice(2, 8);
 /** Số lời tạo bệnh nhân cùng lúc mỗi vòng và số vòng tối đa của bài tái hiện (hạn mức một tài khoản máy: 50.000 điểm/phút). */
@@ -207,7 +208,7 @@ async function parts(slug: Slug, v: { id: string; uuid: string }) {
 const outbox = (slug: Slug) => runOutboxOnce({ tenants: [slug], stores: async (s) => stores[s]!, gateway: simulator, audit, now: () => new Date(Date.now() + 1) });
 
 beforeAll(async () => {
-  const admin = await adminClient();
+  const admin = await sharedAdminClient();
   const conflict: ConflictRetry = {
     ...DEFAULT_CONFLICT_RETRY,
     onRetry: (info) => void tap.retried.push(info),
@@ -230,7 +231,7 @@ beforeAll(async () => {
   });
   app = buildApp({ mode: 'demo', tenants, stores: async (slug) => stores[slug]!, audit, sessions: new SessionService('i'.repeat(40), 60), simulator, logLevel: 'silent' });
   for (const u of tenants.users) tokens[u.id] = (await app.inject({ method: 'POST', url: '/api/session', payload: { tenant: u.tenant, userId: u.id } })).json().token;
-}, 90_000);
+}, 90_000 + ADMIN_LOGIN_MAX_WAIT_MS);
 afterAll(async () => app?.close());
 beforeEach(() => tap.reset());
 

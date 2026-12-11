@@ -38,6 +38,27 @@ export const EXTENSIONS = {
   claimedAt: 'urn:phongmach:ext:nhan-viec-luc',
   lastError: 'urn:phongmach:ext:loi-gan-nhat',
   followUpDays: 'urn:phongmach:ext:tai-kham-sau-ngay',
+  /** Nguồn của lượt khám: 'remote' cho đăng ký từ xa. Ghi lúc tạo, giữ nguyên suốt vòng đời (kể cả sau check-in). */
+  origin: 'urn:phongmach:ext:nguon-dang-ky',
+  /** Mốc lễ tân check-in vật lý một lượt đăng ký từ xa (planned → arrived). Để xếp "ngay sau ca đang khám". */
+  checkedInAt: 'urn:phongmach:ext:check-in-luc',
+  /** Mốc bác sĩ gọi tiếp mà lượt đăng ký từ xa chưa có mặt tại quầy (no-show tạm). */
+  noShowAt: 'urn:phongmach:ext:chua-co-mat',
+  /**
+   * Mốc khách quay lại quầy SAU KHI đã lỡ lượt (có `noShowAt` lúc check-in). Dấu hiệu bền, duy nhất để `sortQueue` cho chen
+   * ngay sau ca đang khám; khách đăng ký từ xa tới đúng lượt không có extension này và giữ thứ tự theo số.
+   */
+  returnedAt: 'urn:phongmach:ext:quay-lai-sau-lo-luot',
+  /** Số tin nhắc đã gửi cho lượt (chống spam: trần số tin). */
+  reminderSentCount: 'urn:phongmach:ext:nhac-so-tin',
+  /** Thời điểm gửi tin nhắc gần nhất (chống spam: im lặng tối thiểu). */
+  reminderLastSentAt: 'urn:phongmach:ext:nhac-gui-luc',
+  /** ETA đã báo khách ở tin gần nhất (so sánh ngưỡng lệch). */
+  reminderLastEtaAt: 'urn:phongmach:ext:nhac-eta-da-bao',
+  /** Đã gửi mốc "sắp tới lượt" chưa (gửi một lần). */
+  reminderSentSoon: 'urn:phongmach:ext:nhac-da-bao-sap-toi',
+  /** Đã gửi mốc "đã qua lượt, mời quay lại" chưa (gửi một lần). */
+  reminderSentMissed: 'urn:phongmach:ext:nhac-da-bao-qua-luot',
 } as const;
 
 /**
