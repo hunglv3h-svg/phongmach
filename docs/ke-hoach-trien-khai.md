@@ -1463,7 +1463,7 @@ Mục này gom **mọi việc còn phải làm** (từ mục 5.9, 6, 6.4, 7, 8 v
 1. Chọn một việc **⏳** ở bảng 11.3. Việc **🚧** chưa chạy được: giải quyết thứ ghi ở cột "Chặn bởi" trước (thường là một câu hỏi ở mục 9 hoặc một việc khác phải xong trước).
 2. Mở một phiên agent mới (Kiro hoặc Claude Code) ở thư mục dự án, chép **nguyên khối prompt** của việc đó ở 11.4 và dán vào. Prompt nào cũng trỏ về "Quy ước chung" ở 11.2, nên không cần dán thêm gì.
 3. Agent làm xong thì mở PR, tự đổi trạng thái việc thành **🔍 Chờ duyệt** và ghi số PR. Agent **không** tự đánh DONE.
-4. Bạn duyệt và merge PR, rồi đánh **✅ DONE**: trong tệp `docs/ke-hoach-trien-khai.md`, sửa ô "Trạng thái" của việc đó thành `✅ DONE`, ghi ngày vào ô "Ngày DONE", rồi chạy `python scripts/md-to-docx.py docs/ke-hoach-trien-khai.md` để sinh lại bản Word. Hoặc nói với agent: "đánh DONE việc T-XXX, PR #n".
+4. Bạn duyệt và merge PR, rồi đánh **✅ DONE**: trong tệp `docs/ke-hoach-trien-khai.md`, sửa ô "Trạng thái" của việc đó thành `✅ DONE`, ghi ngày merge và commit merge vào ô "Ngày DONE", rồi chạy `python scripts/md-to-docx.py docs/ke-hoach-trien-khai.md` để sinh lại bản Word. Hoặc nói với agent: "đánh DONE việc T-XXX, PR #n".
 5. Bản Word `docs/ke-hoach-trien-khai.docx` được **sinh từ** tệp .md. Sửa thẳng trong Word sẽ mất ở lần sinh lại; muốn sửa nội dung thì sửa tệp .md.
 
 Ký hiệu trạng thái:
@@ -1490,7 +1490,7 @@ Agent đọc mục này trước khi làm bất kỳ việc nào ở 11.4.
 5. **Bất biến của dự án**, không được phá: web không import `@medplum/*`, chỉ BFF gọi Medplum; tenant lấy từ phiên đã ký, không lấy từ tham số; nhật ký truy cập ghi trước khi trả dữ liệu và không chứa dữ liệu cá nhân; ghi nhiều bản ghi phải chạy lại được (`clientUuid` + `ifNoneExist`) và không dựa vào transaction của Medplum (F11); phần mô phỏng phải có nhãn trên màn hình và nằm đúng nhóm ở trang "Phạm vi" (`apps/clinic-web/src/components/Scope.tsx`). Bảng dữ liệu ngoài Medplum (kho, sổ thu…) không có cách ly Project sẵn: mọi bảng có cột phòng khám và mọi truy vấn lọc theo phòng khám lấy từ phiên.
 6. **Lệnh phải xanh:** `pnpm typecheck`, `pnpm test`, `pnpm --filter @phongmach/bff test:integration`, `pnpm e2e` (với `E2E_URL` do `infra/dev-up.sh` in ra). Đụng ngoại tuyến hoặc đồng bộ thì thêm `pnpm e2e:cycles`, ghi hạt giống của mọi lần chạy. Chạy bằng Git Bash.
 7. **Tài liệu.** Cập nhật dòng tương ứng ở `trang-thai-chuc-nang.md`; đổi thiết kế thì cập nhật mục liên quan của kế hoạch này; đổi cách chạy thì cập nhật `README.md`.
-8. **Tracker.** Ở bảng 11.3 của `docs/ke-hoach-trien-khai.md`: đổi trạng thái việc thành `🔍 Chờ duyệt`, ghi số PR. **Không** đánh `✅ DONE`. Rồi chạy `python scripts/md-to-docx.py docs/ke-hoach-trien-khai.md trang-thai-chuc-nang.md` và commit cả hai tệp .docx.
+8. **Tracker.** Bảng 11.3 của `docs/ke-hoach-trien-khai.md` là nguồn trạng thái duy nhất. Khi mở PR: đổi trạng thái việc thành `🔍 Chờ duyệt`, ghi số PR; **không** đánh `✅ DONE` lúc này. Sau khi PR vào `main` (chủ dự án merge, hoặc giao agent đánh DONE như 11.1 bước 4): đổi thành `✅ DONE`, ghi ngày merge và commit merge vào ô "Ngày DONE" (ví dụ `11/12/2026 (8053a29)`). Ở cả hai lần, sửa luôn các chỗ trỏ về bảng này: dòng cùng mã việc ở mục "Tiến độ M0 / việc tiếp theo" của `trang-thai-chuc-nang.md`, ghi chú PR trong các bảng chức năng của tệp đó, và đoạn tóm tắt mới nhất ở mục 5.9 nếu việc thuộc M0. Rồi chạy `python scripts/md-to-docx.py docs/ke-hoach-trien-khai.md trang-thai-chuc-nang.md` và commit cả hai tệp .docx; CI kiểm chữ của `.docx` khớp `.md` bằng `python scripts/check-docx-sync.py`.
 9. **Dừng và hỏi** khi: phải đổi lược đồ IndexedDB, đổi ý nghĩa `clientUuid`, thêm phụ thuộc mới đáng kể, hoặc thấy thiết kế trong prompt không khớp với mã hiện tại.
 10. **Mô tả PR** (tiếng Việt): đã làm gì, đầu ra ĐỎ trước khi sửa (nếu là sửa lỗi), danh sách đột biến, lệnh đã chạy và kết quả, việc chưa làm hoặc làm khác prompt và vì sao.
 
@@ -1719,7 +1719,16 @@ nút và bấm lại tới 30 giây, đếm `c.run.queueClickRetries` rồi in r
 Đầu vào cần có trước
 - PR #30 (M0-S3.5c) đã merge vào `main`. PR đó đổi cách gộp hàng chờ (`mergeQueue` và phần
   khớp id tạm với id máy chủ theo `clientUuid` ở apps/clinic-web/src/local/cache.ts), đúng
-  vùng mã của việc này. Chưa merge thì dừng, không xếp chồng.
+  vùng mã của việc này. Chưa merge thì dừng, không xếp chồng. Đây là ngoại lệ có chủ ý với
+  quy ước 11.2 mục 1 (xếp chồng lên nhánh phụ thuộc): #30 còn mở và đang viết lại đúng phần
+  gộp hàng chờ mà khóa dòng của việc này dựa vào, nên mỗi lần #30 đổi trong lúc duyệt (kể cả
+  lần gộp lại `main` sau #35, #36) sẽ phải làm lại việc này.
+- Máy chủ trả `clientUuid` của lần cấp số trong mỗi mục của `GET /api/queue` (PR #30 thêm
+  trường này, `QueueItem.clientUuid` trong packages/clinical/src/dto.ts). Trường này là tùy
+  chọn: lượt khám không có định danh cấp số, hoặc máy chủ bản cũ, thì không trả, và
+  `mergeQueue` của #30 khi đó không khớp gì. Tiêu chí "cùng phần tử DOM" dưới đây giả định có
+  `clientUuid`; khi không có, dòng được phép dựng lại một lần lúc id tạm đổi sang id máy chủ.
+  Ghi rõ trường hợp này trong mô tả PR.
 
 Hướng tìm gốc (kiểm từng giả thuyết bằng số đo, không đoán)
 - Khóa dòng: `<li key={i.id}>` trong Queue.tsx. Mục cấp số làm trên máy mang id tạm; khi máy
@@ -1731,8 +1740,8 @@ Hướng tìm gốc (kiểm từng giả thuyết bằng số đo, không đoán
 
 Tiêu chí xong (đo được)
 - Kiểm thử thành phần: thăm dò trả dữ liệu y hệt → 0 dòng dựng lại; một lượt đổi trạng thái →
-  chỉ dòng đó đổi; mục cấp số trên máy được máy chủ nhận (id tạm → id máy chủ) → vẫn là cùng
-  phần tử DOM. Đo bằng cách so tham chiếu phần tử trước và sau, hoặc đếm số lần dòng được
+  chỉ dòng đó đổi; mục cấp số trên máy được máy chủ nhận (id tạm → id máy chủ) và máy chủ trả
+  `clientUuid` → vẫn là cùng phần tử DOM. Đo bằng cách so tham chiếu phần tử trước và sau, hoặc đếm số lần dòng được
   mount.
 - Bỏ vòng bấm lại ở offline-cycles.mjs (bấm thẳng một lần như các bước khác), bỏ luôn
   `queueClickRetries` và dòng báo cuối bài. `pnpm e2e:cycles` xanh với hạt giống ngẫu nhiên và
