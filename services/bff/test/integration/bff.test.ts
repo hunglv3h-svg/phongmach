@@ -9,7 +9,7 @@ import { MedplumTenants } from '../../src/medplum.js';
 import { SessionService } from '../../src/session.js';
 import { parseTenantsFile, type Tenant } from '../../src/tenants.js';
 import { backfillSearchKeys } from '../../scripts/backfill-search-keys.js';
-import { MEDPLUM_URL, adminClient, createTenantProject, tenantClient } from '../../scripts/medplum-admin.js';
+import { ADMIN_LOGIN_MAX_WAIT_MS, MEDPLUM_URL, adminClient, createTenantProject, tenantClient } from '../../scripts/medplum-admin.js';
 
 const RUN = Math.random().toString(36).slice(2, 8);
 const letters = (n: number) => Array.from({ length: n }, () => 'abcdefghjkmnpqrstuvwxyz'[randomInt(23)]).join('');
@@ -44,7 +44,7 @@ beforeAll(async () => {
   for (const [tenant, user] of [['a', 'a-owner'], ['a', 'a-assistant'], ['b', 'b-owner']] as const) {
     tokens[user] = (await app.inject({ method: 'POST', url: '/api/session', payload: { tenant, userId: user } })).json().token;
   }
-});
+}, 60_000 + ADMIN_LOGIN_MAX_WAIT_MS);
 afterAll(async () => app?.close());
 
 describe('bệnh nhân qua BFF trên Medplum thật', () => {

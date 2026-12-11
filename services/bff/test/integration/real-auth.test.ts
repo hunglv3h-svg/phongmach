@@ -16,7 +16,7 @@ import { MedplumTenants } from '../../src/medplum.js';
 import { SessionService } from '../../src/session.js';
 import { SqliteSessionStore } from '../../src/sessionStore.js';
 import { parseTenantsFile, type Tenant } from '../../src/tenants.js';
-import { MEDPLUM_URL, adminClient, createTenantProject } from '../../scripts/medplum-admin.js';
+import { ADMIN_LOGIN_MAX_WAIT_MS, MEDPLUM_URL, adminClient, createTenantProject } from '../../scripts/medplum-admin.js';
 
 const RUN = Math.random().toString(36).slice(2, 8);
 const TOTP_ENC_KEY = 'k'.repeat(40);
@@ -81,7 +81,7 @@ beforeAll(async () => {
     expect(mfa.statusCode).toBe(200);
     tokens[byLogin[loginId]!] = mfa.json().token;
   }
-}, 60_000);
+}, 60_000 + ADMIN_LOGIN_MAX_WAIT_MS);
 
 afterAll(async () => {
   await app?.close();

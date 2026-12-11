@@ -12,12 +12,14 @@ export const MEDPLUM_URL = (process.env['MEDPLUM_URL'] ?? 'http://localhost:8103
 /** Số lần gửi /auth/login tối đa khi Medplum trả 429, và thời gian chờ giữa hai lần (qua hết cửa sổ 1 phút của hạn mức). */
 export const ADMIN_LOGIN_ATTEMPTS = 3;
 export const ADMIN_LOGIN_RETRY_MS = 61_000;
+/** Thời gian adminClient() có thể chờ hạn mức nhiều nhất: beforeAll của kiểm thử tích hợp cộng thêm vào timeout của mình. */
+export const ADMIN_LOGIN_MAX_WAIT_MS = (ADMIN_LOGIN_ATTEMPTS - 1) * ADMIN_LOGIN_RETRY_MS;
 const sleep = (ms: number) => new Promise<void>((r) => setTimeout(r, ms));
 
 /**
  * Medplum chỉ cho siêu quản trị đăng nhập 5 lần/phút theo IP (infra/medplum/README.md). Mỗi tệp kiểm thử tích hợp gọi hàm này
  * một lần, chạy song song: từ tệp thứ sáu trở đi có thể nhận 429. Gặp 429 thì chờ 61 giây rồi thử lại, tối đa 3 lần gửi, như
- * secure-admin.mjs và check-security.mjs; `hookTimeout` trong vitest.config.ts đủ cho hai lần chờ.
+ * secure-admin.mjs và check-security.mjs.
  */
 export async function adminClient(baseUrl = MEDPLUM_URL, wait: (ms: number) => Promise<void> = sleep): Promise<MedplumClient> {
   // Không có mật khẩu mặc định (T-SEC0): biến môi trường hoặc .env của stack, xem admin-credentials.mjs.

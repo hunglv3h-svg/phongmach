@@ -12,7 +12,7 @@ import { SimulatedGateway } from '../../src/gateway.js';
 import { MedplumTenants } from '../../src/medplum.js';
 import { SessionService } from '../../src/session.js';
 import { parseTenantsFile, type Tenant } from '../../src/tenants.js';
-import { MEDPLUM_URL, adminClient, createTenantProject, tenantClient } from '../../scripts/medplum-admin.js';
+import { ADMIN_LOGIN_MAX_WAIT_MS, MEDPLUM_URL, adminClient, createTenantProject, tenantClient } from '../../scripts/medplum-admin.js';
 
 const RUN = Math.random().toString(36).slice(2, 8);
 const RETRY = { baseMs: 40, capMs: 80, maxAttempts: 3, leaseMs: 60_000 };
@@ -60,7 +60,7 @@ beforeAll(async () => {
   app = buildApp({ mode: 'demo', tenants, stores, audit, sessions: new SessionService('i'.repeat(40), 60), simulator: new SimulatedGateway(), now: () => clock, logLevel: 'silent' });
   for (const u of tenants.users) tokens[u.id] = (await app.inject({ method: 'POST', url: '/api/session', payload: { tenant: u.tenant, userId: u.id } })).json().token;
   await clearQueue();
-}, 60_000);
+}, 60_000 + ADMIN_LOGIN_MAX_WAIT_MS);
 afterAll(async () => {
   await clearQueue();
   await app?.close();
