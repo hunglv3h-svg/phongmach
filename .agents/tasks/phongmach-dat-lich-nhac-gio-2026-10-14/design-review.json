@@ -1,0 +1,70 @@
+{
+  "verdict": "CHANGES_REQUESTED",
+  "findings": [
+    {
+      "id": "HIGH-1",
+      "severity": "HIGH",
+      "title": "\"p50 theo chuyên khoa\" không có nguồn trong metrics.ts",
+      "where": "design.md §1.7, §2.4, §6, §12.4, bảng §9",
+      "problem": "Thiết kế xây công thức ETA trên 'p50 theo chuyên khoa' và nói nguồn là computeMetrics/VisitMetrics, nhưng computeMetrics chỉ gom theo bác sĩ (byDoctor) và một nhóm tổng all; MetricsGroup/VisitMetrics không có phân rã theo specialty. 'p50 theo chuyên khoa' không thực hiện được với API hiện có — nguy cơ dùng nhầm all.p50 (trộn nhi+nội) đúng loại lỗi ETA thổi phồng.",
+      "fix": "Chọn (a) thêm phân rã theo chuyên khoa: mở rộng FinishedVisit mang specialty + computeMetrics tạo bySpecialty/specialtyP50(), đưa vào T2 kèm test; hoặc (b) bỏ p50-chuyên-khoa ở M0, dùng hằng số dự phòng theo chuyên khoa + p50-theo-bác-sĩ khi lượt đã gán bác sĩ, và sửa mọi câu 'p50 theo chuyên khoa' cho khớp AC-2.3 và nguồn thật."
+    },
+    {
+      "id": "MEDIUM-2",
+      "severity": "MEDIUM",
+      "title": "Mâu thuẫn requirements AC-2.3 vs design §2.4 về nguồn p50",
+      "where": "requirements AC-2.3 vs design.md §2.4, §12.4",
+      "problem": "AC-2.3 quy định p50-bác-sĩ → p50-chuyên-khoa → hằng số; design §2.4 bỏ p50-bác-sĩ khỏi đường hàng chờ và thay bằng p50-chuyên-khoa không có nguồn. Lượt đang chờ thường chưa gán bác sĩ nên lớp p50-bác-sĩ hiếm khi áp dụng, nhưng thiết kế không nói rõ; hai tài liệu lệch nhau.",
+      "fix": "Ghi rõ trong §1.7/§2.4 rằng lượt đang chờ thường chưa gán bác sĩ nên M0 dùng lớp nào (hằng số dự phòng theo chuyên khoa hoặc p50-chuyên-khoa nếu bổ sung metrics theo HIGH-1); cập nhật AC-2.3 để requirements và design nhất quán."
+    },
+    {
+      "id": "MEDIUM-3",
+      "severity": "MEDIUM",
+      "title": "peopleAhead lọc chuyên khoa nhưng sortQueue không phân vùng chuyên khoa: 'chen sau ca đang khám' nhập nhằng khi nhiều chuyên khoa song song",
+      "where": "design.md §1.5 (sortQueue + recall/checkedInAt) vs §1.6 (peopleAhead lọc chuyên khoa)",
+      "problem": "§1.6 thừa nhận nhiều chuyên khoa song song (nên lọc), còn §1.5 định nghĩa 'ngay sau ca đang khám' trên một hàng sortQueue trộn mọi chuyên khoa. Khi nhi+nội chạy đồng thời, 'ca đang khám' có thể khác chuyên khoa với người quay lại → hành vi chen chỗ chưa xác định.",
+      "fix": "Nêu rõ phạm vi khóa recall/checkedInAt: chen ngay sau ca đang khám CÙNG CHUYÊN KHOA (khóa recall chỉ so sánh giữa các lượt waiting cùng specialty), hoặc thừa nhận M0 chỉ đúng khi một chuyên khoa hoạt động cùng lúc và nêu ở trang Phạm vi. Thêm ca test sortQueue hai chuyên khoa + một người quay lại."
+    },
+    {
+      "id": "MEDIUM-4",
+      "severity": "MEDIUM",
+      "title": "Trình tự no-show chưa rõ: markCalled không đổi, không nêu khi nào/ai gọi markNoShow",
+      "where": "design.md §1.4, §2.3, §3.3",
+      "problem": "'Gọi tiếp số kế' = bác sĩ mở lượt kế (markCalled). markNoShow là route riêng do bác sĩ bấm, tách khỏi markCalled. Thiết kế không nói trình tự UI (một hay hai thao tác) và hệ quả nếu bác sĩ mở thẳng lượt kế mà quên đánh dấu N.",
+      "fix": "Mô tả trình tự ở §4.2/§2.3: nút 'Gọi tiếp (chưa có mặt)' trên hàng N gọi POST /:id/no-show rồi bác sĩ mở lượt kế; hoặc quy định rõ hai thao tác độc lập và hệ quả khi chỉ làm một. Nêu rõ markNoShow không tự mở lượt kế và ngược lại."
+    },
+    {
+      "id": "MEDIUM-5",
+      "severity": "MEDIUM",
+      "title": "Xử lý trạng thái nhắc lịch khi arrive sau no-show chưa rõ (sentSoon có reset không)",
+      "where": "design.md §2.2, §3.1 bước 3, §3.2.1; AC-4.8",
+      "problem": "Sau arrive, lượt quay lại nhánh waiting, ahead nhỏ dễ thỏa soon, nhưng sentSoon có thể đã true từ trước no-show → sẽ không phát lại 'sắp tới lượt' dù khách vừa quay lại. AC-4.8 nói 'tin ETA tiếp tục bình thường' nhưng không nói soon có bị sentSoon cũ chặn không. Chưa rõ chủ ý.",
+      "fix": "Ghi rõ trong §3.1/§3.2.1 quy tắc dứt khoát khi arrive sau no-show: có reset sentSoon để phát lại 'sắp tới lượt' hay giữ nguyên (im). Thêm test giờ-ảo cho chuyển no-show→arrive với sentSoon=true từ trước."
+    },
+    {
+      "id": "NIT-6",
+      "severity": "NIT",
+      "title": "CheckInInput.priority bắt buộc, mâu thuẫn 'mặc định appointment nếu caller không truyền'",
+      "where": "design.md §1.1, §2.1",
+      "problem": "CheckInInput.priority là trường bắt buộc trong queue.ts; 'nếu caller không truyền' chỉ áp dụng ở lớp route/Zod, không ở buildCheckIn.",
+      "fix": "Đổi câu thành: route POST /api/queue đặt priority='appointment' khi remote===true và client không gửi priority, trước khi dựng CheckInInput. Giữ priority bắt buộc trong buildCheckIn/CheckInInput."
+    },
+    {
+      "id": "NIT-7",
+      "severity": "NIT",
+      "title": "Giả định 'một bác sĩ/chuyên khoa' chưa đối chiếu seed demo thực tế",
+      "where": "design.md §1.6, §12.5, U-a",
+      "problem": "ETA phụ thuộc seed/kịch bản demo chạy một luồng/chuyên khoa; thiết kế viện dẫn infra/trial.mjs nhưng để ngỏ. Rủi ro trình diễn nếu seed demo có hai bác sĩ cùng chuyên khoa.",
+      "fix": "Trước T4/demo, đối chiếu seed phòng khám demo thực tế để chắc chắn mỗi chuyên khoa đang hoạt động chỉ một bác sĩ; nếu không, hạ kỳ vọng ETA hoặc ghi nhãn Phạm vi tương ứng."
+    },
+    {
+      "id": "NIT-8",
+      "severity": "NIT",
+      "title": "Đổi chỉ số group trong sortQueue (2→3) cần quét toàn repo giá trị tuyệt đối",
+      "where": "design.md §1.5",
+      "problem": "Thiết kế tự nhận 'mọi nơi dựa vào group chỉ để sắp xếp' nhưng chưa chứng minh bằng grep (rủi ro R1).",
+      "fix": "Trong T1, grep 'group(' và các so sánh số thứ tự trạng thái; khẳng định không nơi nào so sánh giá trị tuyệt đối của group. Nâng thành bước bắt buộc trong checklist T1."
+    }
+  ],
+  "reviewDoc": "d:\\My Documents D\\UNIGIS\\PM\\phongmach\\.agents\\tasks\\phongmach-dat-lich-nhac-gio-2026-10-14\\design-review.md"
+}

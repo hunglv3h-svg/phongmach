@@ -20,7 +20,7 @@ import { buildPatient, type NewPatientInput, type PatientSummary, type SearchInt
 import { MemoryAuditSink, type AuditSink } from '../../src/audit.js';
 import { buildApp, type AppDeps } from '../../src/app.js';
 import { SessionService } from '../../src/session.js';
-import type { CheckInOptions, ClinicStore, CompleteCommand, CompleteResult, Doctor, FinishedVisit, OpenResult, OutboxJob, PatientSearchResult, ReconcileResult, StoreFactory } from '../../src/store.js';
+import type { CheckInOptions, ClinicStore, CompleteCommand, CompleteResult, Doctor, FinishedVisit, OpenResult, OutboxJob, PatientSearchResult, ReconcileResult, ReminderContext, StoreFactory } from '../../src/store.js';
 import { parseTenantsFile } from '../../src/tenants.js';
 
 export const tenantsFile = parseTenantsFile({
@@ -120,9 +120,28 @@ export class FakeStore implements ClinicStore {
   async cancelVisit(id: string) {
     const v = this.visits.get(id);
     if (!v) return 'not-found' as const;
-    if (v.item.status !== 'waiting') return 'not-waiting' as const;
+    if (v.item.status !== 'waiting' && v.item.status !== 'planned-remote') return 'not-waiting' as const;
     v.item = { ...v.item, status: 'cancelled' };
     return 'ok' as const;
+  }
+  async arriveRemote(id: string, now: Date) {
+    const v = this.visits.get(id);
+    if (!v) return 'not-found' as const;
+    if (v.item.status !== 'planned-remote') return 'not-planned' as const;
+    const { noShow: _noShow, ...rest } = v.item;
+    v.item = { ...rest, status: 'waiting', checkedInAt: now.toISOString() };
+    return 'ok' as const;
+  }
+  async markNoShow(id: string, now: Date) {
+    const v = this.visits.get(id);
+    if (!v) return 'not-found' as const;
+    if (v.item.status !== 'planned-remote') return 'not-waiting' as const;
+    void now;
+    v.item = { ...v.item, noShow: true };
+    return 'ok' as const;
+  }
+  async doctorP50(): Promise<Map<string, number>> {
+    return new Map();
   }
   async openVisit(id: string, doctor: Doctor, now: Date, openedAt?: Date): Promise<OpenResult> {
     this.opens.push({ id, openedAt });
@@ -144,6 +163,12 @@ export class FakeStore implements ClinicStore {
       history: [...this.history.values()].filter((h) => h.patientId === patient.id),
       previous: [],
     };
+  }
+  async reminderContext(id: string): Promise<ReminderContext | undefined> {
+    const v = this.visits.get(id);
+    const patient = v && this.patients.get(v.item.patientId);
+    if (!v || !patient) return undefined;
+    return { visit: v.item, patient: { id: patient.id, fullName: patient.fullName, ...(patient.phone ? { phone: patient.phone } : {}) } };
   }
   async completeVisit(cmd: CompleteCommand): Promise<CompleteResult> {
     if (this.forceComplete) return this.forceComplete;

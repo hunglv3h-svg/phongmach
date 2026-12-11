@@ -16,7 +16,7 @@ import { MedplumTenants } from '../../src/medplum.js';
 import { SessionService } from '../../src/session.js';
 import { SqliteSessionStore } from '../../src/sessionStore.js';
 import { watchTenantsFile, type Tenant, type TenantsFile } from '../../src/tenants.js';
-import { BFF_POLICY_NAME, FHIR_QUOTA, MEDPLUM_URL, adminClient, ensureCatalogProject, tenantClient } from '../../scripts/medplum-admin.js';
+import { ADMIN_LOGIN_MAX_WAIT_MS, BFF_POLICY_NAME, FHIR_QUOTA, MEDPLUM_URL, adminClient, ensureCatalogProject, tenantClient } from '../../scripts/medplum-admin.js';
 import { createTenant, setTenantStatus } from '../../scripts/tenant.js';
 
 const RUN = Math.random().toString(36).slice(2, 8);
@@ -102,7 +102,7 @@ beforeAll(async () => {
     sessionStore,
     logLevel: 'silent',
   });
-}, 120_000);
+}, 120_000 + ADMIN_LOGIN_MAX_WAIT_MS);
 afterAll(async () => {
   await app?.close();
   sessionStore?.close();

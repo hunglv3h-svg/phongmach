@@ -1,4 +1,4 @@
-import { PRIORITY_LABEL, SPECIALTY_LABEL, type QueueItem } from '@phongmach/clinical';
+import { PRIORITY_LABEL, SPECIALTY_LABEL } from '@phongmach/clinical';
 import { useEffect, useState } from 'react';
 import { api, type AuthState } from '../api';
 import { ageText, formatClock, pad3, waitText } from '../format';
@@ -6,9 +6,11 @@ import { useNow, usePoll } from '../hooks';
 import type { LocalQueueItem } from '../local/cache';
 import { NEED_NETWORK, type Opened } from '../local/client';
 import { useOffline } from '../local/OfflineProvider';
+import { ReminderPreview } from '../queue/ReminderPreview';
+import { QUEUE_STATUS_LABEL } from '../queue/labels';
 
 const CLOSED_SHOWN = 8;
-const STATUS_LABEL: Record<QueueItem['status'], string> = { waiting: 'Đang chờ', 'in-exam': 'Đang khám', done: 'Đã xong', cancelled: 'Đã hủy' };
+const STATUS_LABEL = QUEUE_STATUS_LABEL;
 
 export function Queue({ auth, onOpenVisit }: { auth: AuthState; onOpenVisit: (opened: Opened) => void }) {
   const { token, user } = auth;
@@ -21,6 +23,8 @@ export function Queue({ auth, onOpenVisit }: { auth: AuthState; onOpenVisit: (op
   const [busy, setBusy] = useState<string>();
   // Lượt đang chờ xác nhận hủy (giữ cả dòng để hộp thoại gọi đúng tên và số). Hủy là thao tác phá hủy nên phải xác nhận trước.
   const [pendingCancel, setPendingCancel] = useState<LocalQueueItem>();
+  // id lượt đang mở bản xem trước tin nhắc (mô phỏng).
+  const [previewId, setPreviewId] = useState<string>();
   const clinical = user.role !== 'assistant';
 
   // Gộp với thao tác chưa đồng bộ trên máy, mỗi khi máy chủ trả hàng chờ mới hoặc hàng đợi đồng bộ thay đổi.
@@ -54,6 +58,8 @@ export function Queue({ auth, onOpenVisit }: { auth: AuthState; onOpenVisit: (op
   const items = merged?.items ?? [];
   const inExam = items.filter((i) => i.status === 'in-exam');
   const waiting = items.filter((i) => i.status === 'waiting');
+  // Đã đăng ký từ xa, chưa tới quầy: nhóm riêng, không nằm giữa những người đang đứng chờ thật.
+  const plannedRemote = items.filter((i) => i.status === 'planned-remote');
   // Gần nhất trước, chỉ hiện CLOSED_SHOWN lượt để danh sách không dài ra suốt ngày.
   const closedAll = items.filter((i) => i.status === 'done' || i.status === 'cancelled').sort((a, b) => b.number - a.number);
   const closed = closedAll.slice(0, CLOSED_SHOWN);
@@ -74,11 +80,20 @@ export function Queue({ auth, onOpenVisit }: { auth: AuthState; onOpenVisit: (op
           <small>{[age, SPECIALTY_LABEL[i.specialty], i.priority !== 'normal' ? PRIORITY_LABEL[i.priority] : undefined, i.reason].filter(Boolean).join(' · ')}</small>
         </div>
         <div className="queue-state">
-          <span className={`badge ${i.status === 'waiting' ? 'warn' : i.status === 'in-exam' ? 'ok' : 'muted'}`}>{STATUS_LABEL[i.status]}</span>
+          <span className={`badge ${i.status === 'waiting' ? 'warn' : i.status === 'in-exam' ? 'ok' : i.status === 'planned-remote' ? 'muted' : 'muted'}`}>{STATUS_LABEL[i.status]}</span>
+          {i.remote && i.status === 'waiting' && <span className="badge muted" data-testid="row-remote">Đăng ký từ xa</span>}
+          {i.noShow && <span className="badge bad" data-testid="row-no-show">Chưa có mặt</span>}
           {local?.pending && !local.attention && <span className="badge warn" data-testid="row-pending">Chờ đồng bộ</span>}
           {local?.attention && <span className="badge bad" data-testid="row-attention">Cần xử lý</span>}
           {i.status === 'waiting' && <small>chờ {waitText(i.arrivedAt, now)} (từ {formatClock(i.arrivedAt)})</small>}
           {i.status === 'in-exam' && <small>{i.doctorName}</small>}
+          {(i.status === 'waiting' || i.status === 'planned-remote') && i.etaAt && (
+            <small data-testid="row-eta">
+              Dự kiến khoảng {formatClock(i.etaAt)}
+              {i.etaRough && <span className="badge warn" data-testid="row-eta-rough"> ước tính thô</span>}
+              {i.etaWarn && <span className="badge bad" data-testid="row-eta-warn"> lệch &gt; 15 phút</span>}
+            </small>
+          )}
           {next && <span className="chip" data-testid="next-chip">Tiếp theo</span>}
         </div>
         <div className="queue-actions">
@@ -92,7 +107,24 @@ export function Queue({ auth, onOpenVisit }: { auth: AuthState; onOpenVisit: (op
               {mine ? 'Tiếp tục khám' : 'Đang có người khám'}
             </button>
           )}
-          {i.status === 'waiting' && (
+          {i.status === 'planned-remote' && (
+            // Khách tới quầy: lễ tân/bác sĩ check-in để chuyển vào hàng chờ (planned → arrived). Cần mạng.
+            <button className="primary" disabled={busy === i.id || !online} title={!online ? NEED_NETWORK : undefined} onClick={() => void act(i.id, async () => void (await api.arriveRemote(token, i.id)))} data-testid="remote-checkin">
+              Check-in
+            </button>
+          )}
+          {i.status === 'planned-remote' && clinical && !i.noShow && (
+            // Tới lượt mà khách chưa có mặt: bác sĩ "gọi tiếp" cho ĐÚNG lượt này (đặt noShow); KHÔNG tự mở lượt kế.
+            <button className="secondary" disabled={busy === i.id || !online} title={!online ? NEED_NETWORK : undefined} onClick={() => void act(i.id, async () => void (await api.noShow(token, i.id)))} data-testid="no-show">
+              Gọi tiếp (chưa có mặt)
+            </button>
+          )}
+          {(i.status === 'planned-remote' || (i.status === 'waiting' && i.remote)) && (
+            <button className="ghost" disabled={!online || !!local?.tentative} title={!online ? NEED_NETWORK : undefined} onClick={() => setPreviewId(i.id)} data-testid="reminder-open">
+              Xem trước tin nhắc <span className="badge warn">MÔ PHỎNG</span>
+            </button>
+          )}
+          {(i.status === 'waiting' || i.status === 'planned-remote') && (
             // Hủy lượt: cần mạng (N4); lượt cấp lúc mất mạng chưa lên máy chủ thì chưa hủy được. Bấm chỉ MỞ hộp thoại xác nhận; chỉ khi xác nhận mới thực sự hủy.
             <button className="ghost" disabled={busy === i.id || !online || !!local?.tentative} title={!online ? NEED_NETWORK : local?.tentative ? 'Chưa đồng bộ' : undefined} onClick={() => setPendingCancel(i)} data-testid="cancel">Hủy</button>
           )}
@@ -103,6 +135,7 @@ export function Queue({ auth, onOpenVisit }: { auth: AuthState; onOpenVisit: (op
 
   return (
     <main className="page">
+      {previewId && <ReminderPreview token={token} id={previewId} onClose={() => setPreviewId(undefined)} />}
       {pendingCancel && (
         <div className="dialog-backdrop">
           <section className="card dialog" role="alertdialog" aria-labelledby="cancel-visit-title" data-testid="cancel-visit-dialog">
@@ -153,6 +186,12 @@ export function Queue({ auth, onOpenVisit }: { auth: AuthState; onOpenVisit: (op
         <section aria-label="Đang chờ">
           <h2>Đang chờ ({waiting.length})</h2>
           <ul className="queue-list" data-testid="waiting">{waiting.map((i, idx) => row(i, idx === 0))}</ul>
+        </section>
+      )}
+      {plannedRemote.length > 0 && (
+        <section aria-label="Đã đăng ký chưa tới">
+          <h2>Đã đăng ký · chưa tới ({plannedRemote.length})</h2>
+          <ul className="queue-list" data-testid="planned-remote">{plannedRemote.map((i) => row(i, false))}</ul>
         </section>
       )}
       {closed.length > 0 && (

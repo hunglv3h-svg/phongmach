@@ -142,6 +142,19 @@ export interface CheckInRequest {
   /** Cấp số lúc mất mạng (OFF-2): giờ đến theo máy khách và số tạm đã báo cho bệnh nhân. */
   arrivedAt?: string;
   proposedNumber?: number;
+  /** Đăng ký từ xa: lượt được tạo ở trạng thái planned, priority appointment. */
+  remote?: boolean;
+}
+
+/** Bản xem trước tin nhắc giờ chờ (M0: MÔ PHỎNG, không gửi). */
+export interface ReminderPreview {
+  simulated: true;
+  /** null khi không có kênh gửi được (chưa có SĐT hợp lệ). */
+  channel: 'sms' | 'zalo' | null;
+  recipient: string | null;
+  lines: string[];
+  milestone: 'registered' | 'soon' | 'delayed' | 'missed';
+  note?: string;
 }
 
 export interface CompleteRequest {
@@ -229,6 +242,14 @@ export const api = {
 
   queue: (token: string, signal?: AbortSignal) => request<{ day: string; items: QueueItem[] }>('GET', '/api/queue', { token, ...(signal ? { signal } : {}) }),
   checkIn: (token: string, body: CheckInRequest) => request<{ item: QueueItem; created: boolean }>('POST', '/api/queue', { token, body }),
+  /** Đăng ký khám từ xa (lễ tân cấp số trước khi khách tới): planned + appointment. */
+  remoteRegister: (token: string, body: CheckInRequest & { remote: true }) => request<{ item: QueueItem; created: boolean }>('POST', '/api/queue', { token, body }),
+  /** Lễ tân check-in một lượt đăng ký từ xa khi khách tới quầy (planned → arrived). */
+  arriveRemote: (token: string, id: string) => request<{ ok: true }>('POST', `/api/queue/${id}/checkin`, { token }),
+  /** Bác sĩ "gọi tiếp" khi tới lượt mà khách chưa có mặt: đánh dấu lượt N là "chưa có mặt". */
+  noShow: (token: string, id: string) => request<{ ok: true }>('POST', `/api/queue/${id}/no-show`, { token }),
+  /** Xem trước tin nhắc giờ chờ (M0: MÔ PHỎNG, không gửi). */
+  reminderPreview: (token: string, id: string) => request<ReminderPreview>('GET', `/api/queue/${id}/reminder-preview`, { token }),
   cancelVisit: (token: string, id: string) => request<{ ok: true }>('POST', `/api/queue/${id}/cancel`, { token }),
   display: (token: string, signal?: AbortSignal) => request<DisplayBoard>('GET', '/api/display', { token, ...(signal ? { signal } : {}) }),
   /** Tóm tắt và dị ứng của người đang chờ hoặc đang khám hôm nay, để tìm và khám khi mất mạng (OFF-4). */
