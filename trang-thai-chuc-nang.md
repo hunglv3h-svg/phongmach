@@ -44,7 +44,7 @@ của `ke-hoach-trien-khai.md`: 🔍 chờ duyệt (có PR), ⏳ chưa làm, �
 |---|---|---|---|
 | 1. Đồng bộ git, đưa hai nhánh đã review lên PR | 🔍 Hai PR đã mở, CI xanh cả ba job; `main` cục bộ = `origin/main` (`cd12c7f`) | #35, #36 | 11/12/2026 |
 | 2. Chạy e2e đặt lịch/nhắc giờ sau rebase, quyết định có nối gửi tin thật | ⏳ CI e2e Chromium của `22cb5e7` xanh; chưa chạy `pnpm e2e` trên stack riêng; chưa quyết định nối gửi (`reminder-send` chưa có đường gửi), nhắc giờ vẫn mô phỏng | #35 | 11/12/2026 |
-| 3. Làm tươi tài liệu theo dõi, gói bằng chứng GO-1311 | 🔍 Tài liệu: kế hoạch 5.9 và 11.3, bảng này, hai bản Word (PR `docs/ke-hoach-tracker-sync`). ⏳ Gói bằng chứng T1–T10: chưa làm | `docs/ke-hoach-tracker-sync` | 11/12/2026 |
+| 3. Làm tươi tài liệu theo dõi, gói bằng chứng GO-1311 | 🔍 Tài liệu: kế hoạch 5.9 và 11.3, bảng này, hai bản Word (PR #37, merge sau #35 và #36). ⏳ Gói bằng chứng T1–T10: chưa làm | #37 | 11/12/2026 |
 | 4. Đo M0-1 với 3 bác sĩ thật, đo T6-40 | 👤 M0-1 chưa đo (cần 3 bác sĩ). 🚧 T6-40 chưa đo, chờ PR #30 vào `main` | — | 11/12/2026 |
 | 5. Nợ độ tin cậy: Q-ROW, T-IDEM-2a, T-IDEM-2b, T-EGR | 🚧 Q-ROW chờ PR #30. 🔍 T-IDEM-2a: PR #31 đã merge vào nhánh của #30, chưa vào `main`. ⏳ T-IDEM-2b, T-EGR chưa làm | #31 (qua #30) | 11/12/2026 |
 | M0-6: diễn tập tự động, kịch bản 10 phút, checklist máy dự phòng | 🔍 `pnpm demo:rehearsal` đạt 25/25 bước (11/12/2026). Video dự phòng chưa có | #36 | 11/12/2026 |
