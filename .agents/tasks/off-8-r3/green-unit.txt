@@ -1,0 +1,91 @@
+$ pnpm -r --workspace-concurrency=1 test
+Scope: 8 of 9 workspace projects
+$ vitest run
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/magical-kirch-214226/packages/fhir-vn-model
+
+
+ Test Files  1 passed (1)
+      Tests  54 passed (54)
+   Start at  09:45:39
+   Duration  638ms (import 48%, transform 44%, tests 6%, worker 2%)
+
+$ vitest run
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/magical-kirch-214226/packages/catalogs
+
+
+ Test Files  1 passed (1)
+      Tests  16 passed (16)
+   Start at  09:45:40
+   Duration  777ms (import 61%, transform 34%, tests 4%, worker 1%)
+
+$ vitest run
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/magical-kirch-214226/packages/rules
+
+
+ Test Files  1 passed (1)
+      Tests  28 passed (28)
+   Start at  09:45:41
+   Duration  832ms (import 60%, transform 36%, tests 3%, worker 1%)
+
+$ vitest run
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/magical-kirch-214226/packages/clinical
+
+
+ Test Files  2 passed (2)
+      Tests  83 passed (83)
+   Start at  09:45:43
+   Duration  1.02s (import 53%, transform 42%, tests 4%, worker 1%)
+
+$ vitest run
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/magical-kirch-214226/packages/print
+
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  09:45:44
+   Duration  1.17s (import 65%, transform 32%, tests 2%, worker 1%)
+
+$ vitest run
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/magical-kirch-214226/packages/trial
+
+
+ Test Files  1 passed (1)
+      Tests  13 passed (13)
+   Start at  09:45:46
+   Duration  1.08s (import 59%, transform 36%, tests 4%, worker 1%)
+
+$ vitest run
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/magical-kirch-214226/apps/clinic-web
+
+
+ Test Files  19 passed (19)
+      Tests  246 passed (246)
+   Start at  09:45:48
+   Duration  5.52s (environment 30%, transform 29%, import 25%, tests 14%, worker 1%)
+
+  Transform  transforming modules took 10.67s · 29% of tracked time, re-done on every run
+             persist transforms across runs with fsModuleCache: true
+             learn more: https://vitest.dev/guide/improving-performance#caching-between-reruns
+
+$ vitest run test/unit
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/magical-kirch-214226/services/bff
+
+(node:11120) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:39568) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  13 passed (13)
+      Tests  168 passed (168)
+   Start at  09:45:54
+   Duration  4.47s (import 52%, tests 27%, transform 20%, worker 1%)
+
+exit=0

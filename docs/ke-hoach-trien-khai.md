@@ -1032,7 +1032,7 @@ Cách sửa tận gốc nằm ở BFF: gói hoàn tất đọc lại giờ ký v
 
 1. Hàng rào ngày từ chối (A-1): mục đã tới máy chủ, hai đồng hồ khác ngày. Mục vẫn tự gửi.
 2. Lỗi kép: máy chủ chưa nhận **và** kho trên máy không ghi được lúc chuyển (đầy bộ nhớ). Mục dạng có mạng đã lưu từ trước nên vẫn tự gửi.
-3. 401 lúc ký mà kho đóng trước khi kịp chuyển [Chưa đo]. Đo bằng e2e; nếu xảy ra thật thì phải cho việc về màn hình đăng nhập chờ bộ máy xong lượt đang chạy.
+3. 401 lúc ký mà kho đóng trước khi kịp chuyển [Đã đo 05/12/2026; đã sửa ở PR #34, chờ duyệt]. Xảy ra thật: trên máy chủ dev Vite, kho đóng khoảng 4 ms sau phản hồi 401, giữa lúc dựng bản ngoại tuyến và lúc ghi nó, nên `complete()` ném `DatabaseClosedError`, giao diện nuốt lỗi và không in tờ nào (`e2e:conflict` bước 13 hỏng 3 lần ở phiên T-IDEM-2a và 2 trong 3 lần ở phiên sửa). Bản build chạy nhanh hơn nên thường thắng cuộc đua; máy chậm vẫn có thể thua. Đã sửa theo hướng ghi ở đây nhưng hẹp hơn: màn hình đăng nhập vẫn hiện ngay, chỉ việc đóng kho chờ bộ máy xong lượt đang chạy (`closeAfterSync` ở `local/sync.ts`, chờ cùng khóa đồng bộ; `useLocalStore` là nơi duy nhất đóng kho khi phiên kết thúc, kể cả "Đăng xuất, giữ dữ liệu").
 4. Trình duyệt sập hoặc bị tải lại giữa lúc lưu mục và lúc có kết quả: mở lại thì mục tự gửi, không có tờ đơn, không có dấu "chưa in". Cùng loại với "máy sập đúng lúc in" mà lát 5 đã ghi nhận; A không đóng lỗ này. Hướng xử lý chung là một dấu "đã ký, chưa in" trên bản đơn giữ ở máy kèm thông báo: ngoài phạm vi OFF-8.
 
 **Kiểm thử và tiêu chí chấp nhận (khi được duyệt).**

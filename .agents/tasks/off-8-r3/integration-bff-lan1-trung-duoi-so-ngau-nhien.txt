@@ -1,0 +1,50 @@
+$ vitest run test/integration --silent=false
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/magical-kirch-214226/services/bff
+
+(node:36844) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+stdout | test/integration/conflict.test.ts > tái hiện: nhiều lời tạo bệnh nhân cùng lúc > 20 lời cùng lúc làm Medplum trả 409 mã 40001; BFF thử lại nên mọi lời vẫn 201, không thiếu, không trùng
+[xung đột, tạo bệnh nhân] 1 vòng x 20 lời, 11 xung đột thật, lần thử lại xa nhất: 1, mã trả về: {"201":20}
+
+stdout | test/integration/conflict.test.ts > tái hiện: nhiều lượt khám ký cùng lúc > 12 lượt ký cùng lúc: Medplum từ chối vài mục của gói (409 mã 40001) mà vẫn trả HTTP 200; không lượt nào thiếu hay trùng bản ghi
+[xung đột, ký] 1 vòng x 12 lượt, 7 mục 409 thật, lần thử lại xa nhất: 1, mã trả về lần đầu: {"201":12}, số lượt phải gửi lại: 0
+
+ ❯ test/integration/bff.test.ts (30 tests | 1 failed) 8242ms
+   ❯ điều kiện tiên quyết: _summary=count trả Bundle.total chính xác (yêu cầu 1) (5)
+     × phone:contains: total đúng bằng số đã seed 19ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/integration/bff.test.ts > điều kiện tiên quyết: _summary=count trả Bundle.total chính xác (yêu cầu 1) > phone:contains: total đúng bằng số đã seed
+AssertionError: expected 26 to be 25 // Object.is equality
+
+- Expected
++ Received
+
+- 25
++ 26
+
+ ❯ test/integration/bff.test.ts:259:55
+    257|   });
+    258|   it('phone:contains: total đúng bằng số đã seed', async () => {
+    259|     expect(await count({ 'phone:contains': suffix })).toBe(SEEDED);
+       |                                                       ^
+    260|   });
+    261|   it('_tag AND tên + đuôi-số: total đúng bằng số đã seed', async () =>…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 3 passed (4)
+      Tests  1 failed | 80 passed (81)
+   Start at  09:49:42
+   Duration  21.76s (tests 91%, import 7%, transform 2%)
+
+[ELIFECYCLE] Command failed with exit code 1.
+Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL
+
+  × "pnpm recursive run" failed in D:\My Documents
+  │ D\UNIGIS\PM\phongmach\.claude\worktrees\magical-kirch-214226\services\bff
+
+exit=1
