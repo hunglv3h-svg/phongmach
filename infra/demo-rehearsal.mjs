@@ -3,8 +3,8 @@
 //   1. nạp MỘT cặp phòng khám demo mới (Nội tổng quát + Nhi, đúng dữ liệu của `pnpm seed`) vào tệp phòng khám tạm, nên hàng chờ,
 //      số thứ tự và số đo luôn là số tuyệt đối, và bài không bao giờ đụng hai phòng khám demo dùng chung;
 //   2. build giao diện (bỏ qua khi DEMO_SKIP_BUILD=1);
-//   3. chạy một BFF riêng (DEMO_AUTH=1, chỉ localhost, cổng 8114) và `vite preview` của bản build ở http://127.0.0.1:4173
-//      trỏ /api tới BFF đó;
+//   3. chạy một BFF riêng (DEMO_AUTH=1, chỉ localhost, cổng 8114, mang mã ngẫu nhiên DEMO_REHEARSAL_ID của lần chạy này) và
+//      `vite preview` của bản build ở http://127.0.0.1:4173 trỏ /api tới BFF đó;
 //   4. chạy apps/clinic-web/e2e/demo-rehearsal.mjs: đi hết 7 nhịp của kịch bản ở mục 5.3 của docs/ke-hoach-trien-khai.md;
 //   5. dừng hai tiến trình vừa chạy. Script chỉ dừng tiến trình do chính nó chạy; thoát mã khác 0 nếu một nhịp hỏng;
 //   6. chạy xanh thì xóa cặp phòng khám tạm (`pnpm demo:rehearsal:clean`: thu hồi tài khoản máy, `$expunge` hai Project, xóa tệp
@@ -19,6 +19,7 @@
 // Biến môi trường: DEMO_BFF_PORT (8114), DEMO_WEB_PORT (4173), DEMO_SKIP_BUILD=1, DEMO_SEED_PATIENTS (mặc định 12), MEDPLUM_URL, CHROMIUM_PATH.
 // Dữ liệu hoàn toàn là giả. BFF chạy ở chế độ demo (chưa có xác thực thật), chỉ nghe trên localhost.
 import { spawn, spawnSync } from 'node:child_process';
+import { randomUUID } from 'node:crypto';
 import { closeSync, existsSync, mkdirSync, openSync, readFileSync, rmSync } from 'node:fs';
 import { createConnection } from 'node:net';
 import { join } from 'node:path';
@@ -114,9 +115,12 @@ run('nạp hai phòng khám demo mới', ['--filter', '@phongmach/bff', 'seed'],
 if (process.env.DEMO_SKIP_BUILD === '1') say('bỏ qua build (DEMO_SKIP_BUILD=1): dùng apps/clinic-web/dist đang có');
 else run('build giao diện', ['--filter', '@phongmach/clinic-web', 'build']);
 const started = Date.now();
+// Mã của lần chạy này: chỉ BFF riêng dưới đây trả nó ở /api/session/demo-users. Bài diễn tập đòi đúng mã đó ở E2E_URL trước khi ghi
+// hay hủy hàng chờ, nên E2E_URL trỏ nhầm sang một BFF khác (phòng khám demo dùng chung) thì bài dừng ở bước 0 mà không đụng gì.
+const REHEARSAL_ID = randomUUID();
 // OUTBOX_*: rút ngắn thời gian chờ thử lại của hộp thư đi để nhịp "chèn lỗi cổng rồi tự gửi lại" không phải chờ nhiều giây.
 const bff = launch('bff', BFF_DIR, ['--import', 'tsx', 'src/server.ts'], {
-  AUTH_MODE: 'demo', DEMO_AUTH: '1', PORT: String(BFF_PORT), TENANTS_FILE, AUDIT_FILE, OUTBOX_BASE_MS: '500', OUTBOX_CAP_MS: '2000',
+  AUTH_MODE: 'demo', DEMO_AUTH: '1', PORT: String(BFF_PORT), TENANTS_FILE, AUDIT_FILE, OUTBOX_BASE_MS: '500', OUTBOX_CAP_MS: '2000', DEMO_REHEARSAL_ID: REHEARSAL_ID,
 });
 // `vite preview` phục vụ thư mục dist (bản build), KHÔNG phải `vite` (bản dev).
 const web = launch('web', WEB_DIR, [join('node_modules', 'vite', 'bin', 'vite.js'), 'preview', '--host', '127.0.0.1', '--port', String(WEB_PORT), '--strictPort'], { BFF_URL: BFF, PREVIEW_PORT: String(WEB_PORT) });
@@ -124,7 +128,7 @@ await ready(`${BFF}/api/health`, bff, 'BFF của bài diễn tập');
 await ready(`${WEB}/`, web, 'bản build của giao diện (vite preview)');
 say(`BFF ${BFF} và bản build ${WEB} (vite preview) sẵn sàng: ${seconds(started)} (log: ${WORK})`);
 const testStarted = Date.now();
-const test = spawn(process.execPath, [join(WEB_DIR, 'e2e', 'demo-rehearsal.mjs')], { cwd: WEB_DIR, env: { ...process.env, E2E_URL: WEB }, stdio: 'inherit' });
+const test = spawn(process.execPath, [join(WEB_DIR, 'e2e', 'demo-rehearsal.mjs')], { cwd: WEB_DIR, env: { ...process.env, E2E_URL: WEB, DEMO_REHEARSAL_ID: REHEARSAL_ID }, stdio: 'inherit' });
 children.push(test);
 const code = await new Promise((resolve) => test.on('exit', (c) => resolve(c ?? 1)));
 say(`bài diễn tập: ${seconds(testStarted)}; cả lần chạy: ${seconds(total)}`);

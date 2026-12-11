@@ -6,12 +6,15 @@
 //   pnpm demo:rehearsal     (ở gốc kho; cần stack Medplum đang chạy. Lệnh tự nạp hai phòng khám demo mới, build giao diện,
 //                            chạy BFF riêng và `vite preview` ở http://127.0.0.1:4173; xem infra/demo-rehearsal.mjs)
 //
-// Chạy riêng bài này (đã có BFF + bản build ở E2E_URL, phòng khám Nội tổng quát + Nhi vừa nạp, hàng chờ chưa ai đụng):
-//   E2E_URL=http://127.0.0.1:4173 pnpm --filter @phongmach/clinic-web e2e:demo
+// Chạy riêng bài này (đã có BFF + bản build ở E2E_URL, phòng khám Nội tổng quát + Nhi vừa nạp vào
+// services/bff/.data/demo-rehearsal/tenants.json, hàng chờ chưa ai đụng; BFF chạy với cùng DEMO_REHEARSAL_ID, ít nhất 16 ký tự):
+//   DEMO_REHEARSAL_ID=<mã> E2E_URL=http://127.0.0.1:4173 pnpm --filter @phongmach/clinic-web e2e:demo
 //
-// Bài GHI dữ liệu vào hai phòng khám mà nó đang chạy trên (cấp số, ký đơn, đồng bộ) nên CHỈ chạy trên cặp phòng khám tạm do
-// `pnpm demo:rehearsal` vừa nạp, KHÔNG chạy trên phòng khám demo dùng chung. Khối dọn cuối bài chỉ hủy hàng chờ khi bước 0 đã
-// xác nhận đúng cặp phòng khám tạm và có tệp services/bff/.data/demo-rehearsal/tenants.json.
+// Bài GHI dữ liệu vào hai phòng khám mà nó đang chạy trên (cấp số, ký đơn, đồng bộ, hủy hàng chờ) nên CHỈ chạy trên cặp phòng khám
+// tạm do `pnpm demo:rehearsal` vừa nạp, KHÔNG chạy trên phòng khám demo dùng chung. Bước 0 dừng bài TRƯỚC mọi lời gọi ghi (kể cả
+// đăng nhập) khi: thiếu DEMO_REHEARSAL_ID, thiếu tệp phòng khám tạm ở trên, hoặc BFF sau E2E_URL không trả đúng mã đó ở
+// /api/session/demo-users. Phòng khám demo dùng chung vừa nạp cũng có đúng hai slug và hàng chờ [1, 3, 2], nên chỉ kiểm slug và
+// hàng chờ thì không phân biệt được.
 // Ngắt mạng bằng `context.setOffline` (sự kiện offline/online thật của trình duyệt), không dừng container hay chặn cổng.
 import assert from 'node:assert/strict';
 import { existsSync, mkdirSync, readFileSync } from 'node:fs';
@@ -33,8 +36,10 @@ const { context, page } = d;
 // Tổng cố định của bài: thêm/bớt bước hay nhịp thì sửa ở đây (và ở README, docs/kich-ban-trinh-dien.md), không để bài tự đếm rồi tự đạt.
 const TOTAL_STEPS = 25;
 const TOTAL_BEATS = 7;
-// Tệp phòng khám tạm do `pnpm demo:rehearsal` (infra/demo-rehearsal.mjs) nạp. Không có nó thì bài không dọn hàng chờ ở `finally`.
+// Tệp phòng khám tạm do `pnpm demo:rehearsal` (infra/demo-rehearsal.mjs) nạp, và mã của lần chạy đó (BFF riêng trả lại mã này).
+// Thiếu một trong hai, hoặc BFF sau BASE trả mã khác, thì bước 0 dừng bài trước mọi lời gọi ghi.
 const rehearsalTenants = fileURLToPath(new URL('../../../services/bff/.data/demo-rehearsal/tenants.json', import.meta.url));
+const REHEARSAL_ID = process.env.DEMO_REHEARSAL_ID;
 let beat = 0;
 let beatStart = Date.now();
 const started = Date.now();
@@ -53,7 +58,7 @@ const phase = (name) => {
   phases.push({ name, steps: 0, ms: 0 });
   console.log(`\n── ${name}`);
 };
-// Chỉ được dọn hàng chờ ở `finally` khi bước 0 đã xác nhận đúng cặp phòng khám tạm (xem khối `finally`).
+// Bật khi bước 0 đã xác nhận BASE là BFF riêng của lần diễn tập này và cặp phòng khám tạm của nó; mọi lần hủy hàng chờ đi sau đó.
 let guardPassed = false;
 const shot = (name) => page.screenshot({ path: `${shots}demo-${name}.png` });
 const tag = Math.random().toString(36).slice(2, 7);
@@ -107,7 +112,11 @@ const printedAtZero = async (min) => {
 try {
   // ───────────────────────────────────────────────────── Nhịp 0: hai phòng khám demo, hàng chờ có sẵn
   phase('Chuẩn bị: hai phòng khám demo (dữ liệu giả)');
+  // Các khẳng định này đi TRƯỚC mọi lời gọi ghi (đăng nhập, cấp số, hủy hàng chờ): chỉ một GET không xác thực tới BASE.
+  assert.ok(REHEARSAL_ID, 'thiếu DEMO_REHEARSAL_ID: chạy bài này qua `pnpm demo:rehearsal`, không chạy thẳng vào phòng khám demo dùng chung');
+  assert.ok(existsSync(rehearsalTenants), `không có tệp phòng khám tạm ${rehearsalTenants}: chạy bài này qua \`pnpm demo:rehearsal\``);
   const demoUsers = await (await fetch(`${BASE}/api/session/demo-users`)).json();
+  assert.equal(demoUsers.rehearsal, REHEARSAL_ID, `BFF sau ${BASE} không phải BFF riêng của lần diễn tập này (mã không khớp): không đụng vào hàng chờ của nó`);
   const slugs = demoUsers.tenants.map((t) => t.slug).sort();
   assert.deepEqual(slugs, ['nhi', 'noi-tong-quat'], `phải có đúng hai phòng khám demo, thực tế: ${slugs.join(', ')}`);
   const assistant0 = await session(BASE, 'noi-tong-quat', 'noi-assistant');
@@ -119,7 +128,7 @@ try {
   guardPassed = true;
   // Bắt đầu kịch bản từ hàng chờ trống để số thứ tự và thứ tự gọi do chính bài này tạo ra.
   await resetDemoQueue(BASE);
-  ok(`hai phòng khám demo (${demoUsers.tenants.map((t) => t.slug).join(', ')}); hàng chờ Nội có sẵn 6 ca trộn (1 đang khám, 3 chờ, 2 xong), đã dọn để bắt đầu kịch bản`);
+  ok(`BFF riêng của lần diễn tập này (mã khớp); hai phòng khám demo (${demoUsers.tenants.map((t) => t.slug).join(', ')}); hàng chờ Nội có sẵn 6 ca trộn (1 đang khám, 3 chờ, 2 xong), đã dọn để bắt đầu kịch bản`);
 
   // ───────────────────────────────────────────────────── Nhịp 1 (kịch bản mục 1): tiếp đón, tìm, cấp số, màn hình chờ
   phase('Kịch bản 1 — Phụ tá tìm bệnh nhân, cấp số, màn hình chờ cập nhật');
@@ -453,10 +462,10 @@ try {
 } finally {
   try {
     await context.setOffline(false);
-    // Chỉ dọn khi bước 0 đã xác nhận đúng cặp phòng khám tạm VÀ tệp phòng khám tạm của `pnpm demo:rehearsal` có mặt: bài chạy nhầm
+    // Chỉ dọn khi bước 0 đã xác nhận BASE là BFF riêng của lần diễn tập này (mã, tệp phòng khám tạm, slug, hàng chờ): bài chạy nhầm
     // vào phòng khám demo dùng chung (E2E_URL sai) thì không hủy hàng chờ của người khác.
     if (guardPassed && existsSync(rehearsalTenants)) await resetDemoQueue(BASE);
-    else console.error('Không dọn hàng chờ: bước 0 chưa xác nhận cặp phòng khám tạm, hoặc không có tệp phòng khám tạm của pnpm demo:rehearsal.');
+    else console.error('Không dọn hàng chờ: bước 0 chưa xác nhận BFF và cặp phòng khám tạm của pnpm demo:rehearsal.');
   } catch {
     // bỏ qua
   }

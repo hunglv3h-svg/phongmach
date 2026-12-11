@@ -45,6 +45,7 @@ const app = buildApp({
   ...(sessionStore ? { sessionStore } : {}),
   refreshTtlMs: config.refreshTtlDays * 24 * 60 * 60 * 1000,
   ...(simulator ? { simulator } : {}),
+  ...(config.rehearsalId ? { rehearsalId: config.rehearsalId } : {}),
   logLevel: config.logLevel,
 });
 const outbox = simulator
