@@ -9,7 +9,8 @@ import { MedplumTenants } from '../../src/medplum.js';
 import { SessionService } from '../../src/session.js';
 import { parseTenantsFile, type Tenant } from '../../src/tenants.js';
 import { backfillSearchKeys } from '../../scripts/backfill-search-keys.js';
-import { ADMIN_LOGIN_MAX_WAIT_MS, MEDPLUM_URL, adminClient, createTenantProject, tenantClient } from '../../scripts/medplum-admin.js';
+import { ADMIN_LOGIN_MAX_WAIT_MS, MEDPLUM_URL, createTenantProject, tenantClient } from '../../scripts/medplum-admin.js';
+import { sharedAdminClient } from './admin.js';
 
 const RUN = Math.random().toString(36).slice(2, 8);
 const letters = (n: number) => Array.from({ length: n }, () => 'abcdefghjkmnpqrstuvwxyz'[randomInt(23)]).join('');
@@ -27,7 +28,7 @@ const call = (method: 'GET' | 'POST', url: string, who: string, payload?: object
 const search = async (who: string, q: string) => (await call('GET', `/api/patients/search?q=${encodeURIComponent(q)}`, who)).json() as { intent: string; results: Array<{ id: string; fullName: string; phone?: string }>; hasMore: boolean };
 
 beforeAll(async () => {
-  const admin = await adminClient();
+  const admin = await sharedAdminClient();
   const a = await createTenantProject(admin, 'a', `Kiểm thử A ${RUN}`);
   tenantA = a;
   const b = await createTenantProject(admin, 'b', `Kiểm thử B ${RUN}`);

@@ -14,7 +14,8 @@ import { MedplumClinicStore, MedplumTenants } from '../../src/medplum.js';
 import { runOutboxOnce } from '../../src/outbox.js';
 import { SessionService } from '../../src/session.js';
 import { parseTenantsFile, type Tenant } from '../../src/tenants.js';
-import { ADMIN_LOGIN_MAX_WAIT_MS, MEDPLUM_URL, adminClient, createTenantProject, tenantClient } from '../../scripts/medplum-admin.js';
+import { ADMIN_LOGIN_MAX_WAIT_MS, MEDPLUM_URL, createTenantProject, tenantClient } from '../../scripts/medplum-admin.js';
+import { sharedAdminClient } from './admin.js';
 
 const RUN = Math.random().toString(36).slice(2, 8);
 const RETRY = { baseMs: 40, capMs: 80, maxAttempts: 3, leaseMs: 60_000 };
@@ -60,7 +61,7 @@ const outbox = (at?: Date, slug = 'a') => runOutboxOnce({ tenants: [slug], store
 const later = (from: Date, ms: number) => new Date(from.getTime() + ms);
 
 beforeAll(async () => {
-  const admin = await adminClient();
+  const admin = await sharedAdminClient();
   tenantA = await createTenantProject(admin, 'a', `Lâm sàng A ${RUN}`);
   const b = await createTenantProject(admin, 'b', `Lâm sàng B ${RUN}`);
   adminA = await tenantClient(MEDPLUM_URL, tenantA);

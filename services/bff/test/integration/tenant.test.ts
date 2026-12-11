@@ -16,7 +16,8 @@ import { MedplumTenants } from '../../src/medplum.js';
 import { SessionService } from '../../src/session.js';
 import { SqliteSessionStore } from '../../src/sessionStore.js';
 import { watchTenantsFile, type Tenant, type TenantsFile } from '../../src/tenants.js';
-import { ADMIN_LOGIN_MAX_WAIT_MS, BFF_POLICY_NAME, FHIR_QUOTA, MEDPLUM_URL, adminClient, ensureCatalogProject, tenantClient } from '../../scripts/medplum-admin.js';
+import { ADMIN_LOGIN_MAX_WAIT_MS, BFF_POLICY_NAME, FHIR_QUOTA, MEDPLUM_URL, ensureCatalogProject, tenantClient } from '../../scripts/medplum-admin.js';
+import { sharedAdminClient } from './admin.js';
 import { createTenant, setTenantStatus } from '../../scripts/tenant.js';
 
 const RUN = Math.random().toString(36).slice(2, 8);
@@ -83,7 +84,7 @@ const forbidden = async (p: Promise<unknown>) => {
 };
 
 beforeAll(async () => {
-  admin = await adminClient();
+  admin = await sharedAdminClient();
   // Phòng khám thứ nhất tạo khi BFF chưa chạy; phòng khám thứ hai tạo khi BFF đang chạy (bài "phòng khám mới dùng được ngay").
   const created = await createTenant(admin, files, { slug: 'moi', name: NAMES.moi }, { loginId: OWNER_LOGIN.moi, name: 'Chủ phòng khám mới' });
   tenant.moi = created.tenant;
