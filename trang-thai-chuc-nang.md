@@ -52,7 +52,8 @@ không có nghĩa "chức năng chạy thật, có kiểm thử"; nghĩa đó ch
 | DAT-LICH | Đăng ký khám từ xa, giữ chỗ nhẹ, giờ khám ước tính, xem trước nhắc giờ SMS/Zalo (mô phỏng) | ✅ DONE 11/12/2026 (`a18d568`) | #35 | Việc 2: CI e2e Chromium của head `d181ae8` xanh; chưa chạy `pnpm e2e` trên stack riêng; chưa quyết định có nối gửi tin thật (`reminder-send` chưa có đường gửi), nhắc giờ vẫn mô phỏng |
 | M0-6 | Diễn tập tự động, kịch bản 10 phút, checklist máy dự phòng | ✅ DONE phần code 11/12/2026 (`8053a29`); 👤 phần còn lại | #36 | `pnpm demo:rehearsal` chạy ở CI (job e2e), đạt 25/25 bước ở [lần chạy 48812974685](https://github.com/hunglv3h-svg/phongmach/actions/runs/48812974685). Video dự phòng chưa có; diễn tập hai lần với người và máy dự phòng vật lý là việc của người |
 | M0-S3.5c | Hai bản sửa của lát 5 | 🔍 CI xanh; xung đột với `main` sau #35, #36, phải gộp lại `main` | #30 | |
-| OFF-8-R3 | 401 đúng lúc ký làm kho đóng trước khi kịp chuyển mục | 🔍 CI xanh | #34 | |
+| M0-6-CI | Bài diễn tập M0-6 chập chờn ở CI (bước 9, bước 14) | 🔍 | #39 | Cùng gốc với lần đỏ `e2e:visit` bước 22 ở lượt chạy lại 9 của #34 |
+| OFF-8-R3 | 401 đúng lúc ký làm kho đóng trước khi kịp chuyển mục | 🔍 CI xanh | #34 | Head `9a3bb3f`: 7/9 lượt chạy lại xanh, 2 lượt đỏ do lỗi của M0-6-CI |
 | M0-1 | Phiên thử 3 bác sĩ thật, đo p50/p90 | 👤 Chưa đo | — | Việc 4 |
 | T6-40 | Đo vế "đồng bộ 40 ca ≤ 60 giây" của T6 | 🚧 Chờ PR #30 vào `main` | — | Việc 4 |
 | GO-1311 | Họp đi/không đi 13/11, gói bằng chứng T1–T10 | 👤 | — | Việc 3: gói bằng chứng T1–T10 chưa làm |
@@ -119,7 +120,7 @@ Việc 1 trong năm việc (đưa hai nhánh đã review lên PR) không có mã
 
 | Chức năng | Trạng thái | Mốc | Ghi chú / nguồn |
 |---|---|---|---|
-| Bộ nối (giao diện chuẩn `Gateway`), hàng đợi gửi, trạng thái từng đơn | ✅ | M0 | `services/bff/src/gateway.ts` (interface `Gateway`), `outbox.ts`; `medplum.ts` `dueSends`/`claim`/`complete`/`fail`; trạng thái signed/sending/retry/sent/failed (`GATEWAY_LABEL`) |
+| Bộ nối (giao diện chuẩn `Gateway`), hàng đợi gửi, trạng thái từng đơn | ✅ | M0 | `services/bff/src/gateway.ts` (interface `Gateway`), `outbox.ts`; `medplum.ts` `dueSends`/`claim`/`complete`/`fail`; trạng thái signed/sending/retry/sent/failed (`GATEWAY_LABEL`). Việc gửi mới đến hạn ngay theo giờ máy chủ, không đợi tới giờ ký (PR #39, chờ duyệt) |
 | Thử lại (tự động + thủ công), màn hình "đơn chưa gửi được" | ✅ | M0 | `medplum.ts` `pendingPrescriptions`/`retryPrescription`; `components/Gateway.tsx`; outbox có backoff (`isDue`) |
 | Cổng quốc gia (gửi thật) | 🟡 | M0 → M1 | `SimulatedGateway` (gateway.ts): có nút bật/tắt (`mode up/down`) và chèn lỗi (`failNext`), mã quốc gia tiền tố `SIM-`, idempotent theo `localCode`; nhãn ở `SignResult.tsx`/`Scope.tsx`. Gửi thật = T-RX (chờ tài liệu API + sandbox, TL34 Q1) |
 | Outbox đối soát idempotent theo mã đơn (đầy đủ) | ✅ | M0 | `medplum.ts` `reconcilePrescriptions` quét List `prescription` thiếu Task `send-prescription` (khoảng trống ghi kép A2/F11) rồi tạo lại Task qua `createResourceIfNoneExist` theo mã đơn (idempotent); route `POST /api/prescriptions/reconcile` (`routes/clinical.ts`, CLINICAL_ROLES, nhật ký `prescription-reconcile` không PII); nút "Quét đối soát" ở `components/Gateway.tsx`; test đột biến `test/unit/reconcile.test.ts` (đã quan sát ĐỎ) + tích hợp `test/integration/clinical.test.ts` (A2) |
