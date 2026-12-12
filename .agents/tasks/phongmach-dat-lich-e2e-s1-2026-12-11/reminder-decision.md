@@ -1,6 +1,6 @@
 # Quyết định nhắc giờ chờ (finding L1): `reminder-send` chưa có đường phát
 
-> **Trạng thái: ĐỀ XUẤT, CHỜ CHỦ DỰ ÁN DUYỆT.** Tài liệu này chỉ phân tích. Không nối worker, không sửa mã nguồn.
+> **Trạng thái: ĐÃ DUYỆT PHƯƠNG ÁN 2 (chủ dự án, 11/12/2026).** Không nối worker. Đã thêm chú thích một dòng ở `services/bff/src/audit.ts` (mục 3.2) và cập nhật `trang-thai-chuc-nang.md` (mục 3.3).
 > Nhánh: `test/dat-lich-e2e-s1` (HEAD `d0e2d11`), worktree `.worktrees/dat-lich-e2e-s1`.
 > Ghi chú nguồn: đường `.worktrees/dat-lich-nhac-gio/...` không còn trên đĩa, nên tôi đọc `design.md`, `review.json`, `verification.md`, `plan.md` của tính năng từ bản nằm trong nhánh này: `.agents/tasks/phongmach-dat-lich-nhac-gio-2026-10-14/`. Mọi dẫn chứng `file:dòng` dưới đây lấy từ worktree này.
 
@@ -54,7 +54,7 @@ Khoảng 1–1,5 ngày công cho một người, gồm cả review và bằng ch
 
 1. **Không thêm cờ.** Không có worker thì cờ `REMINDER_WORKER` không có gì để bật/tắt (YAGNI). Tài liệu nên nói đúng: "M0 không có bộ gửi nhắc giờ; chỉ có bản xem trước", thay cho cụm "cờ tắt mặc định" hiện dùng trong `verification.md:34` và `review.json:10`, vốn gợi ý là có cờ.
 2. **Thành viên union `reminder-send`: giữ và chú thích, không xóa.** Thêm chú thích một dòng tại `audit.ts:20`, ví dụ `// Chưa có đường phát ở M0 (chỉ có xem trước); dành cho bộ gửi nhắc giờ T5/M1.` Lý do giữ thay vì xóa: nhãn web đã có (`format.ts:21`); worker M1 sẽ cần lại đúng action này; không có dòng nhật ký cũ nào phụ thuộc; chú thích không đổi hành vi. Xóa cũng an toàn về kiểu (`ACTION_LABEL` là `Record<string,string>`) nhưng phải sửa hai nơi rồi M1 thêm lại. Việc thêm chú thích là sửa mã nguồn, nên cũng chờ duyệt.
-3. **Ghi rõ giới hạn** trong `trang-thai-chuc-nang.md`: hiện file chưa có dòng nào cho nhắc giờ chờ M0 (chỉ có dòng 113 "Nhắc lịch, hẹn tái khám qua ZNS · GĐ2"). Đề xuất thêm một dòng 🟡 "Nhắc giờ chờ qua SMS/Zalo · M0 → M1": chỉ xem trước (`GET /api/queue/:id/reminder-preview`, chạy thử `decideReminder`, không ghi); không có bộ gửi, không có worker; action nhật ký `reminder-send` chưa được ghi; cờ "lệch > 15 phút" chưa hiện vì chưa có đường ghi `reminderLastEtaAt` (`Queue.tsx:91`). Ghi cùng nội dung vào mô tả PR.
+3. **Ghi rõ giới hạn** trong `trang-thai-chuc-nang.md`: file đã có dòng 🟡 "Nhắc giờ chờ qua SMS/Zalo (bản xem trước) · M0 → M1" (do PR #37 thêm), chỉ cần cập nhật nội dung dòng đó: chỉ xem trước (`GET /api/queue/:id/reminder-preview`, chạy thử `decideReminder`, không ghi); không có bộ gửi, không có worker; action nhật ký `reminder-send` chưa được ghi; cờ "lệch > 15 phút" chưa hiện vì chưa có đường ghi `reminderLastEtaAt` (`Queue.tsx:91`). Ghi cùng nội dung vào mô tả PR.
 4. Mọi nhãn người dùng thấy đã đúng sẵn ("chỉ xem trước", xem mục 1), nên không phải sửa giao diện hay e2e.
 
 ### Công sức và rủi ro
@@ -73,7 +73,7 @@ Dưới 1 giờ (một dòng chú thích + một dòng bảng + đoạn mô tả
 | Giá trị cho M1 | Khung worker, nhưng khóa idempotency gửi thật chưa kiểm được | Logic thuần đã sẵn, M1 nối một lần cùng nhà cung cấp thật |
 | Đảo ngược | Phải gỡ worker, cờ, nhãn | Chỉ xóa chú thích |
 
-## 5. Khuyến nghị cho M0 (đề xuất, chờ chủ dự án duyệt)
+## 5. Khuyến nghị cho M0 (chủ dự án đã duyệt 11/12/2026)
 
 **Chọn Phương án 2.** Lý do:
 

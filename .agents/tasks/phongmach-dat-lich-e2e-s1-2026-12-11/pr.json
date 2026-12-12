@@ -1,0 +1,10 @@
+{
+  "url": "https://github.com/hunglv3h-svg/phongmach/pull/38",
+  "number": 38,
+  "title": "test: đặt lịch/nhắc giờ chạy e2e thật trên main, ca âm S1, đề xuất nhắc giờ (L1)",
+  "branch": "test/dat-lich-e2e-s1",
+  "base": "main",
+  "head_sha": "3fa5572",
+  "state": "OPEN",
+  "linked_comment": "https://github.com/hunglv3h-svg/phongmach/pull/35#issuecomment-7627445352"
+}

@@ -17,6 +17,7 @@ export type AuditAction =
   | 'remote-arrive'
   | 'remote-no-show'
   | 'reminder-preview'
+  // Chưa có đường phát ở M0 (chỉ có xem trước, không worker); dành cho bộ gửi nhắc giờ T5/M1.
   | 'reminder-send'
   | 'queue-cancel'
   | 'visit-open'
