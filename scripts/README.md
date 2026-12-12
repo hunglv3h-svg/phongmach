@@ -20,3 +20,14 @@ prompt ở kế hoạch mục 11) và chữ **đậm** / `mã` trong dòng. Kh�
 được sinh lại hoàn toàn, sửa thẳng trong Word sẽ mất.
 
 Kiểm nhanh sau khi sửa script: `python scripts/test_md_to_docx.py` (im lặng nếu đạt).
+
+## check-docx-sync.py
+
+Kiểm `docs/ke-hoach-trien-khai.docx` và `trang-thai-chuc-nang.docx` đã commit còn khớp tệp .md: dựng lại .docx
+trong bộ nhớ bằng `md-to-docx.py` rồi so phần chữ (từng đoạn kèm kiểu đoạn, từng dòng bảng), không so byte.
+CI chạy nó ở job "Bản Word khớp Markdown". Lệch thì in chỗ lệch đầu tiên và thoát 1; sửa bằng `md-to-docx.py`.
+
+```bash
+python scripts/check-docx-sync.py                              # hai tệp mặc định
+python scripts/check-docx-sync.py docs/ke-hoach-trien-khai.md  # một hay nhiều tệp
+```

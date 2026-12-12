@@ -1,0 +1,32 @@
+{
+  "pr": 26,
+  "url": "https://github.com/hunglv3h-svg/phongmach/pull/26",
+  "branch": "t-idp-design",
+  "state": "OPEN",
+  "pass": {
+    "newReviewComments": 0,
+    "inlineComments": 0,
+    "newFailedChecks": 1
+  },
+  "findings": [
+    {
+      "id": "ci-e2e-authmode",
+      "source": "newFailedChecks",
+      "check": "Giao diện đầu-cuối (Chromium) trên Medplum thật",
+      "runId": "38531357835",
+      "attempt": 1,
+      "classification": "FIX",
+      "rootCause": "PR replaced the config contract: AUTH_MODE ('real'|'demo') has no default (fail-closed by design). The e2e job in .github/workflows/ci.yml still launched BFF with only DEMO_AUTH=1 and never set AUTH_MODE, so Zod rejected the env, loadConfig threw (config.ts), BFF exited before listen, and the health-check curl to 127.0.0.1:8110/api/health failed with exit code 7. PR-caused, not a flake (same symptom would recur on retry).",
+      "fix": "Added AUTH_MODE=demo to the e2e BFF launch line in .github/workflows/ci.yml, matching the pattern the PR already applied in dev-up.sh, e2e-cycles.mjs, trial.mjs, bff-search.mjs, and compose/entrypoint.",
+      "commit": "82aa76b",
+      "verified": "pnpm --filter @phongmach/bff test (unit) — 168 passed, including config tests asserting AUTH_MODE=demo loads correctly. Full e2e not runnable locally (needs Docker stack); CI re-run triggered by the push.",
+      "comment": "https://github.com/hunglv3h-svg/phongmach/pull/26#issuecomment-6163777713"
+    }
+  ],
+  "escalate": [],
+  "justify": [],
+  "pushed": true,
+  "triggeredCI": true,
+  "waitedOnRemote": false,
+  "notes": "Single FIX pass. The failed e2e check was a PR-caused omission (CI workflow not updated to the new AUTH_MODE config contract), fixed mechanically to match the established pattern — no product/design change. Push to t-idp-design triggered a fresh CI run; its outcome is left to the next wake."
+}

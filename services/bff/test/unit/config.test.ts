@@ -57,6 +57,12 @@ describe('cấu hình', () => {
     expect(() => loadConfig(realEnv({ REFRESH_SECRET: 'a'.repeat(32) }))).toThrow(/khác SESSION_SECRET/);
   });
 
+  it('DEMO_REHEARSAL_ID: không đặt thì không có; quá ngắn thì ném', () => {
+    expect(loadConfig({ AUTH_MODE: 'demo' }).rehearsalId).toBeUndefined();
+    expect(loadConfig({ AUTH_MODE: 'demo', DEMO_REHEARSAL_ID: 'r'.repeat(32) }).rehearsalId).toBe('r'.repeat(32));
+    expect(() => loadConfig({ AUTH_MODE: 'demo', DEMO_REHEARSAL_ID: 'ngan' })).toThrow();
+  });
+
   it('từ chối khóa phiên quá ngắn và cổng sai', () => {
     expect(() => loadConfig({ AUTH_MODE: 'demo', SESSION_SECRET: 'ngan' })).toThrow();
     expect(() => loadConfig({ AUTH_MODE: 'demo', PORT: '70000' })).toThrow();

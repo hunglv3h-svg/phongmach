@@ -76,7 +76,7 @@ export function App() {
       {auth ? (
         store ? (
           <OfflineProvider auth={auth} store={store}>
-            <Shell auth={auth} store={store} onLogout={(keep) => void logout(keep)} />
+            <Shell auth={auth} store={store} {...(mode ? { mode } : {})} onLogout={(keep) => void logout(keep)} />
           </OfflineProvider>
         ) : (
           <main className="page"><p className="muted">Đang mở dữ liệu trên máy…</p></main>

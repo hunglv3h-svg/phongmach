@@ -14,7 +14,8 @@ import { MedplumClinicStore, MedplumTenants } from '../../src/medplum.js';
 import { runOutboxOnce } from '../../src/outbox.js';
 import { SessionService } from '../../src/session.js';
 import { parseTenantsFile, type Tenant } from '../../src/tenants.js';
-import { MEDPLUM_URL, adminClient, createTenantProject, tenantClient } from '../../scripts/medplum-admin.js';
+import { ADMIN_LOGIN_MAX_WAIT_MS, MEDPLUM_URL, createTenantProject, tenantClient } from '../../scripts/medplum-admin.js';
+import { sharedAdminClient } from './admin.js';
 
 const RUN = Math.random().toString(36).slice(2, 8);
 const RETRY = { baseMs: 40, capMs: 80, maxAttempts: 3, leaseMs: 60_000 };
@@ -61,7 +62,7 @@ const outbox = (at?: Date, slug = 'a') => runOutboxOnce({ tenants: [slug], store
 const later = (from: Date, ms: number) => new Date(from.getTime() + ms);
 
 beforeAll(async () => {
-  const admin = await adminClient();
+  const admin = await sharedAdminClient();
   tenantA = await createTenantProject(admin, 'a', `Lâm sàng A ${RUN}`);
   const b = await createTenantProject(admin, 'b', `Lâm sàng B ${RUN}`);
   adminA = await tenantClient(MEDPLUM_URL, tenantA);
@@ -79,7 +80,7 @@ beforeAll(async () => {
   stores = new MedplumTenants(MEDPLUM_URL, tenants.tenants, RETRY).store;
   app = buildApp({ mode: 'demo', tenants, stores, audit, sessions: new SessionService('i'.repeat(40), 60), simulator, now: () => clock, logLevel: 'silent' });
   for (const u of tenants.users) tokens[u.id] = (await app.inject({ method: 'POST', url: '/api/session', payload: { tenant: u.tenant, userId: u.id } })).json().token;
-}, 60_000);
+}, 60_000 + ADMIN_LOGIN_MAX_WAIT_MS);
 afterAll(async () => app?.close());
 // Một bài hỏng giữa chừng không được để cổng mô phỏng ở trạng thái lỗi cho các bài sau.
 beforeEach(() => void simulator?.set('a', { mode: 'up', failNext: 0 }));
