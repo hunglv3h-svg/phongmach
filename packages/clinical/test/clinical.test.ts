@@ -406,6 +406,11 @@ describe('hộp thư đi', () => {
     expect(isDue(task, NOW)).toBe(true);
     expect(toGatewayView(task)).toMatchObject({ status: 'signed', attempts: 0 });
   });
+  it('giờ ký ở tương lai (máy khách nhanh tới 5 phút, seed chạy lúc 0h): vẫn đến hạn ngay, giờ ký giữ ở authoredOn', () => {
+    const ahead = buildSendTask({ listRef: 'List/l1', patientId: 'p1', localCode: 'PM-Y', now: later(4 * 60_000) });
+    expect(isDue(ahead, NOW)).toBe(true);
+    expect(ahead.authoredOn).toBe(later(4 * 60_000).toISOString());
+  });
   it('gửi lỗi: chờ gửi lại theo lũy thừa 2, có trần', () => {
     expect([1, 2, 3, 4, 5, 6].map((n) => backoffMs(n))).toEqual([2000, 4000, 8000, 16000, 30000, 30000]);
     const failed = markFailed(claim(task, NOW), 'cổng không phản hồi', NOW);
