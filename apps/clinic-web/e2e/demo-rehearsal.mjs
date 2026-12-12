@@ -181,6 +181,7 @@ try {
   phase('Kịch bản 2 — Bác sĩ khám một trang, cảnh báo, Ký & In, A5 + QR, đồng hồ phiên khám');
   await logout();
   await login('noi-doctor');
+  const calledAt = Date.now();
   await callPatient('Nguyễn Văn An');
   assert.match(await page.getByTestId('visit-timer').innerText(), /\d+:\d\d/);
   assert.match(await page.getByTestId('allergies').innerText(), /Penicillin/);
@@ -230,7 +231,10 @@ try {
   assert.match(await page.getByTestId('rx-code').innerText(), /^PM-\d{6}-[0-9A-Z]{6}$/);
   assert.ok(signed.prescription.acknowledgements.length >= 2, 'lý do xác nhận được lưu cùng đơn');
   const seconds = Number(/\((\d+) giây/.exec(await page.getByTestId('visit-seconds').innerText())[1]);
-  assert.ok(seconds >= 1, 'đồng hồ phiên khám do máy chủ đo');
+  // Bài bấm nhanh: từ lúc gọi vào khám tới lúc ký có thể dưới nửa giây, máy chủ làm tròn ra 0 (CI đã gặp). Không đòi ≥ 1 giây:
+  // số hiện ra phải là số máy chủ trả về khi ký, và không dài hơn thời gian bài đo được từ trước lúc bấm gọi vào khám.
+  assert.equal(seconds, signed.visit.visitSeconds, 'đồng hồ phiên khám do máy chủ đo');
+  assert.ok(seconds <= Math.ceil((Date.now() - calledAt) / 1000), `phiên khám ${seconds} giây dài hơn thời gian bài đo được`);
   const frame = page.frameLocator('iframe[data-testid="print-frame"]');
   await frame.locator('svg').first().waitFor({ state: 'attached' });
   const printed = await frame.locator('body').innerText();
