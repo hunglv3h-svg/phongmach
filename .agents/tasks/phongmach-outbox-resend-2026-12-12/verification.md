@@ -1,8 +1,9 @@
 # Kiểm chứng bản sửa: lượt "đã xong hôm nay" của seed không được ký ở tương lai (12/12/2026)
 
-Worktree `d:/My Documents D/UNIGIS/PM/phongmach/.worktrees/fix-outbox-resend`, nhánh `fix/outbox-resend-slow`, gốc là `main` `bac09f9`
+Worktree `.worktrees/fix-outbox-resend` (tính từ gốc kho), nhánh `fix/outbox-resend-slow`, gốc là `main` `bac09f9`
 (+ commit rỗng `589d535`). Máy Windows, pwsh, Node v22.23.2, pnpm 12.8.1. Mọi lệnh chạy ở gốc worktree. Không chạy e2e trong vòng này.
-Nhật ký đầy đủ của từng lệnh nằm trong thư mục RUN (`.worktrees/_runs/phongmach-outbox-resend-2026-12-12/`), không chép vào kho.
+Nhật ký đầy đủ của từng lệnh nằm trong thư mục RUN (`.worktrees/_runs/phongmach-outbox-resend-2026-12-12/`, tính từ gốc kho).
+RUN chỉ có ở máy cục bộ, nằm ngoài git: các tệp `*.txt` nêu dưới đây không có trong kho.
 
 ## 1. Thay đổi
 
@@ -62,3 +63,27 @@ Lệnh: `pnpm --filter @phongmach/bff exec vitest run test/unit/seed-today.test.
   Với bản sửa, `todayDoneTimes` bảo đảm giờ ký ≤ `now` ≤ `Date.now()`, nên hàng rào không bao giờ kích hoạt ở đường hiện có.
   Lượt khám cũ có giờ ký ở các ngày trước, cũng không kích hoạt.
 - Kiểm ở mức e2e đúng khung giờ nguy hiểm (seed chạy 00:00–00:05 giờ VN, tức job bắt đầu khoảng 16:58–17:03 UTC) để lại cho bước sau.
+
+## 5. Vòng sửa theo review (hai lỗi nhỏ, mức Low)
+
+Review của PR #40 nêu hai điểm, cả hai chỉ là tài liệu và chú thích. Không đổi logic.
+
+| Điểm review | Đã sửa |
+|---|---|
+| Tài liệu task trỏ tới tệp chỉ có ở máy cục bộ, và có đường dẫn tuyệt đối của máy cá nhân | `diagnosis.md`, `confirm-on-main.md`: ghi rõ ảnh, nhật ký, script và kết quả đo chỉ có ở thư mục chạy cục bộ `.worktrees/_runs/...`, ngoài git. Ảnh chụp trỏ tới artifact CI và lệnh `gh run download` để tải lại. `diagnosis.md` ghi thêm số dòng mã là của `bac09f9`. `plan.md`, `verification.md`: đổi đường dẫn tuyệt đối thành đường dẫn tính từ gốc kho. |
+| Số dòng trong chú thích bài unit đã lệch | `seed-today.test.ts`: chú thích gọi theo tên ("bốn lượt `state: 'done'` trong `today` của phòng Nội và phòng Nhi") thay vì số dòng. |
+
+`services/bff/scripts/seed-today.ts` và `seed-demo.ts` không đổi ở vòng này (`git diff` không có hai tệp này). Vì vậy bằng chứng đột biến
+ở mục 3 vẫn áp dụng nguyên vẹn: bài unit và mã được kiểm vẫn y như lúc chạy đột biến.
+
+Lệnh đã chạy lại ở gốc worktree sau khi sửa:
+
+| Lệnh | Kết quả | Nhật ký |
+|---|---|---|
+| `pnpm typecheck` | xanh, mã thoát 0 (mọi gói) | `typecheck-v2.txt` |
+| `pnpm test` | xanh, mã thoát 0 | `test-v2.txt` |
+
+Số bài giống hệt vòng trước: `node --test` 7/7; fhir-vn-model 54; catalogs 16; rules 28; clinical 144; print 4; trial 13;
+clinic-web 250; **bff 210** (17 tệp). Tất cả xanh.
+
+Đã soát: không còn chuỗi `My Documents` hay đường dẫn ổ đĩa trong `.agents/tasks/phongmach-outbox-resend-2026-12-12/` và trong các tệp mã của bản sửa.

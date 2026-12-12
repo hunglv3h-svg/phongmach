@@ -4,10 +4,9 @@
 thể muộn hơn giờ thật khi seed chạy trong khoảng 00:00 – khoảng 00:06 giờ VN. Task gửi cổng của đơn đó chưa đến hạn, nên
 `pending-empty` phải chờ 40 – hơn 60 giây.
 
-**Worktree (đường dẫn tuyệt đối, bắt buộc):** `d:/My Documents D/UNIGIS/PM/phongmach/.worktrees/fix-outbox-resend`, nhánh
-`fix/outbox-resend-slow`. Đường dẫn tương đối sẽ rơi vào workspace cha `d:/My Documents D/UNIGIS/PM/phongmach`, nên luôn đặt
-`cwd` là worktree. Thư mục kết quả: `d:/My Documents D/UNIGIS/PM/phongmach/.worktrees/_runs/phongmach-outbox-resend-2026-12-12`
-(gọi tắt là RUN).
+**Worktree:** `.worktrees/fix-outbox-resend` (tính từ gốc kho), nhánh `fix/outbox-resend-slow`. Đường dẫn tương đối sẽ rơi vào
+bản checkout chính ở gốc kho, nên luôn đặt `cwd` là worktree. Thư mục kết quả: `.worktrees/_runs/phongmach-outbox-resend-2026-12-12`
+(tính từ gốc kho, gọi tắt là RUN). RUN chỉ có ở máy cục bộ, nằm ngoài git: nhật ký và tệp đột biến nêu dưới đây không có trong kho.
 
 Lệnh của dự án (từ `package.json` gốc và `services/bff/package.json`): `pnpm typecheck`, `pnpm test`,
 `pnpm --filter @phongmach/bff typecheck`, `pnpm --filter @phongmach/bff test` (vitest `test/unit`). Máy là Windows, dùng pwsh.

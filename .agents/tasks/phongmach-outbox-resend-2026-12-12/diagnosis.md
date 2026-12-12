@@ -1,7 +1,10 @@
 # Chẩn đoán: vì sao "bật lại cổng thì đơn tự gửi" đôi khi mất 40–60+ giây (12/12/2026)
 
 Nhánh `fix/outbox-resend-slow` (worktree `.worktrees/fix-outbox-resend`, đầu `589d535` = `main` `bac09f9` + commit rỗng).
-Chỉ chẩn đoán, chưa sửa mã.
+Chỉ chẩn đoán, chưa sửa mã. Số dòng mã trong tài liệu này là của `bac09f9`.
+
+Ảnh chụp, nhật ký và script nêu ở đây **không có trong kho**. Chúng chỉ nằm ở thư mục chạy cục bộ
+`.worktrees/_runs/phongmach-outbox-resend-2026-12-12/` (tính từ gốc kho, nằm ngoài git). Ảnh chụp có thể tải lại từ artifact CI ở §2.
 
 ## 1. Kết luận ngắn
 
@@ -17,7 +20,8 @@ Chỉ chẩn đoán, chưa sửa mã.
 ## 2. Bằng chứng trực tiếp: ảnh chụp màn hình của CI
 
 Tải từ artifact `e2e-screenshots` của run [48820670499](https://github.com/hunglv3h-svg/phongmach/actions/runs/48820670499)
-(lần 9: artifact 16549845613, lần 8: artifact 16547284389). Đã giải nén vào `shots-a9/` và `shots-a8/` trong thư mục này.
+(lần 9: artifact 16549845613, lần 8: artifact 16547284389). Đã giải nén vào `shots-a9/` và `shots-a8/` của thư mục chạy cục bộ (không có trong kho; tải lại bằng
+`gh run download 48820670499 -n e2e-screenshots` hoặc theo số artifact ở trên).
 
 **Lần 9, `shots-a9/16-pending.png`** (chụp ở bước 19 của `e2e:visit`, ngay trước khi bấm "Cổng đang chạy", khoảng 17:06:12Z):
 
@@ -73,8 +77,9 @@ Gọi S là giờ VN lúc seed bắt đầu phòng Nội.
 - Bài diễn tập, nhịp 14, bắt đầu khoảng S + 24 giây và chờ tối đa 60 giây. Nhịp này **đỏ** khi S trong [00:00, khoảng 00:05:26].
   Nó chậm nhưng vẫn xanh khi S nằm tới khoảng 00:06:26.
 
-Đối chiếu bằng `seed-clock.ps1` (đọc giờ seed và số đo trong 129 nhật ký job e2e của `logs/` và `../phongmach-off8-flaky-2026-12-11/`).
-Kết quả nằm ở `seed-clock.txt`:
+Đối chiếu bằng `seed-clock.ps1` (đọc giờ seed và số đo trong 129 nhật ký job e2e của `logs/` và của thư mục chạy cục bộ
+`.worktrees/_runs/phongmach-off8-flaky-2026-12-11/`). Kết quả nằm ở `seed-clock.txt`. Cả hai script, nhật ký và kết quả chỉ có ở
+thư mục chạy cục bộ, không có trong kho:
 
 | Job | Giờ seed (VN) | Tự gửi `e2e:visit` | Nhịp 14 diễn tập |
 |---|---|---|---|
@@ -124,9 +129,14 @@ Sửa seed cho đúng, không đổi bài e2e:
 - Không nới thời gian chờ, không đổi `pending-empty` thành "chỉ đơn của bài thử". Khẳng định "danh sách trống" vẫn đúng: sau khi
   sửa, mọi đơn của seed đến hạn ngay và được gửi trước khi bài thử chèn lỗi cổng.
 
-## 8. Tệp trong thư mục này (thêm ở bước này)
+## 8. Tệp liên quan
+
+Trong kho (`.agents/tasks/phongmach-outbox-resend-2026-12-12/`):
 
 - `diagnosis.md`: tệp này. `plan.md`: kế hoạch sửa.
+
+Chỉ ở thư mục chạy cục bộ `.worktrees/_runs/phongmach-outbox-resend-2026-12-12/` (ngoài git):
+
 - `seed-clock.ps1`, `seed-clock.txt`: đối chiếu giờ seed (giờ VN) với số đo tự gửi của từng job.
 - `shots-a8/`, `shots-a9/` (và `shots-a8.zip`, `shots-a9.zip`): ảnh chụp CI của lần 8 và lần 9.
 

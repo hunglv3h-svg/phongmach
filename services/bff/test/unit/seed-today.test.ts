@@ -7,7 +7,10 @@ import { todayArrival, todayDoneTimes, vnDayStart } from '../../scripts/seed-tod
 const t = (iso: string) => new Date(iso);
 const signedAt = (r: { at: Date; seconds: number }) => new Date(r.at.getTime() + r.seconds * 1000);
 
-/** Các cặp (minutesAgo, seconds) của bốn lượt "đã xong" trong seed-demo.ts (Nội 873/881, Nhi 1070/1078), thêm một ca biên. */
+/**
+ * Các cặp (minutesAgo, seconds) của bốn lượt `state: 'done'` trong `today` của phòng Nội (`noi-tong-quat`) và phòng Nhi (`nhi`)
+ * ở seed-demo.ts, thêm một ca biên.
+ */
 const DONE_PAIRS: Array<[number, number]> = [
   [55, 57],
   [40, 110],

@@ -40,13 +40,14 @@ Khoảng nghỉ giữa lần 3 và lần 4 (09:47 → 10:36) là do vòng chạy
 Hai lần đỏ ở đây không liên quan tới gửi lại:
 
 - Lần 4 là lỗi đua OFF-8-R3 trên `main`. Nó cho thấy `main` vẫn còn lỗi mà PR #34 sửa.
-- Lần 5 là chỗ chập chờn thứ hai của bài diễn tập, đã ghi ở `phongmach-off8-flaky-2026-12-11/diagnosis.md` §7.
+- Lần 5 là chỗ chập chờn thứ hai của bài diễn tập, đã ghi ở `.worktrees/_runs/phongmach-off8-flaky-2026-12-11/diagnosis.md` §7
+  (thư mục chạy cục bộ, không có trong kho).
   Chỗ này cũng có thể làm gãy chuỗi 10 lần xanh của PR #34 sau này. Nó không thuộc phạm vi lỗi gửi lại.
 
 ## 2. Lịch sử CI (100 run gần nhất, mọi lần chạy lại)
 
 Tôi lấy danh sách bằng `gh run list --workflow ci.yml --limit 100` và tải nhật ký job e2e của từng lần chạy (119 job).
-Bảng đầy đủ ở `resend-timings.csv`.
+Bảng đầy đủ ở `resend-timings.csv` (chỉ có ở thư mục chạy cục bộ, xem §4).
 
 | Nhóm | `e2e:visit` đo được | Thời gian tự gửi | Diễn tập nhịp 14 đo được | Thời gian |
 |---|---|---|---|---|
@@ -73,14 +74,16 @@ của PR #34, chạy liền nhau.
 - **Cửa sổ quét của hộp thư đi.** `dueSends` (`services/bff/src/medplum.ts:544`) chỉ lấy 60 Task chưa xong, cũ nhất trước
   (`_sort: '_lastUpdated'`, `_count = batch × 3`). Nếu có nhiều Task cũ không bao giờ đến hạn (ví dụ của lượt khám chưa đóng),
   Task mới có thể nằm ngoài cửa sổ cho tới khi các Task cũ được ghi lại. Ngoài ra, Task kẹt ở `in-progress` phải chờ hết hạn nhận
-  60 giây (`leaseMs`). `stability-failure.md` §2 đã nêu đường này.
+  60 giây (`leaseMs`). `.worktrees/_runs/phongmach-off8-flaky-2026-12-11/stability-failure.md` §2 (thư mục chạy cục bộ, không có
+  trong kho) đã nêu đường này.
 - CI hiện không lưu nhật ký từng lần `claim`/`fail` của vòng gửi. Muốn biết chắc thì cần bật nhật ký đó, rồi chạy lại vào đúng khung giờ trên.
 
 ## 4. Đã làm và chưa làm
 
 - Đã mở PR nháp [#40](https://github.com/hunglv3h-svg/phongmach/pull/40) với một commit rỗng `589d535`. PR vẫn mở để dùng cho bản sửa sau này.
 - Không đổi mã, không sửa `ci.yml`, không đụng PR #34. Không đọc hay in `infra/medplum/.env`.
-- Tệp trong thư mục này:
+- Các tệp đo dưới đây **không có trong kho**. Chúng chỉ nằm ở thư mục chạy cục bộ `.worktrees/_runs/phongmach-outbox-resend-2026-12-12/`
+  (tính từ gốc kho, nằm ngoài git). Nhật ký job e2e thì có thể tải lại từ các run CI có đường dẫn ở §1 và §2.
   - `runs-100.json`: danh sách run.
   - `resend-timings.csv`: số đo lịch sử.
   - `draft-pr-attempts.csv`: 10 lần chạy trên PR #40.
