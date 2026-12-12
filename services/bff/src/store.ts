@@ -129,12 +129,19 @@ export interface OutboxStore {
 }
 
 /**
- * Kho đang bận: xung đột giao dịch còn nguyên sau các lần thử lại (kế hoạch, F13), hoặc cấp số không giành được số trống
- * sau nhiều vòng. Lời ghi này chưa được nhận; gửi lại cùng `clientUuid` là an toàn. BFF trả 503 `busy` kèm `retry: true`.
+ * Kho đang bận: xung đột giao dịch còn nguyên sau các lần thử lại (kế hoạch, F13), cấp số không giành được số trống sau nhiều
+ * vòng, hoặc Medplum báo hết hạn mức FHIR (429). Lời gọi này chưa được nhận; gửi lại cùng `clientUuid` là an toàn. BFF trả
+ * 503 `busy` kèm `retry: true` và tiêu đề Retry-After.
  */
 export class BusyError extends Error {
-  /** `what`: loại lời ghi (không phải dữ liệu bệnh nhân), để ghi log. */
-  constructor(readonly what: string) {
+  /**
+   * `what`: loại lời gọi (không phải dữ liệu bệnh nhân), để ghi log. `retryAfter`: số giây máy khách nên chờ trước khi gửi lại;
+   * hết hạn mức thì theo lúc Medplum mở lại hạn mức.
+   */
+  constructor(
+    readonly what: string,
+    readonly retryAfter = 1
+  ) {
     super(`Kho đang bận: ${what}`);
     this.name = 'BusyError';
   }

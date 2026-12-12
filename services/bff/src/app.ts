@@ -114,8 +114,8 @@ export function buildApp(deps: AppDeps): FastifyInstance {
       return reply.code(err.statusCode).send({ error: err.code ?? 'bad-request', message: err.message });
     }
     if (err instanceof BusyError) {
-      req.log.warn({ what: err.what }, 'kho bận: lời ghi chưa được nhận sau các lần thử lại');
-      return reply.code(503).send({ error: 'busy', retry: true, message: 'Máy chủ đang bận, hãy gửi lại: dữ liệu sẽ không bị trùng.' });
+      req.log.warn({ what: err.what, retryAfter: err.retryAfter }, 'kho bận: lời gọi chưa được nhận, máy khách gửi lại sau');
+      return reply.code(503).header('retry-after', String(err.retryAfter)).send({ error: 'busy', retry: true, message: 'Máy chủ đang bận, hãy gửi lại: dữ liệu sẽ không bị trùng.' });
     }
     // Chỉ ghi tên và thông điệp lỗi, không ghi cả đối tượng lỗi (có thể mang theo dữ liệu bệnh nhân / thông tin đăng nhập).
     req.log.error({ errName: err.name, errMessage: err.message }, 'lỗi không xử lý được');

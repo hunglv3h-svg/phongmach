@@ -35,6 +35,15 @@ export const DEFAULT_CONFLICT_RETRY: ConflictRetry = {
 };
 
 /**
+ * Chính sách mặc định, mỗi lần thử lại ghi một dòng warn vào log của BFF (server.ts dùng). Chỉ loại lời ghi và lần thử, không
+ * dữ liệu bệnh nhân. `log` được gọi lúc ghi vì server.ts dựng kho trước khi có `app.log`.
+ */
+export const loggedConflictRetry = (log: () => { warn: (info: object, msg: string) => void }): ConflictRetry => ({
+  ...DEFAULT_CONFLICT_RETRY,
+  onRetry: (info) => log().warn(info, 'thử lại vì xung đột giao dịch'),
+});
+
+/**
  * Gọi `fn`; gặp xung đột giao dịch thì chờ ngẫu nhiên rồi gọi lại, tối đa `policy.retries` lần. Lỗi khác ném ra nguyên vẹn.
  * Hết lượt mà vẫn xung đột: ném `BusyError`. Chỉ dùng cho lời ghi gửi lại được (xem đầu tệp).
  */
