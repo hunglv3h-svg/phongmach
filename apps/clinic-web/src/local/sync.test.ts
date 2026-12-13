@@ -136,6 +136,26 @@ describe('gửi lại sau lỗi', () => {
     expect(bff.patients.size).toBe(1);
   });
 
+  // Review PR #30, điểm 2: BFF trả 503 `busy` kèm Retry-After (giây tới lúc Medplum mở lại hạn mức, T-IDEM-2a).
+  it('503 `busy` kèm Retry-After: chờ không ít hơn số giây máy chủ báo; nhịp lũy thừa dài hơn thì theo nhịp lũy thừa', async () => {
+    const store = await openStore();
+    const e = engine(store);
+    bff.fault(/POST \/api\/patients/, { status: 503, body: { error: 'busy', retry: true }, retryAfter: '5' });
+    bff.fault(/POST \/api\/patients/, { status: 503, body: { error: 'busy', retry: true }, retryAfter: '1' });
+    await e.enqueue([patientOp()]);
+    await e.run();
+    const waits: number[] = [];
+    for (let i = 0; i < 2; i++) {
+      const [next] = clock.pending();
+      waits.push(next!);
+      clock.advance(next!);
+      await e.idle();
+    }
+    expect(waits).toEqual([5000, 2000]);
+    expect(bff.requests).toHaveLength(3);
+    expect(bff.patients.size).toBe(1);
+  });
+
   it('5xx, 503 ghi dở, 429: lỗi tạm, tự gửi lại (không thành "cần xử lý")', async () => {
     const store = await openStore();
     const e = engine(store);

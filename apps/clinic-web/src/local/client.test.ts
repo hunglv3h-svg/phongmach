@@ -736,7 +736,9 @@ describe('mất phản hồi ở cấp số rồi tải được hàng chờ c�
     bff.fault(POST_QUEUE, 'lost');
     const checkIn = await client.checkIn(patient, { clientUuid: crypto.randomUUID(), specialty: 'noi', priority: 'normal' });
     const server = [...bff.visits.values()][0]!.item;
-    expect(checkIn).toMatchObject({ tentative: true, item: { id: server.id, number: server.number } });
+    // Review PR #30, điểm 1: số của dòng máy chủ là số thật, nên kết quả KHÔNG tạm (giao diện báo "Đã cấp số", không "(tạm)").
+    expect(checkIn).toMatchObject({ tentative: false, created: true, item: { id: server.id, number: server.number } });
+    expect([checkIn.serverError, checkIn.blocked]).toEqual([undefined, undefined]);
     // Số của máy chủ là số thật: không đề xuất số khác, nên không có thông báo "đổi số" sai.
     expect(checkIn.item.local).toEqual({ pending: true });
     expect(((await engine.ops()).find((o) => o.meta.kind === 'checkin') as Op<'checkin'>).body.payload.body.proposedNumber).toBe(server.number);
@@ -744,6 +746,19 @@ describe('mất phản hồi ở cấp số rồi tải được hàng chờ c�
     await goOnline();
     expect([bff.visits.size, engine.state.pending]).toEqual([1, 0]);
     expect((await rowsOf()).map((i) => [i.id, i.number, i.local])).toEqual([[server.id, server.number, undefined]]);
+  });
+
+  // Review PR #30, điểm 3: màn hàng chờ tải lại mỗi 5 giây; còn mục chưa xong mà không mục nào là cấp số thì không có gì để
+  // khớp theo `clientUuid`, nên lưu ảnh chụp không được giải mã cả hàng đợi.
+  it('lưu ảnh chụp hàng chờ khi chỉ còn mục KHÔNG phải cấp số chưa xong: không giải mã hàng đợi', async () => {
+    goOffline();
+    await client.createPatient({ clientUuid: crypto.randomUUID(), fullName: NAME, phone: '0901234567' });
+    expect(await store.pendingCount()).toBe(1);
+    await engine.idle();
+    const ops = vi.spyOn(engine, 'ops');
+    await client.saveSnapshot(client.today(), [serverVisit()]);
+    expect(ops).not.toHaveBeenCalled();
+    expect((await client.snapshot())?.items).toHaveLength(1);
   });
 });
 
