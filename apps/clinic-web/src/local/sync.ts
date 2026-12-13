@@ -8,7 +8,7 @@ import { vnDay } from '@phongmach/clinical';
 import { ApiError } from '../api';
 import { ATTENTION, depState } from './deps';
 import { effectsOf, resolveIds, send, type AnyOp, type NewOp, type Op, type OpBody, type OpError, type Payloads } from './ops';
-import { dbName, isTerminal, type Change, type LocalStore, type OpMeta, type OpStatus, type Owner } from './store';
+import { STALL_MS, dbName, isTerminal, type Change, type LocalStore, type OpMeta, type OpStatus, type Owner } from './store';
 
 /** Đồng hồ và bộ hẹn giờ, tiêm vào được để kiểm thử chạy bằng thời gian ảo. */
 export interface Clock {
@@ -127,9 +127,27 @@ const syncLockName = (owner: Owner) => `phongmach-sync:${dbName(owner)}`;
  * Đóng kho của một người SAU lượt đồng bộ đang chạy (chờ cùng khóa với bộ máy). OFF-8, rủi ro còn lại 3: 401 đúng lúc ký làm giao
  * diện đăng xuất và đóng kho ngay, trong lúc bộ máy còn giữ khóa và đang chuyển mục sang dạng ngoại tuyến; đóng ngay thì lần ghi đó
  * hỏng, `complete()` ném lỗi và bác sĩ không có tờ đơn nào. Chờ khóa thì việc chuyển (ghi trong lúc giữ khóa) luôn xong trước.
+ * Một yêu cầu treo giữ khóa mãi thì vẫn đóng sau `maxWaitMs`: thời hạn đặt ở đây, không đặt cho fetch của bộ máy, vì hủy fetch thì
+ * mục thành "cần xử lý" hoặc bị coi là chưa tới máy chủ (mở lại lỗi hai mã đơn mà hàng rào ngày A-1 chặn).
+ * Xin khóa bị từ chối thì lời hứa bị từ chối và kho chưa đóng: nơi gọi đóng.
  */
-export function closeAfterSync(store: LocalStore, owner: Owner, locks: Locks = defaultLocks()): Promise<void> {
-  return locks.request(syncLockName(owner), async () => store.close());
+export const CLOSE_WAIT_MS = STALL_MS;
+
+export function closeAfterSync(store: LocalStore, owner: Owner, locks: Locks = defaultLocks(), maxWaitMs = CLOSE_WAIT_MS): Promise<void> {
+  let closed = false;
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    store.close();
+  };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<void>((resolve) => {
+    timer = setTimeout(() => (close(), resolve()), maxWaitMs);
+  });
+  const locked = locks
+    .request(syncLockName(owner), async () => close())
+    .finally(() => clearTimeout(timer));
+  return Promise.race([locked, timeout]);
 }
 
 /** Phân loại phản hồi theo OFF-7. */

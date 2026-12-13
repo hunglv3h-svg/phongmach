@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CompleteRequest, NewPatient } from '../api';
 import { FakeBff, FakeClock } from './fakeBff';
 import { newTmpId, type NewOp, type Payloads } from './ops';
-import { dbName, openEncryptedStore, type Change, type LocalStore, type Owner } from './store';
-import { SyncEngine, inTabLocks, type Locks, type Promote, type Session, type SyncOptions } from './sync';
+import { STALL_MS, dbName, openEncryptedStore, type Change, type LocalStore, type Owner } from './store';
+import { SyncEngine, closeAfterSync, inTabLocks, type Locks, type Promote, type Session, type SyncOptions } from './sync';
 
 const owner: Owner = { tenant: 'noi', userId: 'doc' };
 const docSession: Session = { token: 'tok-doc', tenant: 'noi', userId: 'doc' };
@@ -1105,5 +1105,53 @@ describe('hẹn lượt sau', () => {
     clock.advance(1995);
     await e.idle();
     expect(await statuses(e)).toEqual({ [a.id]: 'done', [b.id]: 'done' });
+  });
+});
+
+describe('closeAfterSync', () => {
+  const fakeStore = () => ({ close: vi.fn() }) as unknown as LocalStore & { close: ReturnType<typeof vi.fn> };
+
+  it('khóa bị giữ mãi (fetch treo): vẫn đóng sau STALL_MS', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const store = fakeStore();
+      const never: Locks = { request: () => new Promise(() => {}) };
+      const p = closeAfterSync(store, owner, never);
+      await vi.advanceTimersByTimeAsync(STALL_MS - 1);
+      expect(store.close).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(store.close).toHaveBeenCalledTimes(1);
+      await p;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('khóa tới trước: đóng một lần, không còn hẹn giờ', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const store = fakeStore();
+      await closeAfterSync(store, owner, inTabLocks);
+      expect(store.close).toHaveBeenCalledTimes(1);
+      expect(vi.getTimerCount()).toBe(0);
+      await vi.advanceTimersByTimeAsync(STALL_MS);
+      expect(store.close).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('xin khóa bị từ chối: lời hứa bị từ chối, không còn hẹn giờ, kho chưa bị đóng (nơi gọi đóng)', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const store = fakeStore();
+      const refused: Locks = { request: () => Promise.reject(new DOMException('gone', 'AbortError')) };
+      await expect(closeAfterSync(store, owner, refused)).rejects.toThrow('gone');
+      expect(vi.getTimerCount()).toBe(0);
+      await vi.advanceTimersByTimeAsync(STALL_MS);
+      expect(store.close).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
