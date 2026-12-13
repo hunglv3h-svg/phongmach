@@ -1,0 +1,9 @@
+# Đột biến M5-luon-bao-mat-mang: trong apps/clinic-web/src/local/client.ts thay
+#       return { serverError: true };
+# bằng
+#       return {};
+     × tạo bệnh nhân, cấp số, mở hồ sơ, ký: máy chủ trả 5xx thì kết quả trên máy có `serverError` 12ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected { patient: { …(3) }, …(2) } to match object { tentative: true, serverError: true }
+ Test Files  1 failed (1)
+      Tests  1 failed | 30 passed (31)
