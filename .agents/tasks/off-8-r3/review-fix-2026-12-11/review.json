@@ -1,0 +1,24 @@
+{
+  "verdict": "APPROVED",
+  "findings": [
+    {
+      "severity": "LOW",
+      "confidence": "likely",
+      "blocking": false,
+      "label": "Khe giữa thu hồi phiên và dừng bộ máy khi đăng xuất (có từ trước PR)",
+      "evidence": "apps/clinic-web/src/App.tsx logout(): await api.logout(token) trước update(undefined); engine.stop() chỉ chạy khi OfflineProvider gỡ",
+      "issue": "Một lượt gửi đang chạy hoặc vừa tới hẹn trong khe này mang token vừa bị thu hồi, nhận 401, và bộ xử lý 401 (token còn khớp) đặt lại 'Phiên đã hết hạn' sau một lần đăng xuất chủ động. Không hỏng dữ liệu.",
+      "action": "Ở một PR sau: dừng bộ máy (hoặc bỏ qua 401 khi đang đăng xuất) trước khi gọi api.logout."
+    },
+    {
+      "severity": "LOW",
+      "confidence": "confirmed",
+      "blocking": false,
+      "label": "Nhánh token không khớp của bộ xử lý 401 chưa có bài kiểm",
+      "evidence": "apps/clinic-web/src/App.tsx bộ xử lý setUnauthorizedHandler; apps/clinic-web/src/api.test.ts chỉ ghim việc truyền token",
+      "issue": "Không bài nào khẳng định App bỏ qua 401 mang token cũ, mà đó chính là lỗi bản sửa này chặn.",
+      "action": "Thêm bài nhỏ: tách bộ xử lý thành hàm thuần, hoặc render App với fetch giả và gửi 401 mang token cũ."
+    }
+  ],
+  "reviewDoc": "d:\\My Documents D\\UNIGIS\\PM\\phongmach\\.worktrees\\off8-r3-fix\\.agents\\tasks\\off-8-r3\\review-fix-2026-12-11\\review.md"
+}
