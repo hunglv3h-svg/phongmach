@@ -1,0 +1,50 @@
+$ M2: closeAfterSync không đóng kho (khóa mã hóa nằm lại sau khi hết phiên)
+@@ -128,7 +128,7 @@
+  * hỏng, `complete()` ném lỗi và bác sĩ không có tờ đơn nào. Chờ khóa thì việc chuyển (ghi trong lúc giữ khóa) luôn xong trước.
+  */
+ export function closeAfterSync(store: LocalStore, owner: Owner, locks: Locks = defaultLocks()): Promise<void> {
+-  return locks.request(syncLockName(owner), async () => store.close());
++  return locks.request(syncLockName(owner), async () => undefined);
+ }
+ 
+ /** Phân loại phản hồi theo OFF-7. */
+
+$ npx vitest run src/local/useLocalStore.test.tsx
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/magical-kirch-214226/apps/clinic-web
+
+stderr | src/local/useLocalStore.test.tsx > 401 đúng lúc ký làm giao diện đóng kho TRƯỚC khi chuyển xong: kho chờ bộ máy xong lượt đang chạy, vẫn trả offline để in từ máy
+Another connection wants to delete database 'phongmach:noi:doc'. Closing db now to resume the delete request.
+
+ ❯ src/local/useLocalStore.test.tsx (1 test | 1 failed) 1089ms
+   × 401 đúng lúc ký làm giao diện đóng kho TRƯỚC khi chuyển xong: kho chờ bộ máy xong lượt đang chạy, vẫn trả offline để in từ máy 1088ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/local/useLocalStore.test.tsx > 401 đúng lúc ký làm giao diện đóng kho TRƯỚC khi chuyển xong: kho chờ bộ máy xong lượt đang chạy, vẫn trả offline để in từ máy
+AssertionError: promise resolved "Map{}" instead of rejecting
+
+- Expected:
+Error {
+  "message": "rejected promise",
+}
+
++ Received:
+Map {}
+
+ ❯ src/local/useLocalStore.test.tsx:77:40
+     75|
+     76|   // Kho vẫn phải được đóng (không để khóa mã hóa nằm lại sau khi hết …
+     77|   await vi.waitFor(() => expect(s.ids()).rejects.toThrow());
+       |                                        ^
+     78|   // ...và mở lại kho của chính người đó (như khi đăng nhập lại): bản …
+     79|   const reopened = await openEncryptedStore(owner);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  09:45:27
+   Duration  4.18s (environment 44%, tests 27%, import 17%, transform 11%)
+

@@ -1,0 +1,19 @@
+✓  1. tự thoát "Mất mạng" khi hết mục chờ: cắt /api ở tầng mạng (không sự kiện trình duyệt), bỏ chặn, thăm dò /api/health đưa về "Có mạng" trong ~30s
+✓  2. có mạng: cấp số 60 cho Nguyễn Văn An; máy đã nạp trước hàng chờ và hồ sơ (bộ đệm mã hóa)
+✓  3. mất mạng: tìm "nguyen van an" trong bộ đệm ("Mất mạng: chỉ tìm trong 1 hồ sơ trên máy này"), mở hồ sơ từ máy, vẫn thấy dị ứng Penicillin
+✓  4. mất mạng: tạo "Zq Ngoại Tuyến 4yx2a" và cấp số 061 (tạm); tìm lại được bằng CCCD trong bộ đệm
+✓  5. hàng chờ và màn hình chờ khi mất mạng: gộp ảnh chụp với lượt cấp trên máy, số có nhãn "tạm"; nút "Hủy" bị khóa (cần mạng)
+✓  6. gọi vào khám khi mất mạng: máy không có dị ứng của người mới nên đòi xác nhận "allergy-unknown"; tiền sử "chưa tải"
+✓  7. ký khi mất mạng: mã PM-261205-FDN8H1 sinh ở máy, trang in có nhãn "KÝ KHI MẤT MẠNG", xuất PDF đúng 1 trang A5
+✓  8. đọc thẳng IndexedDB: 6 mục chờ và bộ đệm, không có tên, số điện thoại, CCCD, triệu chứng, thuốc ở dạng rõ
+✓  9. mất mạng: "Gửi đơn qua Zalo" (mô phỏng) vẫn mở bản xem trước từ dữ liệu trên máy, số đã che, không thuốc hay chẩn đoán, 0 yêu cầu mạng; Esc đóng
+✓ 10. có mạng lại: tự đồng bộ hết; máy chủ có đúng 1 bệnh nhân, 1 lượt khám, 1 đơn mã PM-261205-FDN8H1, giữ số 61
+✓ 11. mất phản hồi khi ký (máy chủ đã ghi): in từ máy, gửi lại cùng UUID, máy chủ vẫn chỉ có 1 lượt khám mới, mã PM-261205-05NKH7 trùng
+✓ 12. 503 lúc ký (OFF-8): in một tờ A5 từ máy, không im lặng; tự gửi lại, máy chủ có đúng 1 lượt khám mới, mã PM-261205-BXXVS0 trùng
+✓ 13. ba lần in đều gọi print() khi không còn yêu cầu IndexedDB nào đang dở (hàng rào in)
+✓ 14. đăng xuất khi còn mục chờ: hỏi "Chờ đồng bộ" / "Đăng xuất, giữ dữ liệu", không có nút hủy; màn hình đăng nhập báo số mục; đăng nhập lại thì tự gửi
+✓ 15. hết mục chờ: đăng xuất xóa kho và khóa như trước
+✓ 16. không có lỗi nào trong console của trình duyệt (ngoài lỗi tải do cố ý ngắt mạng)
+
+Đạt 16/16. Ảnh chụp: D:\My Documents D\UNIGIS\PM\phongmach\.claude\worktrees\magical-kirch-214226\apps\clinic-web\e2e\screenshots\
+exit=0

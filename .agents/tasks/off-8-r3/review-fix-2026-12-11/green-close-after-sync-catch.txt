@@ -1,0 +1,10 @@
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.worktrees/off8-r3-fix/apps/clinic-web
+
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  22:50:57
+   Duration  8.62s (environment 52%, transform 21%, import 18%, tests 9%)
+
+EXIT=0

@@ -97,8 +97,9 @@ export function saveAuth(auth: AuthState | undefined): void {
   }
 }
 
-let onUnauthorized: (() => void) | undefined;
-export function setUnauthorizedHandler(fn: (() => void) | undefined): void {
+/** Bộ xử lý 401 nhận token của yêu cầu bị từ chối, để bỏ qua 401 của một phiên đã kết thúc. */
+let onUnauthorized: ((token: string) => void) | undefined;
+export function setUnauthorizedHandler(fn: ((token: string) => void) | undefined): void {
   onUnauthorized = fn;
 }
 
@@ -129,7 +130,7 @@ async function request<T>(method: string, path: string, options: { body?: unknow
   } catch {
     // phản hồi không phải JSON
   }
-  if (res.status === 401 && options.token) onUnauthorized?.();
+  if (res.status === 401 && options.token) onUnauthorized?.(options.token);
   throw new ApiError(res.status, code, message, parsed, res.headers.get('date') ?? undefined);
 }
 
