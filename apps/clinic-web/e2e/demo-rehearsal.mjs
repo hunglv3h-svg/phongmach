@@ -182,6 +182,8 @@ try {
   await logout();
   await login('noi-doctor');
   await callPatient('Nguyễn Văn An');
+  // Máy chủ đã ghi mốc mở trước lúc này: chờ đủ 1 giây trước "Ký & In" thì số giây máy chủ đo (làm tròn) chắc chắn ≥ 1.
+  const openedAt = Date.now();
   assert.match(await page.getByTestId('visit-timer').innerText(), /\d+:\d\d/);
   assert.match(await page.getByTestId('allergies').innerText(), /Penicillin/);
   assert.equal(await page.getByTestId('exam-reason').inputValue(), 'Đau họng 2 ngày', 'lý do khám lấy từ lúc cấp số');
@@ -221,6 +223,8 @@ try {
   ok('sửa đơn (giảm số ngày gói paracetamol), nhập lý do vẫn kê thì mở khóa "Ký & In"');
 
   await page.locator('[data-testid="draft-saved"][data-dirty="false"]').waitFor();
+  // Trên CI các bước 6–8 có lúc xong dưới nửa giây: máy chủ làm tròn ra 0 giây và bước này đỏ dù ứng dụng đúng.
+  await page.waitForTimeout(Math.max(0, 1000 - (Date.now() - openedAt)));
   const completed = page.waitForResponse((r) => /\/api\/visits\/.+\/complete/.test(r.url()) && r.request().method() === 'POST');
   await page.getByTestId('sign').click();
   const res = await completed;
