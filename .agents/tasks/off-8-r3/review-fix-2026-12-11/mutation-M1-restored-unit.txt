@@ -1,0 +1,14 @@
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.worktrees/off8-r3-fix/apps/clinic-web
+
+
+ Test Files  1 passed (1)
+      Tests  3 passed (3)
+   Start at  23:11:58
+   Duration  7.88s (environment 42%, transform 29%, import 21%, tests 8%)
+
+  Transform  transforming modules took 2.13s · 29% of tracked time, re-done on every run
+             persist transforms across runs with fsModuleCache: true
+             learn more: https://vitest.dev/guide/improving-performance#caching-between-reruns
+
+EXIT=0

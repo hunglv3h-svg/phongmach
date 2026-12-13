@@ -1,0 +1,33 @@
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.worktrees/off8-r3-fix/apps/clinic-web
+
+ ❯ src/local/sync.test.ts (50 tests | 1 failed | 47 skipped) 55ms
+   ❯ closeAfterSync (3)
+     × khóa bị giữ mãi (fetch treo): vẫn đóng sau STALL_MS 38ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/local/sync.test.ts > closeAfterSync > khóa bị giữ mãi (fetch treo): vẫn đóng sau STALL_MS
+AssertionError: expected "vi.fn()" to be called 1 times, but got 0 times
+ ❯ src/local/sync.test.ts:1123:27
+    1121|       expect(store.close).not.toHaveBeenCalled();
+    1122|       await vi.advanceTimersByTimeAsync(1);
+    1123|       expect(store.close).toHaveBeenCalledTimes(1);
+       |                           ^
+    1124|       await p;
+    1125|     } finally {
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 2 passed | 47 skipped (50)
+   Start at  22:52:13
+   Duration  2.99s (transform 55%, import 42%, tests 2%, worker 1%)
+
+Error: ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL
+
+  × "pnpm recursive exec" failed in D:\My Documents
+  │ D\UNIGIS\PM\phongmach\.worktrees\off8-r3-fix\apps\clinic-web
+
+EXIT=1
