@@ -1,0 +1,46 @@
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.worktrees/off8-r3-fix/apps/clinic-web
+
+ ❯ src/api.test.ts (8 tests | 1 failed) 182ms
+   ❯ api (8)
+     × 401 khi đã có token thì gọi bộ xử lý đăng xuất 40ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/api.test.ts > api > 401 khi đã có token thì gọi bộ xử lý đăng xuất
+AssertionError: expected "vi.fn()" to be called with arguments: [ 'tok' ]
+
+Received:
+
+  1st vi.fn() call:
+
+- [
+-   "tok",
+- ]
++ []
+
+
+Number of calls: 1
+
+ ❯ src/api.test.ts:41:28
+     39|     expect(onUnauthorized).toHaveBeenCalledTimes(1);
+     40|     // Bộ xử lý nhận token của yêu cầu bị 401: 401 lạc của phiên cũ kh…
+     41|     expect(onUnauthorized).toHaveBeenCalledWith('tok');
+       |                            ^
+     42|   });
+     43|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 7 passed (8)
+   Start at  22:48:28
+   Duration  2.52s (transform 69%, tests 16%, import 11%, worker 4%)
+
+Error: ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL
+
+  × "pnpm recursive exec" failed in D:\My Documents
+  │ D\UNIGIS\PM\phongmach\.worktrees\off8-r3-fix\apps\clinic-web
+
+EXIT=1
