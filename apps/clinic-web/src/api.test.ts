@@ -37,6 +37,8 @@ describe('api', () => {
     vi.stubGlobal('fetch', vi.fn().mockResolvedValue(json(401, { error: 'unauthenticated' })));
     await expect(api.audit('tok')).rejects.toBeInstanceOf(ApiError);
     expect(onUnauthorized).toHaveBeenCalledTimes(1);
+    // Bộ xử lý nhận token của yêu cầu bị 401: 401 lạc của phiên cũ không được đăng xuất phiên mới.
+    expect(onUnauthorized).toHaveBeenCalledWith('tok');
   });
 
   it('đăng nhập sai (401, chưa có token) không kích hoạt đăng xuất', async () => {

@@ -1,0 +1,16 @@
+✓  1. đăng nhập demo: hiện biểu ngữ "bản trình diễn" và hai phòng khám
+✓  2. phụ tá đăng nhập, không thấy mục "Nhật ký truy cập"
+✓  3. gõ "nguyen van an" ra cả "Nguyễn Văn An" và "Nguyễn Văn Ân" (633 ms kể cả 13 phím gõ cách 20 ms)
+✓  4. gõ "5678" hiểu là 4 số cuối; 4 kết quả, số kết thúc bằng 5678 xếp trước
+✓  5. chuột nằm yên trên hàng 3, ArrowDown + Enter vẫn mở đúng hàng 2; CCCD đã che
+✓  6. bấm Enter khi kết quả mới chưa về: không mở nhầm hồ sơ cũ; kết quả cũ bị mờ và vô hiệu hóa
+✓  7. số điện thoại sai bị chặn ngay trên máy, có thông báo tiếng Việt
+✓  8. tạo bệnh nhân mới (bấm đúp), mở hồ sơ ngay
+✓  9. tìm bằng tên không dấu thấy đúng 1 bệnh nhân vừa tạo (không trùng)
+✓ 10. chủ phòng khám xem nhật ký: có đăng nhập, tìm, mở hồ sơ, tạo; không lộ nội dung tìm kiếm
+✓ 11. phòng khám Nhi tìm tên và số điện thoại của bệnh nhân bên Nội: 0 kết quả
+✓ 12. máy tính bảng dọc 768×1024: không cuộn ngang
+✓ 13. không có lỗi nào trong console của trình duyệt
+
+Đạt 13/13. Ảnh chụp: D:\My Documents D\UNIGIS\PM\phongmach\.claude\worktrees\magical-kirch-214226\apps\clinic-web\e2e\screenshots\
+exit=0

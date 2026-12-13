@@ -65,8 +65,11 @@ export function OfflineSignResult({ result, onBack }: { result: Extract<SignOutc
   return (
     <main className="page">
       <section className="card done" aria-labelledby="done-title" data-testid="offline-sign-result">
-        <h1 id="done-title">{detail ? 'Đã ký đơn khi mất mạng' : 'Đã kết thúc khám khi mất mạng'}</h1>
-        <p className="offline-note">Đã lưu trên máy này (mã hóa){detail ? ' và in từ dữ liệu trên máy' : ''}. Máy sẽ tự gửi lên máy chủ khi có mạng; gửi lại nhiều lần cũng không lưu trùng.</p>
+        <h1 id="done-title">{`${detail ? 'Đã ký đơn' : 'Đã kết thúc khám'} ${result.blocked ? 'trên máy: chưa gửi lên máy chủ được' : result.serverError ? 'trên máy: máy chủ chưa nhận' : 'khi mất mạng'}`}</h1>
+        <p className="offline-note">
+          Đã lưu trên máy này (mã hóa){detail ? ' và in từ dữ liệu trên máy' : ''}.{' '}
+          {result.blocked ? 'Đồng bộ đang dừng hoặc có mục cần xử lý: xem danh sách chờ đồng bộ' : `Máy sẽ tự gửi lên máy chủ ${result.serverError ? 'khi máy chủ nhận' : 'khi có mạng'}`}; gửi lại nhiều lần cũng không lưu trùng.
+        </p>
         {detail && (
           <p>
             Mã đơn: <b className="mono" data-testid="rx-code">{detail.prescription.code}</b> <span className="badge warn">chữ ký số MÔ PHỎNG</span> <span className="badge warn">chưa liên thông</span>

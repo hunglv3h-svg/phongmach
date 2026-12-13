@@ -1,0 +1,17 @@
+✓  1. máy bác sĩ mất mạng: mở lượt 051 đã nạp trước (có dữ liệu dị ứng), ký và in đơn PM-261205-7RW0AP từ máy
+✓  2. máy kia (chủ phòng khám, có mạng) gọi cùng lượt đó vào khám trong lúc bác sĩ mất mạng
+✓  3. bác sĩ có mạng lại: thông báo xung đột đúng câu của OFF-7, kèm số lượt khám và tên người đã mở; màn hình kết quả ghi "bị giữ"
+✓  4. danh sách chờ đồng bộ: mục mở hồ sơ "xung đột" (kèm lỗi 409 của máy chủ), mục ký và ghi nhận in "bị giữ vì mục mở hồ sơ"; không có nút xóa hay hủy
+✓  5. "Đồng bộ ngay" không gửi lại mục xung đột; in lại từ máy vẫn được (nhãn "KÝ KHI MẤT MẠNG"); máy chủ không nhận lần hoàn tất nào của bác sĩ
+✓  6. màn hình chờ không hiện thông báo có họ tên; tắt thông báo không tắt được huy hiệu "4 cần xử lý"; tải lại trang các mục vẫn còn; IndexedDB không có tên bệnh nhân, thuốc hay thông điệp lỗi ở dạng rõ
+✓  7. hết phiên (401): màn hình đăng nhập báo "Phiên đã hết hạn: đăng nhập lại để đồng bộ 4 mục" và "Máy này còn 4 mục…"; đăng nhập lại thì các mục còn nguyên
+✓  8. đánh dấu "đã xử lý" (xác nhận hai nhịp, có Hủy): mục xung đột rời danh sách, lượt khám vẫn do chủ phòng khám giữ, máy chủ không có đơn của bác sĩ (N3, không ghi đè)
+✓  9. máy bác sĩ (kho mới) mất mạng: ký đơn PM-261205-TNK1VF có amoxicillin cho người chưa ghi nhận dị ứng
+✓ 10. phụ tá ở máy kia ghi dị ứng Penicillin cho bệnh nhân đó trong lúc bác sĩ mất mạng
+✓ 11. bác sĩ có mạng lại: máy chủ từ chối (422); thông báo và danh sách hiện cảnh báo dị ứng Penicillin của máy chủ, ghi rõ "đơn đã in: liên hệ bệnh nhân"; kho vẫn không có dạng rõ
+✓ 12. ghi lý do rồi "Xác nhận và gửi lại": đúng 2 yêu cầu cùng clientUuid; máy chủ có đúng 1 lượt khám, đơn PM-261205-TNK1VF lưu kèm lý do; danh sách và huy hiệu về 0
+✓ 13. 401 đúng lúc ký (OFF-8, Rủi ro còn lại 3): bộ máy chuyển sang ký khi mất mạng và in từ máy, không im lặng bỏ qua
+✓ 14. không có lỗi nào trong console của hai máy (ngoài lỗi tải do cố ý ngắt mạng và các phản hồi 409, 422, 401 được chờ đợi)
+
+Đạt 14/14. Ảnh chụp: D:\My Documents D\UNIGIS\PM\phongmach\.claude\worktrees\magical-kirch-214226\apps\clinic-web\e2e\screenshots\
+lan 2 exit=0

@@ -1,0 +1,77 @@
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.worktrees/off8-r3-fix/apps/clinic-web
+
+stderr | src/local/useLocalStore.test.tsx > xin khóa đồng bộ bị từ chối khi đóng kho: vẫn đóng, không có lời hứa bị bỏ rơi
+Another connection wants to delete database 'phongmach:noi:doc'. Closing db now to resume the delete request.
+
+ ❯ src/local/useLocalStore.test.tsx (3 tests | 1 failed) 1653ms
+   × xin khóa đồng bộ bị từ chối khi đóng kho: vẫn đóng, không có lời hứa bị bỏ rơi 1079ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/local/useLocalStore.test.tsx > xin khóa đồng bộ bị từ chối khi đóng kho: vẫn đóng, không có lời hứa bị bỏ rơi
+AssertionError: promise resolved "Map{}" instead of rejecting
+
+- Expected:
+Error {
+  "message": "rejected promise",
+}
+
++ Received:
+Map {}
+
+ ❯ src/local/useLocalStore.test.tsx:97:42
+     95|   try {
+     96|     act(() => root.render(<Harness who={undefined} onStore={onStore} /…
+     97|     await vi.waitFor(() => expect(s.ids()).rejects.toThrow());
+       |                                          ^
+     98|   } finally {
+     99|     delete (navigator as { locks?: unknown }).locks;
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+⎯⎯⎯⎯⎯⎯ Unhandled Errors ⎯⎯⎯⎯⎯⎯
+
+Vitest caught 1 unhandled error during the test run.
+This might cause false positive tests. Resolve unhandled errors to make sure your tests are not affected.
+
+⎯⎯⎯⎯ Unhandled Rejection ⎯⎯⎯⎯⎯
+AbortError: gone
+ ❯ Object.request src/local/useLocalStore.test.tsx:94:106
+     92|   const s = store!;
+     93|   // jsdom không có `navigator.locks`; `closeAfterSync` đọc nó lúc đượ…
+     94|   Object.defineProperty(navigator, 'locks', { configurable: true, valu…
+       |                                                                                                          ^
+     95|   try {
+     96|     act(() => root.render(<Harness who={undefined} onStore={onStore} /…
+ ❯ Object.request src/local/sync.ts:120:70
+ ❯ closeAfterSync src/local/sync.ts:132:16
+ ❯ src/local/useLocalStore.ts:30:24
+ ❯ Object.react_stack_bottom_frame ../../node_modules/.pnpm/react-dom@19.3.0_react@19.3.0/node_modules/react-dom/cjs/react-dom-client.development.js:28668:13
+ ❯ runWithFiberInDEV ../../node_modules/.pnpm/react-dom@19.3.0_react@19.3.0/node_modules/react-dom/cjs/react-dom-client.development.js:1048:13
+ ❯ commitHookEffectListUnmount ../../node_modules/.pnpm/react-dom@19.3.0_react@19.3.0/node_modules/react-dom/cjs/react-dom-client.development.js:13815:17
+ ❯ commitHookPassiveUnmountEffects ../../node_modules/.pnpm/react-dom@19.3.0_react@19.3.0/node_modules/react-dom/cjs/react-dom-client.development.js:13846:11
+ ❯ commitPassiveUnmountOnFiber ../../node_modules/.pnpm/react-dom@19.3.0_react@19.3.0/node_modules/react-dom/cjs/react-dom-client.development.js:17609:13
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 2 passed (3)
+     Errors  1 error
+   Start at  22:50:28
+ ❯ recursivelyTraversePassiveUnmountEffects ../../node_modules/.pnpm/react-dom@19.3.0_react@19.3.0/node_modules/react-dom/cjs/react-dom-client.development.js:17595:11
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+Serialized Error: { code: 20, INDEX_SIZE_ERR: 1, DOMSTRING_SIZE_ERR: 2, HIERARCHY_REQUEST_ERR: 3, WRONG_DOCUMENT_ERR: 4, INVALID_CHARACTER_ERR: 5, NO_DATA_ALLOWED_ERR: 6, NO_MODIFICATION_ALLOWED_ERR: 7, NOT_FOUND_ERR: 8, NOT_SUPPORTED_ERR: 9, INUSE_ATTRIBUTE_ERR: 10, INVALID_STATE_ERR: 11, SYNTAX_ERR: 12, INVALID_MODIFICATION_ERR: 13, NAMESPACE_ERR: 14, INVALID_ACCESS_ERR: 15, VALIDATION_ERR: 16, TYPE_MISMATCH_ERR: 17, SECURITY_ERR: 18, NETWORK_ERR: 19, ABORT_ERR: 20, URL_MISMATCH_ERR: 21, QUOTA_EXCEEDED_ERR: 22, TIMEOUT_ERR: 23, INVALID_NODE_TYPE_ERR: 24, DATA_CLONE_ERR: 25 }
+This error originated in "src/local/useLocalStore.test.tsx" test file. It doesn't mean the error was thrown inside the file itself, but while it was running.
+The last test to run before this error was "xin khóa đồng bộ bị từ chối khi đóng kho: vẫn đóng, không có lời hứa bị bỏ rơi". This means either:
+- the error was thrown while Vitest was running this test, or
+- the error was thrown after the test completed, and this was the most recent test at that point.
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯
+
+   Duration  13.62s (environment 57%, import 14%, transform 14%, tests 13%, worker 1%)
+
+Error: ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL
+
+  × "pnpm recursive exec" failed in D:\My Documents
+  │ D\UNIGIS\PM\phongmach\.worktrees\off8-r3-fix\apps\clinic-web
+
+EXIT=1

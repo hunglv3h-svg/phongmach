@@ -1,6 +1,7 @@
 import { DomainError, buildPatient, type Gender, type PatientSummary } from '@phongmach/fhir-vn-model';
 import { useRef, useState, type FormEvent } from 'react';
 import { useOffline } from '../local/OfflineProvider';
+import type { NotSent } from '../local/client';
 
 export interface FormInitial {
   fullName?: string;
@@ -11,8 +12,8 @@ export interface FormInitial {
 interface Props {
   token: string;
   initial: FormInitial;
-  /** `tentative`: tạo lúc mất mạng, mới có trên máy này (id tạm), chờ đồng bộ. */
-  onCreated: (patient: PatientSummary, created: boolean, tentative: boolean) => void;
+  /** `tentative`: mới có trên máy này (id tạm), chờ đồng bộ; `why`: vì sao chưa gửi được khi vẫn có mạng (rỗng: mất mạng). */
+  onCreated: (patient: PatientSummary, created: boolean, tentative: boolean, why: NotSent) => void;
   onCancel: () => void;
 }
 
@@ -49,7 +50,7 @@ export function PatientForm({ initial, onCreated, onCancel }: Props) {
     try {
       // Qua hàng đợi trên máy: có mạng thì gửi ngay; mất mạng thì tạo trên máy, gửi sau (cùng clientUuid, không tạo trùng).
       const r = await client.createPatient(input);
-      onCreated(r.patient, r.created, r.tentative);
+      onCreated(r.patient, r.created, r.tentative, r);
     } catch (err) {
       setError((err as Error).message);
       setBusy(false);

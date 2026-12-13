@@ -4,8 +4,8 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import type { CompleteRequest, NewPatient } from '../api';
 import { FakeBff, FakeClock } from './fakeBff';
 import { newTmpId, type NewOp, type Payloads } from './ops';
-import { dbName, openEncryptedStore, type Change, type LocalStore, type Owner } from './store';
-import { SyncEngine, inTabLocks, type Locks, type Promote, type Session, type SyncOptions } from './sync';
+import { STALL_MS, dbName, openEncryptedStore, type Change, type LocalStore, type Owner } from './store';
+import { SyncEngine, closeAfterSync, inTabLocks, type Locks, type Promote, type Session, type SyncOptions } from './sync';
 
 const owner: Owner = { tenant: 'noi', userId: 'doc' };
 const docSession: Session = { token: 'tok-doc', tenant: 'noi', userId: 'doc' };
@@ -467,6 +467,44 @@ describe('chỉ gửi mục của chính người đang đăng nhập (OFF-6)', 
     expect(await mine.pendingCount()).toBe(1);
     expect(dbName(assistant)).not.toBe(dbName(owner));
   });
+
+  it('dừng bộ máy giữa lượt (đăng xuất): không gửi mục nào sau mục đang bay', async () => {
+    const store = await openStore();
+    const e = engine(store);
+    const chain = offlineChain();
+    await e.enqueue(chain.all);
+    let release!: () => void;
+    bff.gate = new Promise((r) => (release = r));
+    const p = e.run();
+    await vi.waitFor(() => expect(bff.inFlight).toBe(1));
+    e.stop();
+    release();
+    await p;
+    expect(bff.requests).toHaveLength(1);
+    const st = await statuses(e);
+    expect(st[chain.patient.id]).toBe('done');
+    expect([chain.checkin, chain.open, chain.complete, chain.printed].map((o) => st[o.id])).toEqual(['pending', 'pending', 'pending', 'pending']);
+  });
+
+  it('phiên đổi token giữa lượt: lượt đang chạy không gửi tiếp bằng token cũ, lượt sau gửi bằng token mới', async () => {
+    const store = await openStore();
+    let session: Session = docSession;
+    const e = engine(store, { session: () => session });
+    const chain = offlineChain();
+    await e.enqueue(chain.all);
+    let release!: () => void;
+    bff.gate = new Promise((r) => (release = r));
+    const p = e.run();
+    await vi.waitFor(() => expect(bff.inFlight).toBe(1));
+    session = { ...docSession, token: 'tok-doc-2' }; // scan-secrets: allow — token giả của kiểm thử
+    bff.tokens.set('tok-doc-2', { userId: 'doc', name: 'BS. Thử' }); // scan-secrets: allow — token giả của kiểm thử
+    release();
+    await p;
+    expect(bff.requests.map((r) => r.token)).toEqual(['tok-doc']);
+    await e.syncNow();
+    expect(Object.values(await statuses(e))).toEqual(['done', 'done', 'done', 'done', 'done']);
+    expect(bff.requests.slice(1).map((r) => r.token)).toEqual(['tok-doc-2', 'tok-doc-2', 'tok-doc-2', 'tok-doc-2']);
+  });
 });
 
 describe('gửi ngay khi có mạng', () => {
@@ -890,5 +928,230 @@ describe('thăm dò máy chủ khi mất mạng (lỗi "không tự thoát khi h
     const resentOpen = bff.requests.slice(sentBefore).filter((r) => /\/open$/.test(r.path));
     expect(resentOpen).toHaveLength(0);
     expect(bff.completions.size).toBe(0);
+  });
+});
+
+describe('hẹn lượt sau', () => {
+  // Mỗi lượt chạy xin khóa đúng một lần: đếm số lần xin khóa là đếm số lượt.
+  let runs: number;
+  const counting: Locks = { request: (name, fn) => (runs++, inTabLocks.request(name, fn)) };
+  beforeEach(() => {
+    runs = 0;
+  });
+
+  /** Chặn các yêu cầu tới BFF giả từ lúc này; trả về hàm thả những yêu cầu đang bị chặn. */
+  function hold(): () => void {
+    let release!: () => void;
+    bff.gate = new Promise((r) => (release = r));
+    return release;
+  }
+
+  /**
+   * Mục `a` lỗi tạm (503), còn 100 ms nữa mới hết thời gian chờ thì một lượt khác bắt đầu: lượt đó bỏ qua `a` (chưa tới hạn),
+   * gửi `b`, và yêu cầu của `b` bị chặn ở máy chủ. Trả về hàm thả `b` và lời hứa của lượt đang chạy.
+   */
+  async function retryWaitingBehindSlowRun(e: SyncEngine) {
+    const a = patientOp();
+    const b = patientOp('Trần Thị Bình');
+    bff.fault(/POST \/api\/patients/, { status: 503 });
+    await e.enqueue([a]);
+    await e.run();
+    expect(await statuses(e)).toEqual({ [a.id]: 'retry' });
+    clock.advance(900);
+    await e.enqueue([b]);
+    const release = hold();
+    const run = e.run();
+    await vi.waitFor(() => expect(bff.inFlight).toBe(1));
+    expect(bff.sent(a.id)).toBe(1);
+    return { a, b, run, release: () => (release(), (bff.gate = undefined)) };
+  }
+
+  it('mục thử lại hết thời gian chờ trong lúc một lượt khác đang gửi: được gửi ngay sau lượt đó, không chờ hết chu kỳ 30 giây', async () => {
+    const e = engine(await openStore());
+    const { a, b, run, release } = await retryWaitingBehindSlowRun(e);
+    clock.advance(200); // `a` hết thời gian chờ trong lúc `b` còn đang gửi
+    release();
+    await run;
+    expect(await statuses(e)).toEqual({ [a.id]: 'retry', [b.id]: 'done' });
+    expect(clock.pending()).toEqual([0]);
+
+    clock.advance(5);
+    await e.idle();
+    expect(bff.sent(a.id)).toBe(2);
+    expect(await statuses(e)).toEqual({ [a.id]: 'done', [b.id]: 'done' });
+    expect(clock.pending()).toEqual([]);
+  });
+
+  it('mục lỗi tạm ngay trong lượt đang chạy, hết thời gian chờ trước khi lượt đó xong: cũng được gửi ngay sau lượt đó', async () => {
+    const e = engine(await openStore());
+    const a = patientOp();
+    const b = patientOp('Trần Thị Bình');
+    bff.fault(/POST \/api\/patients/, { status: 503 });
+    await e.enqueue([a, b]);
+    const releaseA = hold();
+    const run = e.run();
+    await vi.waitFor(() => expect(bff.inFlight).toBe(1));
+    const releaseB = hold();
+    releaseA(); // `a` nhận 503 (chờ 1000 ms); `b` được gửi tiếp và bị chặn
+    await vi.waitFor(() => expect(bff.sent(b.id)).toBe(1));
+    clock.advance(1500);
+    releaseB();
+    bff.gate = undefined;
+    await run;
+    expect(await statuses(e)).toEqual({ [a.id]: 'retry', [b.id]: 'done' });
+
+    clock.advance(5);
+    await e.idle();
+    expect(bff.sent(a.id)).toBe(2);
+    expect(await statuses(e)).toEqual({ [a.id]: 'done', [b.id]: 'done' });
+  });
+
+  it('mục chờ mục trước (mục trước đang thử lại): chỉ hẹn theo thời gian chờ của mục trước, không tự chạy lại ngay', async () => {
+    const e = engine(await openStore(), { locks: counting });
+    const chain = offlineChain();
+    bff.fault(/POST \/api\/queue/, { status: 500 });
+    await e.enqueue(chain.all);
+    await e.run();
+    expect(Object.values(await statuses(e))).toEqual(['done', 'retry', 'pending', 'pending', 'pending']);
+    expect(clock.pending()).toEqual([1000]);
+    clock.advance(5);
+    await e.idle();
+    expect(runs).toBe(1);
+    expect(bff.requests).toHaveLength(2);
+  });
+
+  it('mục bị giữ (mục trước xung đột): chỉ hẹn theo chu kỳ, không tự chạy lại ngay', async () => {
+    const e = engine(await openStore(), { locks: counting });
+    const chain = offlineChain();
+    bff.fault(/\/open$/, { status: 409, body: { error: 'taken', message: 'Hồ sơ đang do BS. B khám' } });
+    await e.enqueue(chain.all);
+    await e.run();
+    expect(Object.values(await statuses(e))).toEqual(['done', 'done', 'conflict', 'pending', 'pending']);
+    expect(clock.pending()).toEqual([30_000]);
+    clock.advance(5);
+    await e.idle();
+    expect(runs).toBe(1);
+    expect(bff.requests).toHaveLength(3);
+  });
+
+  it('trình duyệt báo mất mạng: mục thử lại đã hết thời gian chờ không làm bộ máy tự chạy lại ngay, chỉ hẹn theo chu kỳ', async () => {
+    const e = engine(await openStore(), { locks: counting });
+    const { a, run, release } = await retryWaitingBehindSlowRun(e);
+    clock.advance(200);
+    online = false; // phản hồi của `b` vẫn về kịp, rồi trình duyệt báo mất mạng
+    release();
+    await run;
+    expect(clock.pending()).toEqual([30_000]);
+    clock.advance(5);
+    await e.idle();
+    expect(runs).toBe(2);
+    expect(bff.sent(a.id)).toBe(1);
+
+    // Có mạng lại: sự kiện `online` đánh thức, mục được gửi.
+    online = true;
+    await e.wake();
+    expect(await statuses(e)).toMatchObject({ [a.id]: 'done' });
+  });
+
+  it('đang tạm dừng (401): mục thử lại đã hết thời gian chờ không làm bộ máy tự chạy lại, không hẹn giờ nào', async () => {
+    let session: Session = docSession;
+    const e = engine(await openStore(), { locks: counting, session: () => session });
+    const a = patientOp();
+    const b = patientOp('Trần Thị Bình');
+    bff.fault(/POST \/api\/patients/, { status: 503 });
+    await e.enqueue([a]);
+    await e.run();
+    clock.advance(900);
+    session = { ...docSession, token: 'tok-expired' }; // scan-secrets: allow — token giả của kiểm thử
+    await e.enqueue([b]);
+    const release = hold();
+    const run = e.run();
+    await vi.waitFor(() => expect(bff.inFlight).toBe(1));
+    clock.advance(200);
+    release();
+    bff.gate = undefined;
+    await run;
+    expect(e.state.paused).toBe('unauthorized');
+    expect(clock.pending()).toEqual([]);
+    clock.advance(60_000);
+    await e.idle();
+    expect(runs).toBe(2);
+    expect(await statuses(e)).toEqual({ [a.id]: 'retry', [b.id]: 'pending' });
+    expect(bff.requests).toHaveLength(2);
+  });
+
+  it('lượt dừng vì lỗi mạng trước khi tới một mục thử lại đã quá hạn từ đầu lượt: mục đó chờ lượt hẹn kế tiếp, không tự chạy lại ngay', async () => {
+    const e = engine(await openStore(), { locks: counting });
+    const a = patientOp();
+    const b = patientOp('Trần Thị Bình');
+    bff.fault(/POST \/api\/patients/, { status: 503 });
+    bff.fault(/POST \/api\/patients/, { status: 503 });
+    await e.enqueue([a, b]);
+    await e.run();
+    expect(await statuses(e)).toEqual({ [a.id]: 'retry', [b.id]: 'retry' });
+
+    // Cả hai hết thời gian chờ cùng lúc; lượt hẹn gửi `a`, gặp lỗi mạng và dừng, chưa tới `b`.
+    bff.fault(/POST \/api\/patients/, 'network');
+    clock.advance(1000);
+    await e.idle();
+    expect(runs).toBe(2);
+    expect([bff.sent(a.id), bff.sent(b.id)]).toEqual([2, 1]);
+    expect(clock.pending()).toEqual([2000]); // thời gian chờ mới của `a`; `b` (đã quá hạn) không kéo lượt sau về ngay
+    clock.advance(5);
+    await e.idle();
+    expect(runs).toBe(2);
+    expect(bff.sent(b.id)).toBe(1);
+
+    clock.advance(1995);
+    await e.idle();
+    expect(await statuses(e)).toEqual({ [a.id]: 'done', [b.id]: 'done' });
+  });
+});
+
+describe('closeAfterSync', () => {
+  const fakeStore = () => ({ close: vi.fn() }) as unknown as LocalStore & { close: ReturnType<typeof vi.fn> };
+
+  it('khóa bị giữ mãi (fetch treo): vẫn đóng sau STALL_MS', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const store = fakeStore();
+      const never: Locks = { request: () => new Promise(() => {}) };
+      const p = closeAfterSync(store, owner, never);
+      await vi.advanceTimersByTimeAsync(STALL_MS - 1);
+      expect(store.close).not.toHaveBeenCalled();
+      await vi.advanceTimersByTimeAsync(1);
+      expect(store.close).toHaveBeenCalledTimes(1);
+      await p;
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('khóa tới trước: đóng một lần, không còn hẹn giờ', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const store = fakeStore();
+      await closeAfterSync(store, owner, inTabLocks);
+      expect(store.close).toHaveBeenCalledTimes(1);
+      expect(vi.getTimerCount()).toBe(0);
+      await vi.advanceTimersByTimeAsync(STALL_MS);
+      expect(store.close).toHaveBeenCalledTimes(1);
+    } finally {
+      vi.useRealTimers();
+    }
+  });
+
+  it('xin khóa bị từ chối: lời hứa bị từ chối, không còn hẹn giờ, kho chưa bị đóng (nơi gọi đóng)', async () => {
+    vi.useFakeTimers({ toFake: ['setTimeout', 'clearTimeout'] });
+    try {
+      const store = fakeStore();
+      const refused: Locks = { request: () => Promise.reject(new DOMException('gone', 'AbortError')) };
+      await expect(closeAfterSync(store, owner, refused)).rejects.toThrow('gone');
+      expect(vi.getTimerCount()).toBe(0);
+      await vi.advanceTimersByTimeAsync(STALL_MS);
+      expect(store.close).not.toHaveBeenCalled();
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });

@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
 import { MemoryStore, openEncryptedStore, type DraftStore, type Owner } from './store';
+import { closeAfterSync } from './sync';
 
 /**
  * Kho trên máy của người đang đăng nhập; undefined khi đang mở. Không mở được kho mã hóa (trình duyệt thiếu IndexedDB/WebCrypto,
@@ -25,7 +26,10 @@ export function useLocalStore(owner: Owner | undefined): DraftStore | undefined 
       });
     return () => {
       live = false;
-      opened?.close();
+      // Đóng sau lượt đồng bộ đang chạy, không đóng giữa chừng (OFF-8, rủi ro còn lại 3: 401 đúng lúc ký).
+      // Xin khóa bị từ chối (trình duyệt hủy lời xin): vẫn đóng ngay, không để kho và khóa mã hóa nằm lại.
+      const s = opened;
+      if (s) void closeAfterSync(s, { tenant, userId }).catch(() => s.close());
     };
   }, [tenant, userId]);
 

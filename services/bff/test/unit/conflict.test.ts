@@ -1,7 +1,7 @@
 import { OperationOutcomeError } from '@medplum/core';
 import type { OperationOutcome } from '@medplum/fhirtypes';
 import { describe, expect, it } from 'vitest';
-import { DEFAULT_CONFLICT_RETRY, isTransactionConflict, retryOnConflict, type ConflictRetry } from '../../src/conflict.js';
+import { DEFAULT_CONFLICT_RETRY, isTransactionConflict, loggedConflictRetry, retryOnConflict, type ConflictRetry } from '../../src/conflict.js';
 import { BusyError } from '../../src/store.js';
 import { captureLogs, login, makeApp, type FakeStore } from './helpers.js';
 
@@ -96,7 +96,7 @@ describe('thử lại khi xung đột giao dịch', () => {
 
 describe('BFF khi kho báo bận', () => {
   const UUID = '3f2b8d1e-6c4a-4f0e-9a57-2d1c8b7e5a10';
-  it('trả 503 `busy` kèm retry: true (không phải 500), log chỉ ghi loại lời ghi', async () => {
+  it('trả 503 `busy` kèm retry: true và Retry-After (không phải 500), log chỉ ghi loại lời ghi', async () => {
     const logs = captureLogs();
     const c = makeApp({ logStream: logs.stream });
     const token = await login(c.app, 'a', 'a-assistant');
@@ -106,8 +106,27 @@ describe('BFF khi kho báo bận', () => {
     };
     const res = await c.app.inject({ method: 'POST', url: '/api/patients', headers: { authorization: `Bearer ${token}` }, payload: { clientUuid: UUID, fullName: 'Nguyễn Văn An', phone: '0912345678' } });
     expect(res.statusCode).toBe(503);
+    expect(res.headers['retry-after']).toBe('1');
     expect(res.json()).toEqual({ error: 'busy', retry: true, message: expect.stringContaining('không bị trùng') });
     expect(logs.text()).toContain('"what":"patient"');
     expect(logs.text()).not.toMatch(/Nguyễn|0912345678/);
+  });
+});
+
+describe('dòng log mỗi lần thử lại vì xung đột (chính sách server.ts dùng)', () => {
+  it('mỗi lần thử lại một dòng warn "thử lại vì xung đột giao dịch" có loại lời ghi và lần thử, không có dữ liệu bệnh nhân', async () => {
+    const logs = captureLogs();
+    const c = makeApp({ logStream: logs.stream });
+    // Đúng chính sách server.ts truyền cho MedplumTenants; chỉ thay hàm chờ để bài chạy ngay.
+    const policy: ConflictRetry = { ...loggedConflictRetry(() => c.app.log), sleep: async () => undefined };
+    expect([policy.retries, policy.baseMs]).toEqual([DEFAULT_CONFLICT_RETRY.retries, DEFAULT_CONFLICT_RETRY.baseMs]);
+    expect(await retryOnConflict('patient', failing([conflict(), conflict()]).fn, policy)).toBe('ok');
+    const lines = logs.text().trim().split('\n').map((l) => JSON.parse(l) as Record<string, unknown>);
+    const retries = lines.filter((l) => l.msg === 'thử lại vì xung đột giao dịch');
+    expect(retries.map((l) => [l.level, l.what, l.attempt])).toEqual([
+      [40, 'patient', 1],
+      [40, 'patient', 2],
+    ]);
+    expect(logs.text()).not.toMatch(/Nguyễn|serialize/);
   });
 });

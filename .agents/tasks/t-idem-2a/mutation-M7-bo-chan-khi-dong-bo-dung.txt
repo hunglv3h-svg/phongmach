@@ -1,0 +1,9 @@
+# Đột biến M7-bo-chan-khi-dong-bo-dung: trong apps/clinic-web/src/local/client.ts thay
+#       if (this.engine.state.paused) return { blocked: true };
+# bằng
+#   
+     × có mạng mà đồng bộ dừng (401): ký và tạo bệnh nhân mang `blocked`, không mang `serverError` 22ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected [ 'offline', true, undefined ] to deeply equal [ 'offline', undefined, true ]
+ Test Files  1 failed (1)
+      Tests  1 failed | 30 passed (31)
