@@ -467,6 +467,44 @@ describe('chỉ gửi mục của chính người đang đăng nhập (OFF-6)', 
     expect(await mine.pendingCount()).toBe(1);
     expect(dbName(assistant)).not.toBe(dbName(owner));
   });
+
+  it('dừng bộ máy giữa lượt (đăng xuất): không gửi mục nào sau mục đang bay', async () => {
+    const store = await openStore();
+    const e = engine(store);
+    const chain = offlineChain();
+    await e.enqueue(chain.all);
+    let release!: () => void;
+    bff.gate = new Promise((r) => (release = r));
+    const p = e.run();
+    await vi.waitFor(() => expect(bff.inFlight).toBe(1));
+    e.stop();
+    release();
+    await p;
+    expect(bff.requests).toHaveLength(1);
+    const st = await statuses(e);
+    expect(st[chain.patient.id]).toBe('done');
+    expect([chain.checkin, chain.open, chain.complete, chain.printed].map((o) => st[o.id])).toEqual(['pending', 'pending', 'pending', 'pending']);
+  });
+
+  it('phiên đổi token giữa lượt: lượt đang chạy không gửi tiếp bằng token cũ, lượt sau gửi bằng token mới', async () => {
+    const store = await openStore();
+    let session: Session = docSession;
+    const e = engine(store, { session: () => session });
+    const chain = offlineChain();
+    await e.enqueue(chain.all);
+    let release!: () => void;
+    bff.gate = new Promise((r) => (release = r));
+    const p = e.run();
+    await vi.waitFor(() => expect(bff.inFlight).toBe(1));
+    session = { ...docSession, token: 'tok-doc-2' }; // scan-secrets: allow — token giả của kiểm thử
+    bff.tokens.set('tok-doc-2', { userId: 'doc', name: 'BS. Thử' }); // scan-secrets: allow — token giả của kiểm thử
+    release();
+    await p;
+    expect(bff.requests.map((r) => r.token)).toEqual(['tok-doc']);
+    await e.syncNow();
+    expect(Object.values(await statuses(e))).toEqual(['done', 'done', 'done', 'done', 'done']);
+    expect(bff.requests.slice(1).map((r) => r.token)).toEqual(['tok-doc-2', 'tok-doc-2', 'tok-doc-2', 'tok-doc-2']);
+  });
 });
 
 describe('gửi ngay khi có mạng', () => {

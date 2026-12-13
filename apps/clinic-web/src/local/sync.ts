@@ -3,6 +3,7 @@
 // - Một mục một `clientUuid`, giữ nguyên qua mọi lần gửi lại (N2); máy chủ idempotent theo UUID nên gửi lại không tạo trùng.
 // - Không âm thầm (N3): mục bị từ chối nằm lại với trạng thái cần xử lý; không tự bỏ, không tự ghi đè.
 // - Chỉ gửi mục của chính người đang đăng nhập: mỗi người một kho, và bộ máy dừng nếu phiên không phải chủ kho (OFF-6).
+//   Kiểm lại trước MỖI mục: đăng xuất (`stop()`) hoặc đổi phiên giữa lượt thì lượt đó dừng, không gửi tiếp bằng phiên cũ.
 import { vnDay } from '@phongmach/clinical';
 import { ApiError } from '../api';
 import { ATTENTION, depState } from './deps';
@@ -490,6 +491,11 @@ export class SyncEngine {
         const payload = resolveIds(op, ids);
         if (!payload) continue;
         tried.add(op.id);
+        // Đăng xuất (bộ máy dừng) hoặc phiên đổi giữa lượt: không gửi mục nào nữa bằng phiên đã chụp đầu lượt (OFF-6).
+        if (this.stopped || !this.sameSession(s)) {
+          stop = true;
+          break;
+        }
 
         this.emit({ sending: op.id });
         let result: unknown;
@@ -545,6 +551,12 @@ export class SyncEngine {
     await this.settleFocus(ops);
     ops = await this.refreshCounts();
     this.schedule(ops, !this.isOnline(), now);
+  }
+
+  /** Phiên hiện tại vẫn là phiên `s` đã chụp đầu lượt: cùng token, và vẫn là chủ kho. */
+  private sameSession(s: Session): boolean {
+    const now = this.session();
+    return !!now && now.token === s.token && now.tenant === this.owner.tenant && now.userId === this.owner.userId;
   }
 
   private update(byId: Map<string, AnyOp>, op: AnyOp, status: OpStatus, body: OpBody): void {

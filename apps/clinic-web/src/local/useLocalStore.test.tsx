@@ -9,8 +9,9 @@ import Dexie from 'dexie';
 import { act, useEffect } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { setUnauthorizedHandler, type CompleteRequest } from '../api';
+import { setUnauthorizedHandler, type AuthState, type CompleteRequest, type NewPatient } from '../api';
 import { FakeBff, FakeClock } from './fakeBff';
+import { OfflineProvider } from './OfflineProvider';
 import { newTmpId, type NewOp, type Payloads } from './ops';
 import { openEncryptedStore, type DraftStore, type Owner } from './store';
 import { SyncEngine, type Promote } from './sync';
@@ -80,5 +81,54 @@ it('401 đúng lúc ký làm giao diện đóng kho TRƯỚC khi chuyển xong: 
   const saved = (await new SyncEngine({ store: reopened, owner, session: () => undefined }).ops()).find((o) => o.id === op.id)!;
   expect(saved.meta.status).toBe('pending');
   expect((saved.body.payload as { rxTmpId?: string }).rxTmpId).toBe(rxTmpId);
+  reopened.close();
+});
+
+// Cây giống `App`: `useLocalStore` của người đang đăng nhập, rồi `OfflineProvider` (bộ máy đồng bộ thật) khi đã có kho.
+function AppLike({ auth, onStore }: { auth: AuthState | undefined; onStore: (s: DraftStore | undefined) => void }) {
+  const store = useLocalStore(auth ? { tenant: auth.tenant.slug, userId: auth.user.id } : undefined);
+  useEffect(() => {
+    onStore(store);
+  }, [store, onStore]);
+  return auth && store ? <OfflineProvider auth={auth} store={store}>{null}</OfflineProvider> : null;
+}
+
+const patientOp = (fullName: string): NewOp => {
+  const input: NewPatient = { clientUuid: crypto.randomUUID(), fullName, phone: '0912345678' };
+  return { id: input.clientUuid, kind: 'patient', payload: { tmpId: newTmpId(), input } };
+};
+
+it('Đăng xuất, giữ dữ liệu giữa lúc đang gửi nhiều mục: không gửi thêm mục nào, kho vẫn đóng', async () => {
+  const auth: AuthState = { token: 'tok-doc', user: { id: 'doc', name: 'BS. Thử', role: 'doctor' }, tenant: { slug: 'noi', name: 'Nội' } };
+  const ops = [patientOp('Nguyễn Văn An'), patientOp('Trần Thị Bình'), patientOp('Lê Văn Cường')];
+  const before = await openEncryptedStore(owner);
+  await new SyncEngine({ store: before, owner, session: () => undefined }).enqueue(ops);
+  before.close();
+
+  let release!: () => void;
+  bff.gate = new Promise((r) => (release = r));
+  const posts = () => bff.requests.filter((r) => r.method === 'POST').length;
+  let store: DraftStore | undefined;
+  const onStore = (s: DraftStore | undefined) => (store = s ?? store);
+  act(() => root.render(<AppLike auth={auth} onStore={onStore} />));
+  while (!store) await act(() => new Promise((r) => setTimeout(r, 10)));
+  const s = store!;
+  await vi.waitFor(() => expect(posts()).toBe(1));
+
+  // Như `App.logout(true)` ở chế độ demo: `api.logout` lỗi bị nuốt, rồi `update(undefined)` (không còn `store.close()`).
+  act(() => root.render(<AppLike auth={undefined} onStore={onStore} />));
+  release();
+
+  await vi.waitFor(() => expect(s.ids()).rejects.toThrow());
+  for (let i = 0; i < 5; i++) await act(() => new Promise((r) => setTimeout(r, 20)));
+  expect(posts()).toBe(1);
+
+  const reopened = await openEncryptedStore(owner);
+  const saved = await new SyncEngine({ store: reopened, owner, session: () => undefined }).ops();
+  expect(saved.map((o) => [o.id, o.meta.status])).toEqual([
+    [ops[0]!.id, 'done'],
+    [ops[1]!.id, 'pending'],
+    [ops[2]!.id, 'pending'],
+  ]);
   reopened.close();
 });
