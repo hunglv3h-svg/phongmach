@@ -27,7 +27,9 @@ export function useLocalStore(owner: Owner | undefined): DraftStore | undefined 
     return () => {
       live = false;
       // Đóng sau lượt đồng bộ đang chạy, không đóng giữa chừng (OFF-8, rủi ro còn lại 3: 401 đúng lúc ký).
-      if (opened) void closeAfterSync(opened, { tenant, userId });
+      // Xin khóa bị từ chối (trình duyệt hủy lời xin): vẫn đóng ngay, không để kho và khóa mã hóa nằm lại.
+      const s = opened;
+      if (s) void closeAfterSync(s, { tenant, userId }).catch(() => s.close());
     };
   }, [tenant, userId]);
 

@@ -84,6 +84,22 @@ it('401 đúng lúc ký làm giao diện đóng kho TRƯỚC khi chuyển xong: 
   reopened.close();
 });
 
+it('xin khóa đồng bộ bị từ chối khi đóng kho: vẫn đóng, không có lời hứa bị bỏ rơi', async () => {
+  let store: DraftStore | undefined;
+  const onStore = (s: DraftStore | undefined) => (store = s ?? store);
+  act(() => root.render(<Harness who={owner} onStore={onStore} />));
+  while (!store) await act(() => new Promise((r) => setTimeout(r, 10)));
+  const s = store!;
+  // jsdom không có `navigator.locks`; `closeAfterSync` đọc nó lúc được gọi.
+  Object.defineProperty(navigator, 'locks', { configurable: true, value: { request: () => Promise.reject(new DOMException('gone', 'AbortError')) } });
+  try {
+    act(() => root.render(<Harness who={undefined} onStore={onStore} />));
+    await vi.waitFor(() => expect(s.ids()).rejects.toThrow());
+  } finally {
+    delete (navigator as { locks?: unknown }).locks;
+  }
+});
+
 // Cây giống `App`: `useLocalStore` của người đang đăng nhập, rồi `OfflineProvider` (bộ máy đồng bộ thật) khi đã có kho.
 function AppLike({ auth, onStore }: { auth: AuthState | undefined; onStore: (s: DraftStore | undefined) => void }) {
   const store = useLocalStore(auth ? { tenant: auth.tenant.slug, userId: auth.user.id } : undefined);
