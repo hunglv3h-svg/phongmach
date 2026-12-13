@@ -1,0 +1,124 @@
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.worktrees/off8-r3-fix/apps/clinic-web
+
+ ❯ src/local/sync.test.ts (47 tests | 2 failed | 45 skipped) 873ms
+   ❯ chỉ gửi mục của chính người đang đăng nhập (OFF-6) (4)
+     × dừng bộ máy giữa lượt (đăng xuất): không gửi mục nào sau mục đang bay 472ms
+     × phiên đổi token giữa lượt: lượt đang chạy không gửi tiếp bằng token cũ, lượt sau gửi bằng token mới 390ms
+stderr | src/local/useLocalStore.test.tsx > Đăng xuất, giữ dữ liệu giữa lúc đang gửi nhiều mục: không gửi thêm mục nào, kho vẫn đóng
+An update to OfflineProvider inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/local/useLocalStore.test.tsx > Đăng xuất, giữ dữ liệu giữa lúc đang gửi nhiều mục: không gửi thêm mục nào, kho vẫn đóng
+An update to OfflineProvider inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to OfflineProvider inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+ ❯ src/local/useLocalStore.test.tsx (2 tests | 1 failed | 1 skipped) 721ms
+   × Đăng xuất, giữ dữ liệu giữa lúc đang gửi nhiều mục: không gửi thêm mục nào, kho vẫn đóng 716ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/local/sync.test.ts > chỉ gửi mục của chính người đang đăng nhập (OFF-6) > dừng bộ máy giữa lượt (đăng xuất): không gửi mục nào sau mục đang bay
+AssertionError: expected [ { method: 'POST', …(3) }, …(4) ] to have a length of 1 but got 5
+
+- Expected
++ Received
+
+- 1
++ 5
+
+ ❯ src/local/sync.test.ts:483:26
+    481|     release();
+    482|     await p;
+    483|     expect(bff.requests).toHaveLength(1);
+       |                          ^
+    484|     const st = await statuses(e);
+    485|     expect(st[chain.patient.id]).toBe('done');
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  src/local/sync.test.ts > chỉ gửi mục của chính người đang đăng nhập (OFF-6) > phiên đổi token giữa lượt: lượt đang chạy không gửi tiếp bằng token cũ, lượt sau gửi bằng token mới
+AssertionError: expected [ 'tok-doc', 'tok-doc', …(3) ] to deeply equal [ 'tok-doc' ]
+
+- Expected
++ Received
+
+  [
+    "tok-doc",
++   "tok-doc",
++   "tok-doc",
++   "tok-doc",
++   "tok-doc",
+  ]
+
+ ❯ src/local/sync.test.ts:503:46
+    501|     release();
+    502|     await p;
+    503|     expect(bff.requests.map((r) => r.token)).toEqual(['tok-doc']);
+       |                                              ^
+    504|     await e.syncNow();
+    505|     expect(Object.values(await statuses(e))).toEqual(['done', 'done', …
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  src/local/useLocalStore.test.tsx > Đăng xuất, giữ dữ liệu giữa lúc đang gửi nhiều mục: không gửi thêm mục nào, kho vẫn đóng
+AssertionError: expected 3 to be 1 // Object.is equality
+
+- Expected
++ Received
+
+- 1
++ 3
+
+ ❯ src/local/useLocalStore.test.tsx:124:19
+    122|   await vi.waitFor(() => expect(s.ids()).rejects.toThrow());
+    123|   for (let i = 0; i < 5; i++) await act(() => new Promise((r) => setTi…
+    124|   expect(posts()).toBe(1);
+       |                   ^
+    125|
+    126|   const reopened = await openEncryptedStore(owner);
+
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+ Test Files  2 failed (2)
+      Tests  3 failed | 46 skipped (49)
+   Start at  22:46:30
+   Duration  13.09s (environment 38%, transform 32%, import 20%, tests 9%, worker 1%)
+
+  Transform  transforming modules took 5.60s · 32% of tracked time, re-done on every run
+             persist transforms across runs with fsModuleCache: true
+             learn more: https://vitest.dev/guide/improving-performance#caching-between-reruns
+
+Error: ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL
+
+  × "pnpm recursive exec" failed in D:\My Documents
+  │ D\UNIGIS\PM\phongmach\.worktrees\off8-r3-fix\apps\clinic-web
+
+EXIT=1

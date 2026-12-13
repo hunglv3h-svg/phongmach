@@ -1,0 +1,104 @@
+diff --git a/apps/clinic-web/src/local/useLocalStore.ts b/apps/clinic-web/src/local/useLocalStore.ts
+index e79a884..28bdf88 100644
+--- a/apps/clinic-web/src/local/useLocalStore.ts
++++ b/apps/clinic-web/src/local/useLocalStore.ts
+@@ -29,7 +29,8 @@ export function useLocalStore(owner: Owner | undefined): DraftStore | undefined
+       // Đóng sau lượt đồng bộ đang chạy, không đóng giữa chừng (OFF-8, rủi ro còn lại 3: 401 đúng lúc ký).
+       // Xin khóa bị từ chối (trình duyệt hủy lời xin): vẫn đóng ngay, không để kho và khóa mã hóa nằm lại.
+       const s = opened;
+-      if (s) void closeAfterSync(s, { tenant, userId }).catch(() => s.close());
++      if (s) s.close(); // MUTATION M1: đóng kho ngay
++      void closeAfterSync;
+     };
+   }, [tenant, userId]);
+ 
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.worktrees/off8-r3-fix/apps/clinic-web
+
+stderr | src/local/useLocalStore.test.tsx > Đăng xuất, giữ dữ liệu giữa lúc đang gửi nhiều mục: không gửi thêm mục nào, kho vẫn đóng
+An update to OfflineProvider inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/local/useLocalStore.test.tsx > Đăng xuất, giữ dữ liệu giữa lúc đang gửi nhiều mục: không gửi thêm mục nào, kho vẫn đóng
+An update to OfflineProvider inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+An update to OfflineProvider inside a test was not wrapped in act(...).
+
+When testing, code that causes React state updates should be wrapped into act(...):
+
+act(() => {
+  /* fire events that update state */
+});
+/* assert on the output */
+
+This ensures that you're testing the behavior the user would see in the browser. Learn more at https://react.dev/link/wrap-tests-with-act
+
+stderr | src/local/useLocalStore.test.tsx > Đăng xuất, giữ dữ liệu giữa lúc đang gửi nhiều mục: không gửi thêm mục nào, kho vẫn đóng
+Another connection wants to delete database 'phongmach:noi:doc'. Closing db now to resume the delete request.
+
+ ❯ src/local/useLocalStore.test.tsx (3 tests | 2 failed) 552ms
+   × 401 đúng lúc ký làm giao diện đóng kho TRƯỚC khi chuyển xong: kho chờ bộ máy xong lượt đang chạy, vẫn trả offline để in từ máy 167ms
+   × Đăng xuất, giữ dữ liệu giữa lúc đang gửi nhiều mục: không gửi thêm mục nào, kho vẫn đóng 326ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/local/useLocalStore.test.tsx > 401 đúng lúc ký làm giao diện đóng kho TRƯỚC khi chuyển xong: kho chờ bộ máy xong lượt đang chạy, vẫn trả offline để in từ máy
+DatabaseClosedError: DatabaseClosedError Database has been closed
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/local/useLocalStore.test.tsx > Đăng xuất, giữ dữ liệu giữa lúc đang gửi nhiều mục: không gửi thêm mục nào, kho vẫn đóng
+AssertionError: expected [ [ …(2) ], [ …(2) ], [ …(2) ] ] to deeply equal [ [ …(2) ], [ …(2) ], [ …(2) ] ]
+
+- Expected
++ Received
+
+@@ -1,9 +1,9 @@
+  [
+    [
+      "da06f642-fccb-466a-aafa-d5663217bd25",
+-     "done",
++     "pending",
+    ],
+    [
+      "2a2de250-7719-4296-9180-933cdeb26edd",
+      "pending",
+    ],
+
+ ❯ src/local/useLocalStore.test.tsx:144:51
+    142|   const reopened = await openEncryptedStore(owner);
+    143|   const saved = await new SyncEngine({ store: reopened, owner, session…
+    144|   expect(saved.map((o) => [o.id, o.meta.status])).toEqual([
+       |                                                   ^
+    145|     [ops[0]!.id, 'done'],
+    146|     [ops[1]!.id, 'pending'],
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed | 1 passed (3)
+   Start at  23:10:09
+   Duration  10.42s (environment 56%, transform 19%, import 19%, tests 6%, worker 1%)
+
+Error: ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL
+
+  × "pnpm recursive exec" failed in D:\My Documents
+  │ D\UNIGIS\PM\phongmach\.worktrees\off8-r3-fix\apps\clinic-web
+
+EXIT=1

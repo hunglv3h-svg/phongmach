@@ -3,11 +3,12 @@
 // - Một mục một `clientUuid`, giữ nguyên qua mọi lần gửi lại (N2); máy chủ idempotent theo UUID nên gửi lại không tạo trùng.
 // - Không âm thầm (N3): mục bị từ chối nằm lại với trạng thái cần xử lý; không tự bỏ, không tự ghi đè.
 // - Chỉ gửi mục của chính người đang đăng nhập: mỗi người một kho, và bộ máy dừng nếu phiên không phải chủ kho (OFF-6).
+//   Kiểm lại trước MỖI mục: đăng xuất (`stop()`) hoặc đổi phiên giữa lượt thì lượt đó dừng, không gửi tiếp bằng phiên cũ.
 import { vnDay } from '@phongmach/clinical';
 import { ApiError } from '../api';
 import { ATTENTION, depState } from './deps';
 import { effectsOf, resolveIds, send, type AnyOp, type NewOp, type Op, type OpBody, type OpError, type Payloads } from './ops';
-import { dbName, isTerminal, type Change, type LocalStore, type OpMeta, type OpStatus, type Owner } from './store';
+import { STALL_MS, dbName, isTerminal, type Change, type LocalStore, type OpMeta, type OpStatus, type Owner } from './store';
 
 /** Đồng hồ và bộ hẹn giờ, tiêm vào được để kiểm thử chạy bằng thời gian ảo. */
 export interface Clock {
@@ -119,6 +120,36 @@ function defaultLocks(): Locks {
   return { request: <T>(name: string, fn: () => Promise<T>) => locks.request(name, fn) as Promise<T> };
 }
 
+/** Khóa đồng bộ của kho một người: mọi tab của người đó dùng chung, mỗi lúc chỉ một lượt gửi giữ khóa. */
+const syncLockName = (owner: Owner) => `phongmach-sync:${dbName(owner)}`;
+
+/**
+ * Đóng kho của một người SAU lượt đồng bộ đang chạy (chờ cùng khóa với bộ máy). OFF-8, rủi ro còn lại 3: 401 đúng lúc ký làm giao
+ * diện đăng xuất và đóng kho ngay, trong lúc bộ máy còn giữ khóa và đang chuyển mục sang dạng ngoại tuyến; đóng ngay thì lần ghi đó
+ * hỏng, `complete()` ném lỗi và bác sĩ không có tờ đơn nào. Chờ khóa thì việc chuyển (ghi trong lúc giữ khóa) luôn xong trước.
+ * Một yêu cầu treo giữ khóa mãi thì vẫn đóng sau `maxWaitMs`: thời hạn đặt ở đây, không đặt cho fetch của bộ máy, vì hủy fetch thì
+ * mục thành "cần xử lý" hoặc bị coi là chưa tới máy chủ (mở lại lỗi hai mã đơn mà hàng rào ngày A-1 chặn).
+ * Xin khóa bị từ chối thì lời hứa bị từ chối và kho chưa đóng: nơi gọi đóng.
+ */
+export const CLOSE_WAIT_MS = STALL_MS;
+
+export function closeAfterSync(store: LocalStore, owner: Owner, locks: Locks = defaultLocks(), maxWaitMs = CLOSE_WAIT_MS): Promise<void> {
+  let closed = false;
+  const close = () => {
+    if (closed) return;
+    closed = true;
+    store.close();
+  };
+  let timer: ReturnType<typeof setTimeout> | undefined;
+  const timeout = new Promise<void>((resolve) => {
+    timer = setTimeout(() => (close(), resolve()), maxWaitMs);
+  });
+  const locked = locks
+    .request(syncLockName(owner), async () => close())
+    .finally(() => clearTimeout(timer));
+  return Promise.race([locked, timeout]);
+}
+
 /** Phân loại phản hồi theo OFF-7. */
 export function classify(err: unknown): { verdict: 'network' | 'retry' | 'paused' | 'conflict' | 'rules' | 'error'; error: OpError } {
   if (!(err instanceof ApiError)) {
@@ -196,7 +227,7 @@ export class SyncEngine {
     this.probeFn = opts.probe;
     this.probeMs = opts.probeMs ?? 12_000;
     this.canProbe = opts.canProbe ?? (() => true);
-    this.lockName = `phongmach-sync:${dbName(this.owner)}`;
+    this.lockName = syncLockName(this.owner);
     this.current.online = this.isOnline();
   }
 
@@ -479,6 +510,11 @@ export class SyncEngine {
         const payload = resolveIds(op, ids);
         if (!payload) continue;
         tried.add(op.id);
+        // Đăng xuất (bộ máy dừng) hoặc phiên đổi giữa lượt: không gửi mục nào nữa bằng phiên đã chụp đầu lượt (OFF-6).
+        if (this.stopped || !this.sameSession(s)) {
+          stop = true;
+          break;
+        }
 
         this.emit({ sending: op.id });
         let result: unknown;
@@ -534,6 +570,12 @@ export class SyncEngine {
     await this.settleFocus(ops);
     ops = await this.refreshCounts();
     this.schedule(ops, !this.isOnline(), now);
+  }
+
+  /** Phiên hiện tại vẫn là phiên `s` đã chụp đầu lượt: cùng token, và vẫn là chủ kho. */
+  private sameSession(s: Session): boolean {
+    const now = this.session();
+    return !!now && now.token === s.token && now.tenant === this.owner.tenant && now.userId === this.owner.userId;
   }
 
   private update(byId: Map<string, AnyOp>, op: AnyOp, status: OpStatus, body: OpBody): void {

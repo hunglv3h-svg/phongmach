@@ -1,0 +1,64 @@
+$ vitest run test/integration --silent=false
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/magical-kirch-214226/services/bff
+
+(node:9184) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ test/integration/real-auth.test.ts (4 tests | 4 skipped) 32ms
+ ❯ test/integration/conflict.test.ts (19 tests | 19 skipped) 32ms
+ ❯ test/integration/bff.test.ts (30 tests | 30 skipped) 32ms
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 3 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/integration/bff.test.ts [ test/integration/bff.test.ts ]
+Error: Đăng nhập siêu quản trị thất bại (HTTP 429). Stack Medplum đã chạy chưa? Đặt MEDPLUM_ADMIN_EMAIL/MEDPLUM_ADMIN_PASSWORD nếu đã đổi mật khẩu mặc định.
+ ❯ adminClient scripts/medplum-admin.ts:20:11
+     18|   const code = ((await login.json()) as { code?: string }).code;
+     19|   if (!login.ok || !code) {
+     20|     throw new Error(`Đăng nhập siêu quản trị thất bại (HTTP ${login.st…
+       |           ^
+     21|   }
+     22|   const token = await fetch(`${baseUrl}/oauth2/token`, {
+ ❯ test/integration/bff.test.ts:30:17
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/3]⎯
+
+ FAIL  test/integration/conflict.test.ts [ test/integration/conflict.test.ts ]
+Error: Đăng nhập siêu quản trị thất bại (HTTP 429). Stack Medplum đã chạy chưa? Đặt MEDPLUM_ADMIN_EMAIL/MEDPLUM_ADMIN_PASSWORD nếu đã đổi mật khẩu mặc định.
+ ❯ adminClient scripts/medplum-admin.ts:20:11
+     18|   const code = ((await login.json()) as { code?: string }).code;
+     19|   if (!login.ok || !code) {
+     20|     throw new Error(`Đăng nhập siêu quản trị thất bại (HTTP ${login.st…
+       |           ^
+     21|   }
+     22|   const token = await fetch(`${baseUrl}/oauth2/token`, {
+ ❯ test/integration/conflict.test.ts:210:17
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/3]⎯
+
+ FAIL  test/integration/real-auth.test.ts [ test/integration/real-auth.test.ts ]
+Error: Đăng nhập siêu quản trị thất bại (HTTP 429). Stack Medplum đã chạy chưa? Đặt MEDPLUM_ADMIN_EMAIL/MEDPLUM_ADMIN_PASSWORD nếu đã đổi mật khẩu mặc định.
+ ❯ adminClient scripts/medplum-admin.ts:20:11
+     18|   const code = ((await login.json()) as { code?: string }).code;
+     19|   if (!login.ok || !code) {
+     20|     throw new Error(`Đăng nhập siêu quản trị thất bại (HTTP ${login.st…
+       |           ^
+     21|   }
+     22|   const token = await fetch(`${baseUrl}/oauth2/token`, {
+ ❯ test/integration/real-auth.test.ts:38:17
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[3/3]⎯
+
+
+ Test Files  3 failed | 1 passed (4)
+      Tests  28 passed | 53 skipped (81)
+   Start at  09:50:19
+   Duration  12.88s (tests 75%, import 19%, transform 6%)
+
+[ELIFECYCLE] Command failed with exit code 1.
+Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL
+
+  × "pnpm recursive run" failed in D:\My Documents
+  │ D\UNIGIS\PM\phongmach\.claude\worktrees\magical-kirch-214226\services\bff
+
+exit=1
