@@ -70,7 +70,9 @@ export class ApiError extends Error {
     /** Nội dung JSON của phản hồi lỗi (ví dụ danh sách phát hiện của quy tắc kê đơn). */
     readonly body?: unknown,
     /** Tiêu đề `Date` của phản hồi lỗi (giờ máy chủ lúc trả lỗi), để hàng rào ngày của OFF-8 so với giờ ký của máy khách. */
-    readonly serverDate?: string
+    readonly serverDate?: string,
+    /** Tiêu đề Retry-After (giây) của 503 `busy`: bộ máy đồng bộ không gửi lại sớm hơn. */
+    readonly retryAfter?: number
   ) {
     super(message);
     this.name = 'ApiError';
@@ -130,7 +132,9 @@ async function request<T>(method: string, path: string, options: { body?: unknow
     // phản hồi không phải JSON
   }
   if (res.status === 401 && options.token) onUnauthorized?.();
-  throw new ApiError(res.status, code, message, parsed, res.headers.get('date') ?? undefined);
+  // ponytail: chỉ đọc dạng số giây (BFF chỉ gửi dạng này); dạng ngày HTTP bị bỏ qua.
+  const retryAfter = Number(res.headers.get('retry-after') ?? NaN);
+  throw new ApiError(res.status, code, message, parsed, res.headers.get('date') ?? undefined, Number.isFinite(retryAfter) && retryAfter > 0 ? retryAfter : undefined);
 }
 
 export interface CheckInRequest {

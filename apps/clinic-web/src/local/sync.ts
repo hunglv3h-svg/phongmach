@@ -124,7 +124,7 @@ export function classify(err: unknown): { verdict: 'network' | 'retry' | 'paused
   if (!(err instanceof ApiError)) {
     return { verdict: 'error', error: { status: -1, code: 'client', message: err instanceof Error ? err.message : String(err) } };
   }
-  const error: OpError = { status: err.status, code: err.code, message: err.message, ...(err.body !== undefined ? { body: err.body } : {}), ...(err.serverDate !== undefined ? { serverDate: err.serverDate } : {}) };
+  const error: OpError = { status: err.status, code: err.code, message: err.message, ...(err.body !== undefined ? { body: err.body } : {}), ...(err.serverDate !== undefined ? { serverDate: err.serverDate } : {}), ...(err.retryAfter !== undefined ? { retryAfter: err.retryAfter } : {}) };
   if (err.status === 0) return { verdict: 'network', error };
   if (err.status === 401) return { verdict: 'paused', error };
   // Phòng khám tạm khóa (T-TEN): lỗi tạm, giữ mục và gửi lại theo nhịp chờ; mở lại là tự lên, không thành "cần xử lý".
@@ -425,8 +425,9 @@ export class SyncEngine {
     return all;
   }
 
-  private backoff(attempts: number): number {
-    return Math.min(this.capMs, this.baseMs * 2 ** Math.max(0, attempts - 1));
+  /** Thời gian chờ gửi lại: lũy thừa 2 có trần, nhưng không ngắn hơn Retry-After máy chủ báo (503 `busy`). */
+  private backoff(attempts: number, retryAfterS = 0): number {
+    return Math.max(retryAfterS * 1000, Math.min(this.capMs, this.baseMs * 2 ** Math.max(0, attempts - 1)));
   }
 
   private async runOnce(): Promise<void> {
@@ -509,7 +510,7 @@ export class SyncEngine {
         }
         if (verdict === 'network' || verdict === 'retry') {
           const attempts = op.meta.attempts + 1;
-          const meta: OpMeta = { ...op.meta, status: 'retry', attempts, nextAt: this.clock.now() + this.backoff(attempts) };
+          const meta: OpMeta = { ...op.meta, status: 'retry', attempts, nextAt: this.clock.now() + this.backoff(attempts, error.retryAfter) };
           const body: OpBody = { ...op.body, error };
           await this.store.commit([{ table: 'ops', id: op.id, plain: meta, value: body }]);
           byId.set(op.id, { ...op, meta, body } as AnyOp);
