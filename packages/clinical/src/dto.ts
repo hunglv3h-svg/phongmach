@@ -40,6 +40,11 @@ export interface QueueItem {
   /** Người dùng đang giữ hồ sơ (để giao diện biết "bạn đang khám"). */
   doctorUserId?: string;
   reason?: string;
+  /**
+   * UUID của lần bấm "Cấp số" tạo ra lượt này (máy khách sinh ngẫu nhiên, viết thường). Không phải dữ liệu bệnh nhân.
+   * Máy khách dùng nó để nhận ra lượt của chính mình khi yêu cầu cấp số tới được máy chủ mà phản hồi không về.
+   */
+  clientUuid?: string;
   /** Lượt đăng ký từ xa (có extension origin = 'remote'). */
   remote?: boolean;
   /** Mốc check-in vật lý tại quầy của lượt đăng ký từ xa. Thời gian chờ trên màn hàng chờ tính từ mốc này. */

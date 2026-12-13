@@ -1,0 +1,13 @@
+# Đột biến M2-bo-retry-after: trong services/bff/src/app.ts thay
+#   return reply.code(503).header('retry-after', String(err.retryAfter)).send(
+# bằng
+#   return reply.code(503).send(
+     × trả 503 `busy` kèm retry: true và Retry-After (không phải 500), log chỉ ghi loại lời ghi 280ms
+     × lời ghi: 503 `busy` kèm Retry-After theo lúc Medplum mở lại hạn mức, log không có dữ liệu bệnh nhân 290ms
+     × lời đọc: 503 `busy` như lời ghi; Medplum không nói lúc mở lại thì chờ 1 giây 12ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+AssertionError: expected undefined to be '1' // Object.is equality
+AssertionError: expected undefined to be '42' // Object.is equality
+AssertionError: expected undefined to be '1' // Object.is equality
+ Test Files  2 failed (2)
+      Tests  3 failed | 9 passed (12)

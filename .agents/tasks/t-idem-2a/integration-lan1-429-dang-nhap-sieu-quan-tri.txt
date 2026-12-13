@@ -1,0 +1,43 @@
+$ vitest run test/integration --silent=false
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/compassionate-gauss-6103b4/services/bff
+
+(node:40592) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+ ❯ test/integration/bff.test.ts (30 tests | 30 skipped) 41ms
+stdout | test/integration/conflict.test.ts > tái hiện: nhiều lời tạo bệnh nhân cùng lúc > 20 lời cùng lúc làm Medplum trả 409 mã 40001; BFF thử lại nên mọi lời vẫn 201, không thiếu, không trùng
+[xung đột, tạo bệnh nhân] 1 vòng x 20 lời, 15 xung đột thật, lần thử lại xa nhất: 2, mã trả về: {"201":20}
+
+stdout | test/integration/conflict.test.ts > tái hiện: nhiều lượt khám ký cùng lúc > 12 lượt ký cùng lúc: Medplum từ chối vài mục của gói (409 mã 40001) mà vẫn trả HTTP 200; không lượt nào thiếu hay trùng bản ghi
+[xung đột, ký] 1 vòng x 12 lượt, 6 mục 409 thật, lần thử lại xa nhất: 1, mã trả về lần đầu: {"201":12}, số lượt phải gửi lại: 0
+
+
+⎯⎯⎯⎯⎯⎯ Failed Suites 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/integration/bff.test.ts [ test/integration/bff.test.ts ]
+Error: Đăng nhập siêu quản trị thất bại (HTTP 429). Stack Medplum đã chạy chưa? Đặt MEDPLUM_ADMIN_EMAIL/MEDPLUM_ADMIN_PASSWORD nếu đã đổi mật khẩu mặc định.
+ ❯ adminClient scripts/medplum-admin.ts:20:11
+     18|   const code = ((await login.json()) as { code?: string }).code;
+     19|   if (!login.ok || !code) {
+     20|     throw new Error(`Đăng nhập siêu quản trị thất bại (HTTP ${login.st…
+       |           ^
+     21|   }
+     22|   const token = await fetch(`${baseUrl}/oauth2/token`, {
+ ❯ test/integration/bff.test.ts:30:17
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed | 3 passed (4)
+      Tests  51 passed | 30 skipped (81)
+   Start at  09:09:57
+   Duration  30.60s (tests 90%, import 7%, transform 3%)
+
+[ELIFECYCLE] Command failed with exit code 1.
+Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL
+
+  × "pnpm recursive run" failed in D:\My Documents
+  │ D\UNIGIS\PM\phongmach\.claude\worktrees\compassionate-gauss-
+  │ 6103b4\services\bff
+
+exit=1
