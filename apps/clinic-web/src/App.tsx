@@ -34,8 +34,10 @@ export function App() {
 
   // Hết phiên (401): chỉ về màn hình đăng nhập, KHÔNG xóa dữ liệu trên máy (đăng nhập lại đúng người thì dùng tiếp).
   useEffect(() => {
-    setUnauthorizedHandler(() => {
+    setUnauthorizedHandler((token) => {
       const a = authRef.current;
+      // 401 của một phiên cũ (yêu cầu còn bay lúc đăng xuất) không đăng xuất phiên mới.
+      if (a?.token !== token) return;
       if (a) setExpired({ tenant: a.tenant.slug, userId: a.user.id });
       update(undefined);
     });
