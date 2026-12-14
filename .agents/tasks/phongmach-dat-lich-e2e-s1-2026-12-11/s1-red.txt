@@ -1,0 +1,116 @@
+=== S1 ĐỎ: hunk của aa83069 trong services/bff/src/routes/clinical.ts tạm hoàn tác (chưa commit) ===
+diff --git a/services/bff/src/routes/clinical.ts b/services/bff/src/routes/clinical.ts
+index 1a0791b..f8c8392 100644
+--- a/services/bff/src/routes/clinical.ts
++++ b/services/bff/src/routes/clinical.ts
+@@ -163,13 +163,12 @@ export function registerClinicalRoutes(api: FastifyInstance, ctx: RouteContext):
+   });
+ 
+   api.post('/api/queue', { preHandler: ctx.guard('check-in', ...ALL_ROLES) }, async (req, reply) => {
++    // `priority` có .default('normal'): kiểm sự hiện diện trên body thô để biết client có GỬI priority hay không.
++    const clientSentPriority = typeof (req.body as { priority?: unknown })?.priority === 'string';
+     const { arrivedAt, proposedNumber, remote, ...body } = checkInBody.parse(req.body);
+     const now = ctx.now();
+-    // Đăng ký từ xa LUÔN là 'appointment' — BFF cưỡng chế bất biến chống chen hàng (requirements §1, AC-1.2),
+-    // KHÔNG tin `priority` do client gửi: mọi vai trò trong ALL_ROLES (gồm phụ tá) đều gọi được route này, nên
+-    // nếu dựa vào body thì phụ tá có thể gửi remote:true, priority:'urgent' để chen hàng. Nâng ca khẩn đi qua
+-    // luồng doctor-only riêng (visit-open / markCalled), không qua đăng ký từ xa.
+-    const priority = remote ? 'appointment' : body.priority;
++    // Đăng ký từ xa: nếu client KHÔNG gửi `priority` thì route đặt 'appointment' TRƯỚC khi dựng CheckInInput (NIT-6).
++    const priority = remote && !clientSentPriority ? 'appointment' : body.priority;
+     // Giờ đến ở tương lai (đồng hồ máy khách chạy nhanh) thì dùng giờ máy chủ. Đăng ký từ xa: schema đã từ chối
+     // `arrivedAt`/`proposedNumber`, và ở đây cũng không chuyển gì xuống kho (giờ máy chủ, số kế tiếp của hôm nay).
+     const store = await ctx.store(req);
+
+=== integration: pnpm --filter @phongmach/bff exec vitest run --config vitest.integration.config.ts test/integration/remote.test.ts ===
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.worktrees/dat-lich-e2e-s1/services/bff
+
+ ❯ test/integration/remote.test.ts (12 tests | 1 failed) 7078ms
+   ❯ đăng ký từ xa trên Medplum thật (12)
+     × đăng ký từ xa LUÔN là appointment: phụ tá gửi priority:urgent vẫn bị ép về appointment (chống chen hàng) 197ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/integration/remote.test.ts > đăng ký từ xa trên Medplum thật > đăng ký từ xa LUÔN là appointment: phụ tá gửi priority:urgent vẫn bị ép về appointment (chống chen hàng)
+AssertionError: expected 'urgent' to be 'appointment' // Object.is equality
+
+Expected: "appointment"
+Received: "urgent"
+
+ ❯ test/integration/remote.test.ts:102:27
+    100|     const item = res.json().item as { id: string; priority: string; st…
+    101|     expect(item.status).toBe('planned-remote');
+    102|     expect(item.priority).toBe('appointment');
+       |                           ^
+    103|     const enc = await encOf(item.id);
+    104|     expect(enc.priority?.coding?.find((c) => c.system === SYSTEMS.prio…
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 11 passed (12)
+   Start at  23:15:50
+   Duration  10.43s (tests 73%, import 18%, transform 9%)
+
+Error: ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL
+
+  × "pnpm recursive exec" failed in D:\My Documents
+  │ D\UNIGIS\PM\phongmach\.worktrees\dat-lich-e2e-s1\services\bff
+
+INTEGRATION_EXIT=1
+
+=== e2e: E2E_URL=http://127.0.0.1:5391 (bản build, preview) pnpm --filter @phongmach/clinic-web e2e:visit ===
+$ node e2e/visit.mjs
+✓  1. phụ tá tìm "nguyen van an", thấy dị ứng Penicillin đã ghi, cấp số 048
+✓  2. hàng chờ: số 049 (đã hẹn) đứng trước số 048 (thường); phụ tá không có nút gọi vào khám
+✓  3. hủy lượt: bấm "Hủy" mở hộp thoại xác nhận và CHƯA hủy; "Giữ lại" không hủy; xác nhận mới thực sự hủy
+✓  4. màn hình chờ chỉ hiện số thứ tự và chữ cái đầu (N.V.A), không có họ tên
+✓  5. bác sĩ gọi vào khám: đồng hồ chạy, thấy dị ứng, tiền sử, các lượt khám cũ; lý do khám điền sẵn
+✓  6. gõ tắt "viem hong" chọn bằng bàn phím ra J02.9; sinh hiệu sai (chữ) bị đánh dấu, dấu phẩy "38,5" được hiểu
+✓  7. bản nháp lưu trong IndexedDB đã mã hóa: đọc thẳng kho không thấy triệu chứng, chẩn đoán, tên; sessionStorage không còn bản nháp
+✓  8. tải lại trang giữa chừng: "Tiếp tục khám" khôi phục bản nháp (triệu chứng, chẩn đoán)
+✓  9. đơn mẫu viêm họng: cảnh báo dị ứng penicillin và trùng paracetamol; nút "Ký & In" bị khóa cho đến khi xác nhận
+✓ 10. nhập lý do vẫn kê (lý do 2 ký tự không đủ) thì mở khóa "Ký & In"
+✓ 11. ký & in (bấm đúp): đúng 1 lượt khám mới, mã đơn PM-261211-ZTK2H7, phiên khám 6 giây, lý do xác nhận được lưu
+✓ 12. in A5: có mã QR (SVG), mã đơn, nhãn mô phỏng; xuất PDF đúng 1 trang khổ A5
+✓ 13. "Gửi đơn qua Zalo" (mô phỏng): nhãn "không có tin nhắn nào được gửi", số 091****678, không thuốc hay chẩn đoán; không phát sinh yêu cầu mạng nào (0 yêu cầu trong lúc mở, đều là việc nền)
+✓ 14. mất mạng, "In lại đơn": in từ dữ liệu trên máy, giống từng ký tự bản BFF (trừ dòng liên thông), PDF đúng 1 trang A5
+✓ 15. liên thông: đơn tự chuyển "Đã ký" → "Đã gửi" kèm mã quốc gia (cổng mô phỏng)
+✓ 16. mở "Liên thông": bảng điều khiển có nhãn MÔ PHỎNG; chèn lỗi "Mất kết nối cổng"
+✓ 17. "Kê lại đơn này" một nút: điền thuốc (cetirizin 14 ngày), chẩn đoán J30.4; không cảnh báo; ký được ngay
+✓ 18. cổng mất kết nối: đơn đã ký vẫn lưu, hiện "Chờ gửi lại" kèm lý do (không mất đơn)
+✓ 19. "Đơn chưa gửi được" liệt kê đơn; bật lại cổng thì đơn TỰ gửi được (không bấm gì), danh sách trống
+✓ 20. bác sĩ đăng xuất: kho trên máy (bản nháp và khóa) bị xóa
+✓ 21. chủ phòng khám xem thời gian khám theo bác sĩ (p50/p90 so với mục tiêu 60/120 giây)
+✓ 22. nhật ký truy cập có đủ hành động mới (cấp số, mở hồ sơ, ký đơn, in, gửi cổng, chỉnh cổng) và không chứa tên bệnh nhân, thuốc, chẩn đoán
+✓ 23. cách ly: Nhi không thấy hàng chờ của Nội; cổng mô phỏng của Nhi độc lập với Nội
+✓ 24. trang "Phạm vi": ngoại tuyến + đăng ký khám từ xa ở "Đã làm thật", Zalo/nhắc giờ (chỉ xem trước) ở "Mô phỏng", phần còn thiếu ở "Chưa làm ở M0"; dải nhãn khớp với trang (tiêu chí M0-5); phòng khám thử M0-1 không có nhãn "dữ liệu demo"
+✓ 25. đăng ký khám từ xa: cấp số + ETA; bản xem trước tin nhắc có nhãn MÔ PHỎNG, không chứa dữ liệu sức khỏe
+✓ 26. check-in lượt đăng ký từ xa: chuyển từ "Đã đăng ký · chưa tới" sang "Đang chờ"
+✓ 27. giữ chỗ nhẹ: no-show số N rồi khám số kế; N check-in -> chen ngay sau ca đang khám (kiểm thứ tự hàng chờ)
+
+✗ Hỏng ở bước 28 
+ AssertionError [ERR_ASSERTION]: priority do client gửi khi đăng ký từ xa phải bị bỏ qua (server giữ appointment)
++ actual - expected
+
++ 'urgent'
+- 'appointment'
+
+    at file:///D:/My%20Documents%20D/UNIGIS/PM/phongmach/.worktrees/dat-lich-e2e-s1/apps/clinic-web/e2e/visit.mjs:563:10
+    at process.processTicksAndRejections (node:internal/process/task_queues:103:5) {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: 'urgent',
+  expected: 'appointment',
+  operator: 'strictEqual',
+  diff: 'simple'
+}
+[ELIFECYCLE] Command failed with exit code 1.
+Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL
+
+  × "pnpm recursive run" failed in D:\My Documents
+  │ D\UNIGIS\PM\phongmach\.worktrees\dat-lich-e2e-s1\apps\clinic-web
+
+E2E_EXIT=1
