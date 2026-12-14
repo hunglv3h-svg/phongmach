@@ -102,6 +102,11 @@ async function ackAll(text) {
   const reasons = page.getByTestId('ack-reason');
   for (let i = 0; i < (await reasons.count()); i++) await reasons.nth(i).fill(text);
 }
+/** Số giây đồng hồ phiên khám đang hiện trên màn khám ("m:ss" hoặc "h:mm:ss"); -1 nếu không đọc được. */
+async function timerSeconds() {
+  const m = /(?:(\d+):)?(\d+):(\d\d)/.exec(await page.getByTestId('visit-timer').innerText());
+  return m ? Number(m[1] ?? 0) * 3600 + Number(m[2]) * 60 + Number(m[3]) : -1;
+}
 const syncedAll = () => page.locator('[data-testid="sync-status"][data-pending="0"]').waitFor({ state: 'attached', timeout: 30_000 });
 const printedAtZero = async (min) => {
   const atPrint = await page.evaluate(() => window.__idb.atPrint);
@@ -181,7 +186,8 @@ try {
   phase('Kịch bản 2 — Bác sĩ khám một trang, cảnh báo, Ký & In, A5 + QR, đồng hồ phiên khám');
   await logout();
   await login('noi-doctor');
-  const calledAt = Date.now();
+  // Mốc trước khi bấm "Gọi vào khám": máy chủ ghi giờ mở hồ sơ SAU mốc này, nên phiên khám máy chủ đo không dài hơn từ đây tới lúc ký.
+  const examStart = Date.now();
   await callPatient('Nguyễn Văn An');
   assert.match(await page.getByTestId('visit-timer').innerText(), /\d+:\d\d/);
   assert.match(await page.getByTestId('allergies').innerText(), /Penicillin/);
@@ -222,6 +228,10 @@ try {
   ok('sửa đơn (giảm số ngày gói paracetamol), nhập lý do vẫn kê thì mở khóa "Ký & In"');
 
   await page.locator('[data-testid="draft-saved"][data-dirty="false"]').waitFor();
+  // Đồng hồ trên màn khám đếm từ giờ máy chủ ghi lúc mở hồ sơ. Chờ nó qua 0:01 rồi mới ký: vừa thấy đồng hồ thật sự chạy, vừa bảo
+  // đảm phiên khám dài ≥ 1 giây theo đồng hồ máy chủ (trình duyệt và BFF cùng một máy). Máy chủ làm tròn tới giây, nên bài bấm
+  // nhanh hơn 0,5 giây thì ra "0 giây" (run 48977641011 lần 2, xem .agents/tasks/phongmach-outbox-resend-2026-12-12/flake2-diagnosis.md).
+  await eventually(async () => (await timerSeconds()) >= 1, 'đồng hồ phiên khám trên màn khám phải chạy qua 0:01');
   const completed = page.waitForResponse((r) => /\/api\/visits\/.+\/complete/.test(r.url()) && r.request().method() === 'POST');
   await page.getByTestId('sign').click();
   const res = await completed;
@@ -231,10 +241,9 @@ try {
   assert.match(await page.getByTestId('rx-code').innerText(), /^PM-\d{6}-[0-9A-Z]{6}$/);
   assert.ok(signed.prescription.acknowledgements.length >= 2, 'lý do xác nhận được lưu cùng đơn');
   const seconds = Number(/\((\d+) giây/.exec(await page.getByTestId('visit-seconds').innerText())[1]);
-  // Bài bấm nhanh: từ lúc gọi vào khám tới lúc ký có thể dưới nửa giây, máy chủ làm tròn ra 0 (CI đã gặp). Không đòi ≥ 1 giây:
-  // số hiện ra phải là số máy chủ trả về khi ký, và không dài hơn thời gian bài đo được từ trước lúc bấm gọi vào khám.
-  assert.equal(seconds, signed.visit.visitSeconds, 'đồng hồ phiên khám do máy chủ đo');
-  assert.ok(seconds <= Math.ceil((Date.now() - calledAt) / 1000), `phiên khám ${seconds} giây dài hơn thời gian bài đo được`);
+  assert.equal(seconds, signed.visit.visitSeconds, 'số giây trên màn hình là số máy chủ đo (trong kết quả ký)');
+  const upper = Math.ceil((Date.now() - examStart) / 1000);
+  assert.ok(seconds >= 1 && seconds <= upper, `phiên khám máy chủ đo phải từ 1 tới ${upper} giây (từ lúc bấm "Gọi vào khám" tới giờ), thực tế ${seconds}`);
   const frame = page.frameLocator('iframe[data-testid="print-frame"]');
   await frame.locator('svg').first().waitFor({ state: 'attached' });
   const printed = await frame.locator('body').innerText();
@@ -300,7 +309,12 @@ try {
   await page.getByTestId('check-in').click();
   const anNumber2 = Number(/số (\d+)/.exec(await page.getByTestId('notice').filter({ hasText: /Đã cấp số/ }).innerText())[1]);
   await page.getByTestId('tab-queue').click();
-  await page.getByTestId('waiting').getByTestId('queue-row').filter({ hasText: 'Nguyễn Văn An' }).waitFor();
+  // Màn hàng chờ vẽ ngay từ ảnh chụp trên máy (có thể đã cũ: số đầu tiên của An còn "chờ") gộp với lượt vừa cấp, rồi vẽ lại khi
+  // GET /api/queue về. Vì vậy chờ đúng dòng của số vừa cấp, rồi chờ "Đang chờ" chỉ còn MỘT dòng của An: lượt khám xong ở nhịp 2
+  // không được quay lại hàng chờ (run 48977641011 lần 1, xem .agents/tasks/phongmach-outbox-resend-2026-12-12/flake2-diagnosis.md).
+  const anWaiting = page.getByTestId('waiting').getByTestId('queue-row').filter({ hasText: 'Nguyễn Văn An' });
+  await anWaiting.and(page.locator(`[data-number="${anNumber2}"]`)).waitFor();
+  await eventually(async () => (await anWaiting.count()) === 1, `"Đang chờ" chỉ còn một dòng của Nguyễn Văn An (số ${anNumber2}); số ${anNumber} đã khám xong`);
   await prefetched(page);
   ok(`có mạng: cấp số ${anNumber2}; máy đã nạp trước hàng chờ và hồ sơ vào bộ đệm mã hóa`);
 

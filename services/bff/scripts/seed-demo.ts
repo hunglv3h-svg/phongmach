@@ -23,6 +23,7 @@ import { BusyError, type CompleteCommand, type Doctor } from '../src/store.js';
 import { parseTenantsFile, type DemoUser, type Tenant, type TenantsFile } from '../src/tenants.js';
 import { backfillSearchKeys } from './backfill-search-keys.js';
 import { MEDPLUM_URL, adminClient, createTenantProject, tenantClient as loginTenant } from './medplum-admin.js';
+import { todayArrival, todayDoneTimes } from './seed-today.js';
 
 const PATIENTS_PER_CLINIC = Number(process.env['SEED_PATIENTS'] ?? 400);
 const OUT = process.env['TENANTS_FILE'] ?? fileURLToPath(new URL('../.demo-tenants.json', import.meta.url));
@@ -1519,6 +1520,11 @@ interface FullVisit {
  * không phải "Đo ở máy khám" — xem markCalled trong packages/clinical/src/queue.ts).
  */
 async function runFullVisit(store: MedplumClinicStore, say: Say, v: FullVisit): Promise<void> {
+  // Hàng rào: Task gửi cổng lấy `nextAttempt` = giờ ký. Ký ở tương lai thì đơn nằm trong "Đơn chưa gửi được" tới giờ đó.
+  const signedAt = v.at.getTime() + v.seconds * 1000;
+  if (signedAt > Date.now()) {
+    throw new Error(`${v.what}: giờ ký ${new Date(signedAt).toISOString()} ở tương lai — Task gửi cổng sẽ chưa đến hạn và "Đơn chưa gửi được" không trống`);
+  }
   const checkedIn = await withQuotaRetry(say, v.what, () =>
     store.checkIn({ clientUuid: v.inKey, patientId: v.patientId, specialty: v.specialty, priority: v.priority, reason: v.narrative.reason }, v.at)
   );
@@ -1739,16 +1745,17 @@ async function seedClinical(file: TenantsFile, spec: ClinicSpec, store: MedplumC
   // Kẹp HAI ĐẦU (review finding 8): sàn là 00:05 giờ VN của ngày hôm nay (nếu seed chạy lúc 00:30 thì
   // `now − 55 phút` rơi sang ngày hôm trước và listQueue(vnDay(now)) không thấy lượt đó), trần là `now`
   // (nếu seed chạy lúc 00:02 thì sàn lại ở tương lai và hàng chờ hiện "chờ −3 phút").
-  const floor = Date.parse(`${day}T00:05:00+07:00`);
+  // Lượt "đã xong" còn kẹp cả giờ KÝ ≤ now (todayDoneTimes trong seed-today.ts): ký ở tương lai thì Task gửi cổng
+  // chưa đến hạn và "Đơn chưa gửi được" không trống.
   const clamp = (ms: number, lower: number): Date => new Date(Math.min(Math.max(ms, lower), now.getTime()));
   const counts = { waiting: 0, inExam: 0, done: 0 };
   for (const [i, t] of spec.today.entries()) {
     const what = `${spec.slug}/today ${i}`;
-    const at = clamp(now.getTime() - t.minutesAgo * 60_000, floor);
     const inKey = stableUuid(`${spec.slug}:today:${day}:${i}:in`);
     const pid = await patientId(t.patient);
     if (t.state === 'done') {
       counts.done += 1;
+      const { at, seconds } = todayDoneTimes(now, t.minutesAgo, t.exam.seconds ?? 75);
       await runFullVisit(store, say, {
         what,
         inKey,
@@ -1758,7 +1765,7 @@ async function seedClinical(file: TenantsFile, spec: ClinicSpec, store: MedplumC
         priority: t.priority,
         doctor: doctorOf(t.doctor),
         at,
-        seconds: t.exam.seconds ?? 75,
+        seconds,
         dx: t.exam.dx,
         lines: t.exam.lines,
         vitals: t.exam.vitals,
@@ -1766,6 +1773,7 @@ async function seedClinical(file: TenantsFile, spec: ClinicSpec, store: MedplumC
       });
       continue;
     }
+    const at = todayArrival(now, t.minutesAgo);
     const checkedIn = await withQuotaRetry(say, what, () =>
       store.checkIn({ clientUuid: inKey, patientId: pid, specialty, priority: t.priority, reason: t.reason }, at)
     );
