@@ -14,3 +14,6 @@ apps/clinic-web/e2e/screenshots/
 
 # Lockfile của npm (dự án dùng pnpm) — tránh commit nhầm
 package-lock.json
+
+# Tệp PID theo máy của các phiên kiểm chứng
+.agents/tasks/**/logs/*.pid
