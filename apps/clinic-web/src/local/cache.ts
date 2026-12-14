@@ -134,6 +134,9 @@ export function mergeQueue(snapshot: QueueItem[], ops: AnyOp[], ids: Map<string,
   const adopted = adoptedVisits(snapshot, ops);
   const serverIdOf = (localId: string) => ids.get(localId) ?? adopted.get(localId);
   const find = (visitId: string) => items.get(serverIdOf(visitId) ?? visitId) ?? items.get(visitId);
+  // Mở hồ sơ, ký: áp cả khi máy chủ đã nhận ('done'). Hàng chờ đang có (ảnh chụp, lần tải đang dùng lại) có thể cũ hơn lúc máy chủ
+  // nhận; trạng thái lượt khám trên máy chủ chỉ đi một chiều (chờ → đang khám → xong) nên áp lại không sai khi nó đã mới hơn.
+  const applies = (op: AnyOp) => op.meta.status !== 'resolved';
   const mark = (item: LocalQueueItem, op: AnyOp) => {
     // Mục đã kết thúc (máy chủ nhận, hoặc người dùng đã đóng) không còn là "pending" trong hàng chờ trên máy.
     const done = isTerminal(op.meta.status);
@@ -175,7 +178,7 @@ export function mergeQueue(snapshot: QueueItem[], ops: AnyOp[], ids: Map<string,
       const { visitId, openedAt } = (op as Op<'open'>).body.payload;
       const item = find(visitId);
       if (!item) continue;
-      if (!isTerminal(op.meta.status) && item.status === 'waiting') {
+      if (applies(op) && item.status === 'waiting') {
         Object.assign(item, { status: 'in-exam', doctorUserId: me.id, doctorName: me.name, ...(openedAt ? { calledAt: openedAt } : {}) });
       }
       if (!isTerminal(op.meta.status)) mark(item, op);
@@ -183,10 +186,8 @@ export function mergeQueue(snapshot: QueueItem[], ops: AnyOp[], ids: Map<string,
       const { visitId } = (op as Op<'complete'>).body.payload;
       const item = find(visitId);
       if (!item) continue;
-      if (!isTerminal(op.meta.status)) {
-        if (item.status === 'waiting' || item.status === 'in-exam') item.status = 'done';
-        mark(item, op);
-      }
+      if (applies(op) && (item.status === 'waiting' || item.status === 'in-exam')) item.status = 'done';
+      if (!isTerminal(op.meta.status)) mark(item, op);
     }
   }
   return sortQueue([...items.values()]) as LocalQueueItem[];

@@ -99,6 +99,19 @@ describe('gộp hàng chờ của máy chủ với thao tác trên máy', () => 
     ]);
   });
 
+  // CI (bài diễn tập M0-6, bước 15): ảnh chụp tải trước lúc khám 007, lần tải sau bị hủy giữa chừng khi chuyển tab; ký xong
+  // 007, cấp số mới cho cùng người thì hàng chờ hiện HAI dòng "đang chờ". Trạng thái lượt khám trên máy chủ chỉ đi một chiều.
+  it('ảnh chụp cũ hơn lúc máy chủ nhận "mở hồ sơ"/"ký": lượt đã khám trên máy này không quay lại "đang chờ"', () => {
+    const complete = { visitId: 'v1', body: { clientUuid: 'c', exam: { vitals: {} }, diagnoses: [] } } satisfies Payloads['complete'];
+    const done = mergeQueue([item({}), item({ id: 'v2', number: 2 })], [op('open', { visitId: 'v1' }, 'done'), op('complete', complete, 'done'), op('open', { visitId: 'v2' }, 'done')], new Map(), ME);
+    expect(done.map((i) => [i.id, i.status, i.local])).toEqual([
+      ['v2', 'in-exam', undefined],
+      ['v1', 'done', undefined],
+    ]);
+    // Mục người dùng đã đóng (không vào máy chủ) thì không áp.
+    expect(mergeQueue([item({})], [op('complete', complete, 'resolved')], new Map(), ME)[0]!.status).toBe('waiting');
+  });
+
   // Mất phản hồi ở "cấp số": máy chủ đã có lượt E, mục cấp số trên máy chưa xong (đã chuyển sang dạng ngoại tuyến, id tạm) và
   // CHƯA có ánh xạ id. Máy tải được hàng chờ của máy chủ trước khi mục đó được gửi lại.
   describe('máy chủ đã có lượt khám mà mục cấp số trên máy chưa xong (mất phản hồi ở cấp số)', () => {
