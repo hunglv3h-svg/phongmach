@@ -1,0 +1,50 @@
+=== S1 XANH: đã khôi phục bằng git checkout -- services/bff/src/routes/clinical.ts; BFF 8130 khởi động lại ===
+git diff --stat -- services/bff/src (rỗng = về nguyên trạng):
+
+=== integration: pnpm --filter @phongmach/bff exec vitest run --config vitest.integration.config.ts test/integration/remote.test.ts ===
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.worktrees/dat-lich-e2e-s1/services/bff
+
+
+ Test Files  1 passed (1)
+      Tests  12 passed (12)
+   Start at  23:19:48
+   Duration  8.20s (tests 74%, import 18%, transform 8%)
+
+INTEGRATION_EXIT=0
+
+=== e2e: E2E_URL=http://127.0.0.1:5391 (bản build, preview) pnpm --filter @phongmach/clinic-web e2e:visit ===
+$ node e2e/visit.mjs
+✓  1. phụ tá tìm "nguyen van an", thấy dị ứng Penicillin đã ghi, cấp số 055
+✓  2. hàng chờ: số 056 (đã hẹn) đứng trước số 055 (thường); phụ tá không có nút gọi vào khám
+✓  3. hủy lượt: bấm "Hủy" mở hộp thoại xác nhận và CHƯA hủy; "Giữ lại" không hủy; xác nhận mới thực sự hủy
+✓  4. màn hình chờ chỉ hiện số thứ tự và chữ cái đầu (N.V.A), không có họ tên
+✓  5. bác sĩ gọi vào khám: đồng hồ chạy, thấy dị ứng, tiền sử, các lượt khám cũ; lý do khám điền sẵn
+✓  6. gõ tắt "viem hong" chọn bằng bàn phím ra J02.9; sinh hiệu sai (chữ) bị đánh dấu, dấu phẩy "38,5" được hiểu
+✓  7. bản nháp lưu trong IndexedDB đã mã hóa: đọc thẳng kho không thấy triệu chứng, chẩn đoán, tên; sessionStorage không còn bản nháp
+✓  8. tải lại trang giữa chừng: "Tiếp tục khám" khôi phục bản nháp (triệu chứng, chẩn đoán)
+✓  9. đơn mẫu viêm họng: cảnh báo dị ứng penicillin và trùng paracetamol; nút "Ký & In" bị khóa cho đến khi xác nhận
+✓ 10. nhập lý do vẫn kê (lý do 2 ký tự không đủ) thì mở khóa "Ký & In"
+✓ 11. ký & in (bấm đúp): đúng 1 lượt khám mới, mã đơn PM-261211-475Z7S, phiên khám 4 giây, lý do xác nhận được lưu
+✓ 12. in A5: có mã QR (SVG), mã đơn, nhãn mô phỏng; xuất PDF đúng 1 trang khổ A5
+✓ 13. "Gửi đơn qua Zalo" (mô phỏng): nhãn "không có tin nhắn nào được gửi", số 091****678, không thuốc hay chẩn đoán; không phát sinh yêu cầu mạng nào (0 yêu cầu trong lúc mở, đều là việc nền)
+✓ 14. mất mạng, "In lại đơn": in từ dữ liệu trên máy, giống từng ký tự bản BFF (trừ dòng liên thông), PDF đúng 1 trang A5
+✓ 15. liên thông: đơn tự chuyển "Đã ký" → "Đã gửi" kèm mã quốc gia (cổng mô phỏng)
+✓ 16. mở "Liên thông": bảng điều khiển có nhãn MÔ PHỎNG; chèn lỗi "Mất kết nối cổng"
+✓ 17. "Kê lại đơn này" một nút: điền thuốc (cetirizin 14 ngày), chẩn đoán J30.4; không cảnh báo; ký được ngay
+✓ 18. cổng mất kết nối: đơn đã ký vẫn lưu, hiện "Chờ gửi lại" kèm lý do (không mất đơn)
+✓ 19. "Đơn chưa gửi được" liệt kê đơn; bật lại cổng thì đơn TỰ gửi được (không bấm gì), danh sách trống
+✓ 20. bác sĩ đăng xuất: kho trên máy (bản nháp và khóa) bị xóa
+✓ 21. chủ phòng khám xem thời gian khám theo bác sĩ (p50/p90 so với mục tiêu 60/120 giây)
+✓ 22. nhật ký truy cập có đủ hành động mới (cấp số, mở hồ sơ, ký đơn, in, gửi cổng, chỉnh cổng) và không chứa tên bệnh nhân, thuốc, chẩn đoán
+✓ 23. cách ly: Nhi không thấy hàng chờ của Nội; cổng mô phỏng của Nhi độc lập với Nội
+✓ 24. trang "Phạm vi": ngoại tuyến + đăng ký khám từ xa ở "Đã làm thật", Zalo/nhắc giờ (chỉ xem trước) ở "Mô phỏng", phần còn thiếu ở "Chưa làm ở M0"; dải nhãn khớp với trang (tiêu chí M0-5); phòng khám thử M0-1 không có nhãn "dữ liệu demo"
+✓ 25. đăng ký khám từ xa: cấp số + ETA; bản xem trước tin nhắc có nhãn MÔ PHỎNG, không chứa dữ liệu sức khỏe
+✓ 26. check-in lượt đăng ký từ xa: chuyển từ "Đã đăng ký · chưa tới" sang "Đang chờ"
+✓ 27. giữ chỗ nhẹ: no-show số N rồi khám số kế; N check-in -> chen ngay sau ca đang khám (kiểm thứ tự hàng chờ)
+✓ 28. ca âm S1: phụ tá đăng ký từ xa kèm priority:urgent -> server bỏ qua, lượt vẫn là appointment (chống chen hàng)
+✓ 29. máy tính bảng ngang 1024×768: màn hình khám không cuộn ngang
+✓ 30. không có lỗi nào trong console của trình duyệt
+
+Đạt 30/30. Ảnh chụp: D:\My Documents D\UNIGIS\PM\phongmach\.worktrees\dat-lich-e2e-s1\apps\clinic-web\e2e\screenshots\
+E2E_EXIT=0

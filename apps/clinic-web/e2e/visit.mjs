@@ -552,6 +552,19 @@ try {
   await page.getByTestId('waiting').getByTestId('queue-row').filter({ hasText: nName }).first().waitFor();
   ok('giữ chỗ nhẹ: no-show số N rồi khám số kế; N check-in -> chen ngay sau ca đang khám (kiểm thứ tự hàng chờ)');
 
+  // (4) Ca âm S1: phụ tá gửi remote:true kèm priority:'urgent' để chen hàng -> BFF bỏ qua, lượt vẫn là 'appointment'.
+  // ĐỎ-KHI-GỠ: nếu route /api/queue tin priority do client gửi cho lượt từ xa thì 'urgent' lọt qua và khẳng định này đỏ.
+  const s1Session = await (await fetch(`${BASE}/api/session`, { method: 'POST', headers: { 'content-type': 'application/json' }, body: JSON.stringify({ tenant: 'noi-tong-quat', userId: 'noi-assistant' }) })).json();
+  const s1Name = `Phạm Chen Hàng ${Date.now() % 100000}`;
+  const s1Res = await fetch(`${BASE}/api/queue`, { method: 'POST', headers: { authorization: `Bearer ${s1Session.token}`, 'content-type': 'application/json' }, body: JSON.stringify({ clientUuid: crypto.randomUUID(), patientId: await newPt(s1Name), specialty: 'noi', remote: true, priority: 'urgent' }) });
+  assert.equal(s1Res.status, 201, 'đăng ký từ xa kèm priority do client gửi vẫn phải được nhận (priority bị bỏ qua, không lỗi)');
+  const s1Item = (await s1Res.json()).item;
+  assert.equal(s1Item.status, 'planned-remote', 'lượt đăng ký từ xa phải ở trạng thái planned-remote');
+  assert.equal(s1Item.priority, 'appointment', 'priority do client gửi khi đăng ký từ xa phải bị bỏ qua (server giữ appointment)');
+  const s1Listed = (await api('GET', '/api/queue')).json.items.find((i) => i.id === s1Item.id);
+  assert.equal(s1Listed?.priority, 'appointment', 'hàng chờ đọc lại từ server phải giữ priority appointment');
+  ok('ca âm S1: phụ tá đăng ký từ xa kèm priority:urgent -> server bỏ qua, lượt vẫn là appointment (chống chen hàng)');
+
   // ================================================================== Máy tính bảng ngang
   await logout();
   await login('noi-doctor');
