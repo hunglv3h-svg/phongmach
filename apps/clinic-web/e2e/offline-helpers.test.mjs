@@ -48,10 +48,12 @@ describe('eventuallyEqual', () => {
     expect(read.reads).toBe(3);
   });
 
-  it('không bao giờ bằng thì ném AssertionError mang đúng thông báo và giá trị cuối', async () => {
+  it('không bao giờ bằng thì ném AssertionError mang đúng thông báo, thời gian đã chờ và giá trị cuối', async () => {
     const err = await eventuallyEqual(sequence([THREE]), FOUR, 'danh sách có 4 dòng', 600).catch((e) => e);
     expect(err).toBeInstanceOf(AssertionError);
-    expect(err.message.split('\n')[0]).toBe('danh sách có 4 dòng'); // Node 22 nối thêm bảng khác biệt sau thông báo
+    // Node 22 nối thêm bảng khác biệt sau thông báo
+    const [, waited] = /^danh sách có 4 dòng \(hết thời gian chờ sau (\d+) ms\)$/.exec(err.message.split('\n')[0]) ?? [];
+    expect(Number(waited)).toBeGreaterThanOrEqual(600);
     expect(err.actual).toEqual(THREE);
   });
 });

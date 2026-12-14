@@ -15,7 +15,10 @@ job 151334216949. Ảnh chụp lúc lỗi cho thấy đủ 4 dòng ngay sau đó
   bị bỏ (`live = false`). Vì vậy danh sách có thể chậm hơn ô chỉ báo một khoảng.
 - Bài chờ `data-pending="4"` rồi đọc danh sách **một lần** (`rowsOf` = `evaluateAll`, không chờ). Có lúc danh sách chưa vẽ lại.
 - Mục xung đột không bao giờ được gửi lại: vòng gửi bỏ qua mục ở trạng thái `ATTENTION` (`src/local/sync.ts:506`,
-  `src/local/deps.ts:7`). Lần chạy lại hẹn giờ sớm nhất là `baseMs` = 2000 ms (`sync.ts:224`); "Đồng bộ ngay" chạy ngay.
+  `src/local/deps.ts:7`). Ở bước 5 bộ máy chạy ngay khi bấm "Đồng bộ ngay" (`sync.ts:311-315`) và ngay sau khi ghi nhận in
+  (`client.ts:581`). Không có mục `retry`, nên lần chạy hẹn giờ kế tiếp là sau `periodMs` = 30 giây (`schedule()`,
+  `sync.ts:662-671`); `baseMs` = 2000 ms chỉ dùng cho thời gian chờ của mục `retry` và nhánh lỗi kho (`sync.ts:433, 460`).
+  Cửa sổ 3 giây của bài phủ hai lần chạy ngay đó, không phủ lần chạy định kỳ 30 giây (bài cũ cũng không).
 
 Đây là lỗi của bài kiểm thử, không phải của ứng dụng.
 
@@ -24,6 +27,10 @@ job 151334216949. Ảnh chụp lúc lỗi cho thấy đủ 4 dòng ngay sau đó
 Chờ một tín hiệu A (ô chỉ báo, phần tử đầu tiên, phần tử xuất hiện) rồi đọc một lần phần B mà B có thể vẽ lại sau A.
 Cách sửa: chờ đúng điều kiện cần khẳng định trên chính B (`eventuallyEqual`, `settle` trong `e2e/offline-helpers.mjs`), và khi cần
 chứng minh "không tự đổi" thì kiểm ở mọi lần đọc trong một cửa sổ ngắn (`staysEqual`), không ngủ cố định rồi đọc một lần.
+
+Cùng lượt sửa có thêm `smoke.mjs` bước 5b (ngoài kế hoạch ban đầu): bài đua với một độ trễ tìm kiếm cố định 800 ms, nay giữ phản
+hồi bằng một lời hứa tới lúc kiểm xong. Và `demo-rehearsal.mjs` (`printedAtZero`): bài đọc bộ đếm lần in ngay khi thấy khung in,
+trong khi `print()` chỉ được gọi sau khi khung tải xong và kho hết thao tác đang dở (`src/print.ts`); nay chờ đủ số lần in.
 
 Bảng rà soát đầy đủ mọi bài e2e: `audit.md` trong thư mục bằng chứng
 `.worktrees/_runs/phongmach-e2e-read-too-early-2026-12-13/` (không nằm trong kho).

@@ -164,7 +164,9 @@ try {
   const fourRows = [['open', 'conflict'], ['complete', 'held'], ['printed', 'held'], ['printed', 'held']];
   // Ô chỉ báo đổi ngay theo bộ máy đồng bộ; danh sách đọc lại kho trên máy rồi mới vẽ (useSyncOverview.ts), nên có thể chậm hơn.
   await eventuallyEqual(() => rowsOf(A), fourRows, 'danh sách chờ đồng bộ có thêm mục "Ghi nhận in đơn" của lần in lại');
-  // "Đồng bộ ngay" chạy ngay, lần hẹn giờ sớm nhất là 2 giây (sync.ts): 3 giây sau đó danh sách vẫn y nguyên và không có lần gửi lại nào.
+  // Bộ máy chạy ngay khi bấm "Đồng bộ ngay" (sync.ts, syncNow) và ngay sau khi ghi nhận in (client.ts, recordLocalPrint); bộ ghi gắn
+  // từ trước nên thấy cả hai lần đó. Ở đây không có mục `retry` nên lần chạy hẹn giờ kế tiếp là sau periodMs 30 giây (sync.ts,
+  // schedule): cửa sổ 3 giây không phủ lần đó. Suốt 3 giây danh sách phải y nguyên và không có lần gửi lại nào.
   await staysEqual(async () => ({ rows: await rowsOf(A), visitPosts: [...visitPosts] }), { rows: fourRows, visitPosts: [] }, 'xung đột không tự gửi lại, không tự biến mất', 3_000);
   A.page.off('request', recordVisitPost);
   assert.equal(A.completes.length, 0, 'máy bác sĩ không gửi lần hoàn tất nào');

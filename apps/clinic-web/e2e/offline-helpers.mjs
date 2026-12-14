@@ -156,9 +156,14 @@ export async function settle(read, done, ms = 30_000) {
   }
 }
 
-/** Chờ `read()` bằng `expected` (so sánh sâu). Hết giờ thì báo lỗi như `assert.deepEqual`, kèm giá trị đọc lần cuối. */
+/**
+ * Chờ `read()` bằng `expected` (so sánh sâu). Hết giờ thì báo lỗi như `assert.deepEqual`, kèm giá trị đọc lần cuối; thông báo
+ * ghi thêm đã chờ bao lâu, để log CI phân biệt được "đã chờ mà vẫn sai" với "đọc một lần".
+ */
 export async function eventuallyEqual(read, expected, message, ms = 30_000) {
-  assert.deepEqual(await settle(read, (v) => isDeepStrictEqual(v, expected), ms), expected, message);
+  const from = Date.now();
+  const value = await settle(read, (v) => isDeepStrictEqual(v, expected), ms);
+  assert.deepEqual(value, expected, `${message} (hết thời gian chờ sau ${Date.now() - from} ms)`);
 }
 
 /**
