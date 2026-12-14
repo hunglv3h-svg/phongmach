@@ -21,7 +21,7 @@ import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { chromiumPath } from './browser.mjs';
-import { assertOneA5Page, device, eventually, lastPrintHtml, login as deviceLogin, prefetched, resetDemoQueue, session, setOffline } from './offline-helpers.mjs';
+import { assertOneA5Page, device, eventually, lastPrintHtml, login as deviceLogin, prefetched, resetDemoQueue, session, setOffline, settle } from './offline-helpers.mjs';
 
 const BASE = process.env.E2E_URL ?? 'http://127.0.0.1:4173';
 const shots = fileURLToPath(new URL('./screenshots/', import.meta.url));
@@ -108,8 +108,10 @@ async function timerSeconds() {
   return m ? Number(m[1] ?? 0) * 3600 + Number(m[2]) * 60 + Number(m[3]) : -1;
 }
 const syncedAll = () => page.locator('[data-testid="sync-status"][data-pending="0"]').waitFor({ state: 'attached', timeout: 30_000 });
+// Khung in gắn vào trang trước, `print()` gọi sau khi khung tải xong VÀ kho trên máy hết thao tác đang dở (src/print.ts,
+// whileLocalStoreQuiet), nên lúc bài thấy khung in thì lần in đó có thể chưa được ghi: chờ đủ `min` lần rồi mới kiểm.
 const printedAtZero = async (min) => {
-  const atPrint = await page.evaluate(() => window.__idb.atPrint);
+  const atPrint = await settle(() => page.evaluate(() => window.__idb.atPrint), (a) => a.length >= min, 10_000);
   assert.ok(atPrint.length >= min, `phải đo được ≥ ${min} lần in, thực tế ${JSON.stringify(atPrint)}`);
   assert.ok(atPrint.every((n) => n === 0), `mọi lần in phải không còn yêu cầu IndexedDB đang dở, thực tế ${JSON.stringify(atPrint)}`);
 };

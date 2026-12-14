@@ -21,7 +21,7 @@ import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { chromiumPath } from './browser.mjs';
 import { ACTIONS, EXTRA_DX, WRITES, describe, makePlan, parseSeed } from './cycles-plan.mjs';
-import { device, eventually, login, rawLocalDump } from './offline-helpers.mjs';
+import { device, eventually, login, rawLocalDump, settle } from './offline-helpers.mjs';
 
 const BASE = process.env.E2E_URL ?? 'http://127.0.0.1:4174';
 const MEDPLUM = (process.env.MEDPLUM_URL ?? 'http://localhost:8103').replace(/\/$/, '');
@@ -483,8 +483,11 @@ try {
   ]);
 
   // ============================================================ Trên máy
-  const status = await page().getByTestId('sync-status').evaluate((e) => ({ pending: e.dataset.pending, attention: e.dataset.attention }));
-  const notices = await page().locator('[data-testid="sync-notice"]').allInnerTexts();
+  // Kho trên máy đổi trước, chỉ báo và thông báo vẽ lại sau (src/local/useSyncOverview.ts). Hàng đợi đã gửi hết thì chờ giao diện
+  // theo kịp (tối đa 10 giây); chưa gửi hết thì đọc một lần, vì kết luận đã là đỏ. Phép kiểm `check(...)` bên dưới giữ nguyên.
+  const readStatus = () => page().getByTestId('sync-status').evaluate((e) => ({ pending: e.dataset.pending, attention: e.dataset.attention }));
+  const status = await settle(readStatus, (s) => s.pending === '0' && s.attention === '0', drained ? 10_000 : 0);
+  const notices = await settle(() => page().locator('[data-testid="sync-notice"]').allInnerTexts(), (n) => n.length === 0, drained ? 10_000 : 0);
   const open = local.ops.filter((o) => o.status !== 'done');
   check(`trên máy không còn mục chờ, mục xung đột hay mục cần xử lý: cả ${local.ops.length} mục của hàng đợi đã xong, chỉ báo ghi 0, không có thông báo nào`, [
     ...(drained ? [] : [`sau ${SYNC_WAIT_MS / 1000} giây có mạng vẫn còn ${open.length} mục chưa xong: ${open.map((o) => `${o.kind}:${o.status}`).join(' ')}`]),
