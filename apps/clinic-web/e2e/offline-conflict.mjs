@@ -13,7 +13,7 @@ import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { chromiumPath } from './browser.mjs';
-import { device, eventually, lastPrintHtml, login, prefetched, printFrames, rawLocalDump, resetDemoQueue, session, setOffline } from './offline-helpers.mjs';
+import { device, eventually, eventuallyEqual, lastPrintHtml, login, prefetched, printFrames, rawLocalDump, resetDemoQueue, session, setOffline, staysEqual } from './offline-helpers.mjs';
 
 const BASE = process.env.E2E_URL ?? 'http://127.0.0.1:5173';
 const shots = fileURLToPath(new URL('./screenshots/', import.meta.url));
@@ -42,6 +42,9 @@ const pad3 = (n) => String(n).padStart(3, '0');
 const digits = (n) => String(Math.floor(Math.random() * 10 ** n)).padStart(n, '0');
 
 const status = (d, attrs) => d.page.locator(`[data-testid="sync-status"]${Object.entries(attrs).map(([k, v]) => `[data-${k}="${v}"]`).join('')}`).waitFor({ state: 'attached', timeout: 30_000 });
+// Đọc một lần, không chờ. Danh sách chờ đồng bộ đọc kho trên máy bất đồng bộ rồi mới vẽ (src/local/useSyncOverview.ts), nên có thể
+// chậm hơn `sync-status`: đừng khẳng định trên một lần đọc ngay sau khi chờ `status(...)`, dùng `eventuallyEqual(() => rowsOf(d), …)`.
+// Xem .agents/tasks/phongmach-e2e-read-too-early-2026-12-13/diagnosis.md.
 const rowsOf = (d) => d.page.getByTestId('sync-row').evaluateAll((els) => els.map((e) => [e.getAttribute('data-kind'), e.getAttribute('data-status')]));
 
 /** Gọi vào khám khi mất mạng một người đã nạp trước, kê đơn mẫu viêm họng (có amoxicillin), ký. Trả về mã đơn đã in. */
@@ -125,7 +128,7 @@ try {
   await A.page.getByTestId('attention-badge').click();
   const list = A.page.getByTestId('sync-list');
   await list.waitFor();
-  assert.deepEqual(await rowsOf(A), [['open', 'conflict'], ['complete', 'held'], ['printed', 'held']]);
+  await eventuallyEqual(() => rowsOf(A), [['open', 'conflict'], ['complete', 'held'], ['printed', 'held']], 'danh sách chờ đồng bộ: mục mở hồ sơ xung đột, mục ký và ghi nhận in bị giữ');
   const openRow = list.locator('[data-testid="sync-row"][data-kind="open"]');
   const completeRow = list.locator('[data-testid="sync-row"][data-kind="complete"]');
   assert.ok((await openRow.getByTestId('sync-row-conflict').innerText()).includes(`Lượt khám ${pad3(conflict.number)} đã do ${OWNER}`));
@@ -142,6 +145,14 @@ try {
   ok('danh sách chờ đồng bộ: mục mở hồ sơ "xung đột" (kèm lỗi 409 của máy chủ), mục ký và ghi nhận in "bị giữ vì mục mở hồ sơ"; không có nút xóa hay hủy');
 
   // "Đồng bộ ngay" rồi in lại: lần in lại thêm một mục ghi nhận in, tức bộ máy đã chạy tiếp SAU lần "Đồng bộ ngay" đó.
+  // Ghi mọi lần máy bác sĩ gửi mục mở hồ sơ hoặc mục ký (hai đường duy nhất của hai mục đó, src/api.ts), để thấy được một lần gửi
+  // lại mục xung đột: máy chủ sẽ trả 409 lần nữa nên trạng thái trên danh sách không đổi, chỉ nhìn danh sách thì không thấy.
+  const visitPosts = [];
+  const recordVisitPost = (r) => {
+    const path = new URL(r.url()).pathname;
+    if (r.method() === 'POST' && /^\/api\/visits\/[^/]+\/(open|complete)$/.test(path)) visitPosts.push(path);
+  };
+  A.page.on('request', recordVisitPost);
   await list.getByTestId('sync-list-now').click();
   const before = await printFrames(A.page);
   await completeRow.getByTestId('sync-reprint').click();
@@ -150,7 +161,12 @@ try {
   assert.equal(await printFrames(A.page), before + 1, 'in lại mở đúng một trang in');
   const reprintHtml = await lastPrintHtml(A.page);
   for (const part of ['KÝ KHI MẤT MẠNG', conflictCode, CONFLICT_NAME, 'Amoxicillin']) assert.ok(reprintHtml.includes(part), `trang in lại phải có "${part}"`);
-  assert.deepEqual(await rowsOf(A), [['open', 'conflict'], ['complete', 'held'], ['printed', 'held'], ['printed', 'held']], 'xung đột không tự gửi lại, không tự biến mất');
+  const fourRows = [['open', 'conflict'], ['complete', 'held'], ['printed', 'held'], ['printed', 'held']];
+  // Ô chỉ báo đổi ngay theo bộ máy đồng bộ; danh sách đọc lại kho trên máy rồi mới vẽ (useSyncOverview.ts), nên có thể chậm hơn.
+  await eventuallyEqual(() => rowsOf(A), fourRows, 'danh sách chờ đồng bộ có thêm mục "Ghi nhận in đơn" của lần in lại');
+  // "Đồng bộ ngay" chạy ngay, lần hẹn giờ sớm nhất là 2 giây (sync.ts): 3 giây sau đó danh sách vẫn y nguyên và không có lần gửi lại nào.
+  await staysEqual(async () => ({ rows: await rowsOf(A), visitPosts: [...visitPosts] }), { rows: fourRows, visitPosts: [] }, 'xung đột không tự gửi lại, không tự biến mất', 3_000);
+  A.page.off('request', recordVisitPost);
   assert.equal(A.completes.length, 0, 'máy bác sĩ không gửi lần hoàn tất nào');
   const onServer = (await doctor('GET', '/api/queue')).items.find((i) => i.id === conflict.visitId);
   assert.equal(onServer.status, 'in-exam');
@@ -260,7 +276,7 @@ try {
   await rulesNotice.getByTestId('sync-notice-open').click();
   const list2 = C.page.getByTestId('sync-list');
   await list2.waitFor();
-  assert.deepEqual(await rowsOf(C), [['complete', 'rules'], ['printed', 'held']]);
+  await eventuallyEqual(() => rowsOf(C), [['complete', 'rules'], ['printed', 'held']], 'danh sách chờ đồng bộ: mục ký bị quy tắc chặn, ghi nhận in bị giữ');
   const rulesRow = list2.locator('[data-testid="sync-row"][data-kind="complete"]');
   const findings = await rulesRow.getByTestId('sync-finding').allInnerTexts();
   assert.ok(findings.length >= 1 && findings.every((f) => /dị ứng Penicillin/.test(f)) && findings.some((f) => /Amoxicillin/.test(f)), `cảnh báo dị ứng của máy chủ: ${findings}`);

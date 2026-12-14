@@ -12,7 +12,7 @@ import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { chromiumPath } from './browser.mjs';
-import { OFFLINE_ERRORS, assertOneA5Page, device, eventually, lastPrintHtml, login, prefetched, rawLocalDump, resetDemoQueue, session, setOffline } from './offline-helpers.mjs';
+import { OFFLINE_ERRORS, assertOneA5Page, device, eventually, lastPrintHtml, login, prefetched, rawLocalDump, resetDemoQueue, session, setOffline, settle } from './offline-helpers.mjs';
 
 const BASE = process.env.E2E_URL ?? 'http://127.0.0.1:5173';
 const shots = fileURLToPath(new URL('./screenshots/', import.meta.url));
@@ -75,7 +75,9 @@ try {
   await page.route('**/api/**', (route) => route.abort('internetdisconnected'));
   await page.getByTestId('tab-queue').click(); // màn Hàng chờ tự tải mỗi 5 giây (qua client.call) → observe(false)
   await page.getByTestId('offline-badge').waitFor();
-  assert.equal(await page.locator('[data-testid="sync-status"]').getAttribute('data-pending'), '0', 'hàng đợi rỗng ở ca này');
+  // `data-pending` là 'counting' khi bộ máy chưa đếm xong hàng đợi (SyncBar.tsx): chỉ chờ đếm xong, không chờ tới khi ra 0.
+  const pendingNow = await settle(() => page.locator('[data-testid="sync-status"]').getAttribute('data-pending'), (v) => v !== 'counting', 10_000);
+  assert.equal(pendingNow, '0', 'hàng đợi rỗng ở ca này');
   // Mạng tầng dưới hồi (bỏ chặn). KHÔNG bấm gì, KHÔNG đổi navigator.onLine: chỉ thăm dò mới cứu được.
   await page.unroute('**/api/**');
   d.expected = undefined;

@@ -92,8 +92,12 @@ try {
 
   // 5b. An toàn: bấm Enter khi kết quả MỚI chưa về không được mở hồ sơ của kết quả CŨ
   const before = await page.getByTestId('patient-detail').locator('h2').innerText();
+  // Giữ phản hồi tìm kiếm cho tới khi kiểm xong, để tạo đúng khoảng trống nguy hiểm. Trước đây làm chậm cố định 800 ms: máy chậm
+  // thì kết quả mới về trước lần đọc `isDisabled()` bên dưới và bài đỏ dù giao diện đúng.
+  let releaseSearch;
+  const searchHeld = new Promise((r) => (releaseSearch = r));
   await page.route('**/api/patients/search*', async (route) => {
-    await new Promise((r) => setTimeout(r, 800)); // làm chậm máy chủ để tạo đúng khoảng trống nguy hiểm
+    await searchHeld;
     await route.continue();
   });
   await page.getByTestId('search').fill('tran thi');
@@ -105,6 +109,7 @@ try {
   assert.equal(await page.getByTestId('patient-detail').locator('h2').innerText(), before, 'Enter không được mở hồ sơ từ kết quả cũ');
   assert.equal(await page.getByTestId('result').first().isDisabled(), true, 'kết quả cũ phải bị vô hiệu hóa');
   await shot('04b-stale-results');
+  releaseSearch();
   await resultsSettled();
   await page.unroute('**/api/patients/search*');
   ok('bấm Enter khi kết quả mới chưa về: không mở nhầm hồ sơ cũ; kết quả cũ bị mờ và vô hiệu hóa');

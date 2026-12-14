@@ -1,6 +1,7 @@
 // Hàm trợ giúp dùng chung cho các bài e2e ngoại tuyến (offline-sign, offline-conflict, offline-cycles):
 // "máy" có bộ đếm yêu cầu IndexedDB lúc gọi print(), ngắt mạng, thăm dò có hạn, đọc thẳng IndexedDB, kiểm trang in A5.
 import assert from 'node:assert/strict';
+import { isDeepStrictEqual } from 'node:util';
 
 /** Lỗi console được chờ đợi khi cố ý ngắt mạng hoặc cắt phản hồi. */
 export const OFFLINE_ERRORS = /ERR_INTERNET_DISCONNECTED|ERR_FAILED|Failed to fetch|Failed to load resource/;
@@ -136,6 +137,39 @@ export async function eventually(check, what, ms = 30_000) {
   const until = Date.now() + ms;
   while (!(await check())) {
     if (Date.now() > until) throw new Error(`hết thời gian chờ: ${what}`);
+    await new Promise((r) => setTimeout(r, 250));
+  }
+}
+
+/**
+ * Đọc lại `read()` (mỗi 250 ms, tối đa `ms`) tới khi `done(giá trị)` đúng; trả về giá trị đọc được lần cuối, kể cả khi hết giờ.
+ * Không tự báo lỗi: người gọi khẳng định trên giá trị trả về, nên thông báo lỗi vẫn kèm giá trị thật. Dùng thay cho "đọc giao diện
+ * một lần" khi phần đó còn có thể vẽ lại sau tín hiệu vừa chờ (ví dụ `sync-status` đổi trước, danh sách chờ đồng bộ đọc kho trên
+ * máy xong mới vẽ lại: `src/local/useSyncOverview.ts`).
+ */
+export async function settle(read, done, ms = 30_000) {
+  const until = Date.now() + ms;
+  for (;;) {
+    const value = await read();
+    if (done(value) || Date.now() >= until) return value;
+    await new Promise((r) => setTimeout(r, 250));
+  }
+}
+
+/** Chờ `read()` bằng `expected` (so sánh sâu). Hết giờ thì báo lỗi như `assert.deepEqual`, kèm giá trị đọc lần cuối. */
+export async function eventuallyEqual(read, expected, message, ms = 30_000) {
+  assert.deepEqual(await settle(read, (v) => isDeepStrictEqual(v, expected), ms), expected, message);
+}
+
+/**
+ * `read()` phải GIỮ bằng `expected` suốt `ms` (đọc mỗi 250 ms, cả lần đầu lẫn lần cuối); lệch một lần là báo lỗi ngay, kèm giá trị
+ * lệch. Dùng sau `eventuallyEqual` để chứng minh "không tự đổi" trong một cửa sổ ngắn, thay cho ngủ cố định rồi đọc một lần.
+ */
+export async function staysEqual(read, expected, message, ms = 3_000) {
+  const until = Date.now() + ms;
+  for (;;) {
+    assert.deepEqual(await read(), expected, message);
+    if (Date.now() >= until) return;
     await new Promise((r) => setTimeout(r, 250));
   }
 }

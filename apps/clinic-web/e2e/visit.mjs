@@ -136,9 +136,16 @@ try {
   await openPatient('tran thi', 'Trần Thị Bình');
   const binhNumber = await checkIn('Hắt hơi, ngạt mũi', 'appointment');
   await page.getByTestId('tab-queue').click();
-  await page.getByTestId('queue-row').first().waitFor();
-  const waiting = await page.getByTestId('waiting').getByTestId('queue-row').allInnerTexts();
-  assert.ok(waiting.findIndex((t) => t.includes('Trần Thị Bình')) < waiting.findIndex((t) => t.includes('Nguyễn Văn An')), 'người đã hẹn được gọi trước dù đến sau');
+  const waitingRows = page.getByTestId('waiting').getByTestId('queue-row');
+  // Hàng chờ vẽ trước từ ảnh chụp trên máy rồi mới vẽ lại khi GET /api/queue về (Queue.tsx). Chờ CẢ HAI dòng có mặt rồi mới so
+  // vị trí: thiếu một dòng thì findIndex trả -1 và phép so sánh đỗ sai (cùng cách với demo-rehearsal.mjs).
+  await waitingRows.filter({ hasText: 'Trần Thị Bình' }).first().waitFor();
+  await waitingRows.filter({ hasText: 'Nguyễn Văn An' }).first().waitFor();
+  const waiting = await waitingRows.allInnerTexts();
+  const binhAt = waiting.findIndex((t) => t.includes('Trần Thị Bình'));
+  const anAt = waiting.findIndex((t) => t.includes('Nguyễn Văn An'));
+  assert.ok(binhAt >= 0 && anAt >= 0, `hàng chờ phải có cả Trần Thị Bình và Nguyễn Văn An, thực tế ${JSON.stringify(waiting)}`);
+  assert.ok(binhAt < anAt, 'người đã hẹn được gọi trước dù đến sau');
   assert.equal(await page.getByTestId('call').count(), 0, 'phụ tá không có nút "Gọi vào khám"');
   await shot('10-queue-assistant');
   ok(`hàng chờ: số ${binhNumber} (đã hẹn) đứng trước số ${anNumber} (thường); phụ tá không có nút gọi vào khám`);
