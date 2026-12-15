@@ -15,6 +15,8 @@ export function App() {
   const [expired, setExpired] = useState<{ tenant: string; userId: string }>();
   const authRef = useRef(auth);
   authRef.current = auth;
+  // Token đang bị thu hồi vì người dùng chủ động đăng xuất: 401 của nó là hệ quả của lần đăng xuất, không phải hết phiên.
+  const revoking = useRef<string | undefined>(undefined);
   const store = useLocalStore(auth ? { tenant: auth.tenant.slug, userId: auth.user.id } : undefined);
 
   const update = useCallback((next: AuthState | undefined) => {
@@ -36,8 +38,9 @@ export function App() {
   useEffect(() => {
     setUnauthorizedHandler((token) => {
       const a = authRef.current;
-      // 401 của một phiên cũ (yêu cầu còn bay lúc đăng xuất) không đăng xuất phiên mới.
-      if (a?.token !== token) return;
+      // 401 của một phiên cũ (yêu cầu còn bay lúc đăng xuất) không đăng xuất phiên mới. 401 trong lúc đang đăng xuất chủ động
+      // (một lượt gửi còn chạy sau khi máy chủ đã thu hồi token) không báo "Phiên đã hết hạn": `logout` tự kết thúc phiên.
+      if (a?.token !== token || revoking.current === token) return;
       if (a) setExpired({ tenant: a.tenant.slug, userId: a.user.id });
       update(undefined);
     });
@@ -60,6 +63,7 @@ export function App() {
     setExpired(undefined);
     // Thu hồi phiên ở máy chủ (mode real có route logout; mode demo không có — bỏ qua lỗi).
     const token = authRef.current?.token;
+    revoking.current = token;
     if (token) await api.logout(token).catch(() => undefined);
     if (!keep) {
       try {
