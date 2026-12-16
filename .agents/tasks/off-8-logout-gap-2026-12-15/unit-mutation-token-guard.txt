@@ -1,0 +1,67 @@
+# Dot bien: bo dong 'if (a?.token !== token) return;' trong App.tsx
+diff --git a/apps/clinic-web/src/App.tsx b/apps/clinic-web/src/App.tsx
+index 282ada0..9d3b176 100644
+--- a/apps/clinic-web/src/App.tsx
++++ b/apps/clinic-web/src/App.tsx
+@@ -37,7 +37,7 @@ export function App() {
+     setUnauthorizedHandler((token) => {
+       const a = authRef.current;
+       // 401 của một phiên cũ (yêu cầu còn bay lúc đăng xuất) không đăng xuất phiên mới.
+-      if (a?.token !== token) return;
++      // MUTATION: bo so token
+       if (a) setExpired({ tenant: a.tenant.slug, userId: a.user.id });
+       update(undefined);
+     });
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/cleanup-worktrees-tasks-aa21d7/apps/clinic-web
+
+ ❯ src/App.test.tsx (2 tests | 2 failed) 172ms
+   × bỏ qua 401 mang token của phiên cũ; 401 mang token hiện tại thì báo hết phiên 139ms
+   × đăng xuất chủ động: 401 của token đang thu hồi không báo "Phiên đã hết hạn" 28ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/App.test.tsx > bỏ qua 401 mang token của phiên cũ; 401 mang token hiện tại thì báo hết phiên
+AssertionError: expected false to be true // Object.is equality
+
+- Expected
++ Received
+
+- true
++ false
+
+ ❯ src/App.test.tsx:64:24
+     62|
+     63|   await unauthorized('tok-cu');
+     64|   expect(has('shell')).toBe(true);
+       |                        ^
+     65|   expect(has('session-expired')).toBe(false);
+     66|
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/2]⎯
+
+ FAIL  src/App.test.tsx > đăng xuất chủ động: 401 của token đang thu hồi không báo "Phiên đã hết hạn"
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ src/App.test.tsx:83:34
+     81|
+     82|   expect(has('shell')).toBe(false);
+     83|   expect(has('session-expired')).toBe(false);
+       |                                  ^
+     84|   expect(store.destroy).toHaveBeenCalledTimes(1);
+     85| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[2/2]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  2 failed (2)
+   Start at  21:03:30
+   Duration  7.60s (environment 71%, transform 15%, import 12%, tests 2%)
+
