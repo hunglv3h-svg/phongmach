@@ -61,7 +61,7 @@ export function App() {
   const logout = async (keep: boolean) => {
     setNotice(undefined);
     setExpired(undefined);
-    // Thu hồi phiên ở máy chủ (mode real có route logout; mode demo không có — bỏ qua lỗi).
+    // Thu hồi phiên ở máy chủ (mode real thu hồi thật; mode demo chỉ trả ok, không thu hồi). Lỗi hay quá hạn thì vẫn đăng xuất trên máy.
     const token = authRef.current?.token;
     revoking.current = token;
     if (token) await api.logout(token).catch(() => undefined);

@@ -6,7 +6,7 @@ import 'fake-indexeddb/auto';
 import { act, type ReactNode } from 'react';
 import { createRoot } from 'react-dom/client';
 import { afterEach, beforeEach, expect, it, vi } from 'vitest';
-import { api, saveAuth, type AuthState } from './api';
+import { LOGOUT_TIMEOUT_MS, api, saveAuth, type AuthState } from './api';
 import { App } from './App';
 
 const store = vi.hoisted(() => ({ destroy: vi.fn(async () => undefined) }));
@@ -33,8 +33,13 @@ let finishLogout: (() => void) | undefined;
 beforeEach(() => {
   vi.stubGlobal(
     'fetch',
-    vi.fn(async (url: string) => {
-      if (url === '/api/session/logout') return new Promise<Response>((r) => (finishLogout = () => r(json(200, { ok: true }))));
+    vi.fn(async (url: string, init?: RequestInit) => {
+      if (url === '/api/session/logout') {
+        return new Promise<Response>((resolve, reject) => {
+          finishLogout = () => resolve(json(200, { ok: true }));
+          init?.signal?.addEventListener('abort', () => reject(init.signal!.reason));
+        });
+      }
       if (url.startsWith('/api/audit')) return json(401, { error: 'unauthenticated' });
       return json(404, { error: 'not-found' });
     })
@@ -47,6 +52,7 @@ beforeEach(() => {
 afterEach(() => {
   act(() => root.unmount());
   saveAuth(undefined);
+  vi.useRealTimers();
   vi.unstubAllGlobals();
   store.destroy.mockClear();
   shell.onLogout = finishLogout = undefined;
@@ -70,9 +76,9 @@ it('bỏ qua 401 mang token của phiên cũ; 401 mang token hiện tại thì b
   expect(has('session-expired')).toBe(true);
 });
 
-it('đăng xuất chủ động: 401 của token đang thu hồi không báo "Phiên đã hết hạn"', async () => {
+it.each([false, true])('đăng xuất chủ động (giữ dữ liệu: %s): 401 của token đang thu hồi không báo "Phiên đã hết hạn"', async (keep) => {
   await act(async () => root.render(<App />));
-  await act(async () => shell.onLogout!(false));
+  await act(async () => shell.onLogout!(keep));
   expect(finishLogout).toBeDefined(); // đang chờ máy chủ thu hồi phiên
 
   // Khe đăng xuất: máy chủ đã thu hồi token, một lượt gửi còn chạy nhận 401 trước khi App gỡ bộ máy đồng bộ.
@@ -81,5 +87,17 @@ it('đăng xuất chủ động: 401 của token đang thu hồi không báo "Ph
 
   expect(has('shell')).toBe(false);
   expect(has('session-expired')).toBe(false);
-  expect(store.destroy).toHaveBeenCalledTimes(1);
+  expect(store.destroy).toHaveBeenCalledTimes(keep ? 0 : 1);
+});
+
+it('máy chủ không trả lời lệnh thu hồi phiên: đăng xuất vẫn xong sau thời hạn, không kẹt ở màn hình chính', async () => {
+  vi.useFakeTimers();
+  await act(async () => root.render(<App />));
+  await act(async () => shell.onLogout!(false));
+  // Máy chủ đã thu hồi nhưng phản hồi không về: 401 trong lúc chờ bị bỏ qua, nên chỉ thời hạn của lệnh thu hồi đưa người dùng ra.
+  await unauthorized('tok-a');
+  expect(has('shell')).toBe(true);
+  await act(async () => vi.advanceTimersByTimeAsync(LOGOUT_TIMEOUT_MS));
+  expect(has('shell')).toBe(false);
+  expect(has('session-expired')).toBe(false);
 });
