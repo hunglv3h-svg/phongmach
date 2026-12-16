@@ -1,0 +1,9 @@
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/cleanup-worktrees-tasks-aa21d7/apps/clinic-web
+
+
+ Test Files  2 passed (2)
+      Tests  12 passed (12)
+   Start at  18:38:37
+   Duration  6.67s (environment 58%, transform 21%, import 15%, tests 5%)
+
