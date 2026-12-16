@@ -142,6 +142,7 @@ describe('luồng khám đầy đủ: mở hồ sơ, kê đơn, ký, in, gửi c
   let visit: { id: string; clientUuid?: string; checkInUuid: string };
   let prescriptionId = '';
   let code = '';
+  let firstVisit: unknown;
   const uuid = randomUUID();
 
   it('bác sĩ mở hồ sơ: nhận ngữ cảnh khám; bác sĩ khác bị chặn; chủ phòng khám khác không thấy', async () => {
@@ -171,6 +172,7 @@ describe('luồng khám đầy đủ: mở hồ sơ, kê đơn, ký, in, gửi c
     expect(res.statusCode).toBe(201);
     const json = res.json();
     prescriptionId = json.prescription.id;
+    firstVisit = json.visit;
     code = json.prescription.code;
     expect(json.visit).toMatchObject({
       reason: 'Đau họng 2 ngày',
@@ -193,6 +195,8 @@ describe('luồng khám đầy đủ: mở hồ sơ, kê đơn, ký, in, gửi c
     const res = await complete(visit.id, 'a-doctor', completionBody(uuid));
     expect([res.statusCode, res.json().replayed]).toEqual([200, true]);
     expect(res.json().prescription.code).toBe(code);
+    // SYNC-PAR: phản hồi lần ký đầu dựng từ bản ghi vừa ghi; lần gửi lại đọc lại từ Medplum. Hai cách phải ra cùng một lượt khám.
+    expect(res.json().visit).toEqual(firstVisit);
     const after = [await count('Observation'), await count('Condition'), await count('MedicationRequest'), await count('List'), await count('Task'), await count('Provenance'), await count('ClinicalImpression')];
     expect(after).toEqual(before);
     // Điểm này đồng thời kiểm số lượng: 6 sinh hiệu (nhiệt độ, mạch, HA, cân nặng = 4), 1 chẩn đoán, 2 thuốc, 1 đơn...

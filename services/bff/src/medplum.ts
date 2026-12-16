@@ -1,5 +1,5 @@
 import { MedplumClient, OperationOutcomeError, getRateLimitReset, isNotFound, normalizeOperationOutcome } from '@medplum/core';
-import type { AllergyIntolerance, Bundle, ClinicalImpression, Condition, Encounter, List, MedicationRequest, Observation, Patient, Resource, Task } from '@medplum/fhirtypes';
+import type { AllergyIntolerance, Bundle, BundleEntry, ClinicalImpression, Condition, Encounter, List, MedicationRequest, Observation, Patient, Resource, Task } from '@medplum/fhirtypes';
 import {
   DEFAULT_RETRY,
   buildAllergy,
@@ -107,6 +107,26 @@ function uniqueById<T extends { id: string }>(items: T[]): T[] {
     if (seen.has(item.id)) return false;
     seen.add(item.id);
     return true;
+  });
+}
+
+/**
+ * Lượt khám vừa hoàn tất, dựng từ các bản ghi Medplum trả về khi ghi (cùng `toVisitSummary` như khi đọc lại).
+ * Thiếu bản ghi trong một mục phản hồi thì trả undefined: người gọi đọc lại từ Medplum.
+ */
+export function completedVisit(encounter: Encounter, written: BundleEntry[], list: List | undefined, patient: Patient | undefined): VisitSummary | undefined {
+  if (written.some((e) => !e.resource)) return undefined;
+  const all = written.map((e) => e.resource!);
+  const of = <T extends Resource>(type: T['resourceType']) => all.filter((r): r is T => r.resourceType === type);
+  return toVisitSummary({
+    encounter,
+    conditions: of<Condition>('Condition'),
+    impression: of<ClinicalImpression>('ClinicalImpression')[0],
+    observations: of<Observation>('Observation'),
+    list,
+    requests: of<MedicationRequest>('MedicationRequest'),
+    task: of<Task>('Task')[0],
+    patientName: patient ? toPatientSummary(patient).fullName : undefined,
   });
 }
 
@@ -448,24 +468,34 @@ export class MedplumClinicStore implements ClinicStore {
     const records = await this.writeAll(plan.records);
     if (records.failed.length) return { kind: 'incomplete', failed: records.failed };
     let written = plan.records.entry?.length ?? 0;
+    let savedList: List | undefined;
+    let signedResponse: Bundle | undefined;
     if (plan.prescription) {
       const ids = plan.prescription.requestIndexes.map((i) => locationId(records.response.entry?.[i]?.response?.location, 'MedicationRequest'));
       if (ids.some((id) => !id)) throw new Error('Medplum không trả id của thuốc đã ghi');
       const list = plan.prescription.list(ids as string[]);
-      const savedList = await this.retry('complete', () => this.medplum.createResourceIfNoneExist(list.resource, list.ifNoneExist));
+      savedList = await this.retry('complete', () => this.medplum.createResourceIfNoneExist(list.resource, list.ifNoneExist));
       written += 1;
       const signed = await this.writeAll(plan.prescription.signed(savedList.id!));
+      signedResponse = signed.response;
       if (signed.failed.length) return { kind: 'incomplete', failed: signed.failed.map((f) => ({ ...f, index: f.index + written })) };
       written += signed.response.entry?.length ?? 0;
     }
     // Điểm chốt: chỉ tới đây mới đóng lượt khám. Có người sửa chen ngang (412) thì báo ghi dở như trước, chạy lại sẽ hội tụ.
+    // Đọc tên bệnh nhân song song với lời đóng (chỉ để dựng phản hồi, không ảnh hưởng điểm chốt).
+    const patientRead = this.readOrUndefined('Patient', patientId);
+    let closed: Encounter;
     try {
-      await this.medplum.updateResource(plan.closed, ifMatch(enc));
+      closed = await this.medplum.updateResource(plan.closed, ifMatch(enc));
     } catch (err) {
+      await patientRead.catch(() => undefined);
       if (isPreconditionFailed(err)) return { kind: 'incomplete', failed: [{ index: written, status: '412' }] };
       throw err;
     }
-    return { kind: 'ok', visit: (await this.loadVisits({ _id: enc.id! }))[0]!, replayed: false };
+    // SYNC-PAR: dựng phản hồi từ chính các bản ghi vừa ghi (Medplum trả chúng trong phản hồi của từng lời ghi), không tìm lại
+    // lượt khám kèm 6 `_revinclude` và tìm Task (khoảng 9% thời gian của `complete`). Thiếu bản ghi nào thì đọc lại như trước.
+    const visit = completedVisit(closed, [...(records.response.entry ?? []), ...(signedResponse?.entry ?? [])], savedList, await patientRead.catch(() => undefined));
+    return { kind: 'ok', visit: visit ?? (await this.loadVisits({ _id: enc.id! }))[0]!, replayed: false };
   }
 
   // ------------------------------------------------------------------------------------- dị ứng và tiền sử
