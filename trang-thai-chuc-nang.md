@@ -24,6 +24,10 @@
 > T-SEC0 (PR #33), đăng ký khám từ xa và nhắc giờ chờ mô phỏng (PR #35), M0-6 (PR #36) đã vào `main`; các dòng của chúng đối
 > chiếu với mã ở `8053a29`. Chức năng có bản sửa nằm ở PR còn mở (#30, #34) chỉ ghi số PR và mã việc; trạng thái của PR đó xem
 > bảng 11.3 của `ke-hoach-trien-khai.md`. Mục "Tiến độ M0 / việc tiếp theo" nằm ngay sau phần ký hiệu.
+>
+> **Cập nhật 16/12/2026 (`origin/main` = `a29a82e`, cùng `gh pr list --state all` và `git`):** M0-S3.5c (PR #30, kèm #31 của
+> T-IDEM-2a) và OFF-8-R3 (PR #34) đã vào `main` ngày 13/12/2026; các ghi chú "chưa vào `main`" của chúng ở bảng 5 và 10 đã sửa theo.
+> PR còn mở: #41 (PR30-NITS), #43 (hai điểm LOW còn lại của review #34), #44 (OUTBOX-NOW). Tên hàm trong các ghi chú đó đã kiểm có mặt ở `a29a82e` bằng grep; không đọc lại toàn bộ mã.
 
 ## Ký hiệu trạng thái
 
@@ -41,7 +45,7 @@ GĐ2 = 04–07/2027; GĐ3 = 08–12/2027. Nguồn mốc: `ke-hoach-trien-khai.md
 
 Trích từ bảng 11.3 của `ke-hoach-trien-khai.md`, là **nguồn trạng thái duy nhất**: các việc M0 và năm việc tiếp theo của
 `.agents/tasks/project-status-next-5-tasks.md` (mục 5), theo cùng mã việc. Khi hai bảng lệch nhau, bảng 11.3 đúng.
-Cập nhật 11/12/2026, `origin/main` = `8053a29`.
+Cập nhật 16/12/2026, `origin/main` = `a29a82e`.
 
 Ký hiệu của **bảng này** theo bảng 11.3, khác với ký hiệu chức năng ở trên: **✅ DONE** = PR đã vào `main` (kèm ngày và
 commit merge), 🔍 = có PR, chờ duyệt, 🚧 = bị chặn, ⏳ = chưa làm và làm được ngay, 👤 = việc của người. Ở bảng này ✅ DONE
@@ -49,15 +53,17 @@ không có nghĩa "chức năng chạy thật, có kiểm thử"; nghĩa đó ch
 
 | Mã việc (11.3) | Việc | Trạng thái | PR | Ghi chú |
 |---|---|---|---|---|
-| DAT-LICH | Đăng ký khám từ xa, giữ chỗ nhẹ, giờ khám ước tính, xem trước nhắc giờ SMS/Zalo (mô phỏng) | ✅ DONE 11/12/2026 (`a18d568`) | #35 | Việc 2 (11/12/2026, stack Medplum riêng): `pnpm e2e` trên bản build 73/73 xanh (gồm ca âm S1 mới ở `e2e:visit` bước 28), integration 105/105, test 719/719. Ca âm S1 (phụ tá gửi `remote:true, priority:'urgent'`) đỏ khi tạm gỡ bản sửa `aa83069`, xanh khi khôi phục. Nhắc giờ: **chủ dự án đã duyệt (11/12/2026) giữ mô phỏng cho M0, không nối worker (`reminder-send` chưa có đường gửi, để cho M1)**. Bằng chứng: `.agents/tasks/phongmach-dat-lich-e2e-s1-2026-12-11/` |
-| M0-6 | Diễn tập tự động, kịch bản 10 phút, checklist máy dự phòng | ✅ DONE phần code 11/12/2026 (`8053a29`); 👤 phần còn lại | #36 | `pnpm demo:rehearsal` chạy ở CI (job e2e), đạt 25/25 bước ở [lần chạy 48812974685](https://github.com/hunglv3h-svg/phongmach/actions/runs/48812974685). Video dự phòng chưa có; diễn tập hai lần với người và máy dự phòng vật lý là việc của người |
-| M0-S3.5c | Hai bản sửa của lát 5 | 🔍 CI xanh; xung đột với `main` sau #35, #36, phải gộp lại `main` | #30 | |
-| OFF-8-R3 | 401 đúng lúc ký làm kho đóng trước khi kịp chuyển mục | 🔍 CI xanh | #34 | |
+| DAT-LICH | Đăng ký khám từ xa, giữ chỗ nhẹ, giờ khám ước tính, xem trước nhắc giờ SMS/Zalo (mô phỏng) | ✅ DONE 11/12/2026 (`a18d568`); e2e S1 vào `main` ở #38 (14/12/2026, `93dbfcf`) | #35, #38 | Việc 2 (11/12/2026, stack Medplum riêng): `pnpm e2e` trên bản build 73/73 xanh (gồm ca âm S1 mới ở `e2e:visit` bước 28), integration 105/105, test 719/719. Ca âm S1 (phụ tá gửi `remote:true, priority:'urgent'`) đỏ khi tạm gỡ bản sửa `aa83069`, xanh khi khôi phục. Nhắc giờ: **chủ dự án đã duyệt (11/12/2026) giữ mô phỏng cho M0, không nối worker (`reminder-send` chưa có đường gửi, để cho M1)**. Bằng chứng: `.agents/tasks/phongmach-dat-lich-e2e-s1-2026-12-11/` |
+| M0-6 | Diễn tập tự động, kịch bản 10 phút, checklist máy dự phòng | ✅ DONE phần code 11/12/2026 (`8053a29`); 👤 phần còn lại | #36 | `pnpm demo:rehearsal` chạy ở CI (job e2e), đạt 25/25 bước ở [lần chạy 48812974685](https://github.com/hunglv3h-svg/phongmach/actions/runs/48812974685); lần gần nhất trên `main` (`a29a82e`, 14/12/2026) cũng 25/25 ([lần chạy 49267685975](https://github.com/hunglv3h-svg/phongmach/actions/runs/49267685975)). Video dự phòng chưa có; diễn tập hai lần với người và máy dự phòng vật lý là việc của người |
+| M0-S3.5c | Hai bản sửa của lát 5 | ✅ DONE 13/12/2026 (`d79d14e`) | #30 | Ba điểm nhỏ của review #30: PR30-NITS, PR đã mở #41 |
+| PR30-NITS | Ba điểm nhỏ của review PR #30 | 🔍 Chờ duyệt | #41 | |
+| OFF-8-R3 | 401 đúng lúc ký làm kho đóng trước khi kịp chuyển mục | ✅ DONE 13/12/2026 (`b07b097`) | #34 | Hai điểm LOW còn lại của review #34: PR đã mở #43 |
+| OUTBOX-NOW | Mang hai bản sửa ứng dụng của PR #39: đơn mới ký được gửi ngay theo giờ máy chủ; hàng chờ trên máy không hiện lại "Đang chờ" cho lượt vừa khám | 🔍 Chờ duyệt | #44 | Thay cho #39 (đã đóng) |
 | M0-1 | Phiên thử 3 bác sĩ thật, đo p50/p90 | 👤 Chưa đo | — | Việc 4 |
-| T6-40 | Đo vế "đồng bộ 40 ca ≤ 60 giây" của T6 | 🚧 Chờ PR #30 vào `main` | — | Việc 4 |
-| GO-1311 | Họp đi/không đi 13/11, gói bằng chứng T1–T10 | 👤 | — | Việc 3: gói bằng chứng T1–T10 chưa làm |
-| Q-ROW | Chữa gốc chuyện dòng hàng chờ bị dựng lại liên tục | 🚧 Chờ PR #30 vào `main` | — | Việc 5 |
-| T-IDEM-2a | Phần nhỏ còn lại sau PR #14 (429, "Mất mạng" khi 5xx, log) | 🚧 #31 đã merge vào nhánh của #30 ngày 07/12, chưa vào `main` | #31 qua #30 | Việc 5 |
+| T6-40 | Đo vế "đồng bộ 40 ca ≤ 60 giây" của T6 | ⏳ Hết chặn (PR #30 vào `main` 13/12), chưa đo | — | Việc 4 |
+| GO-1311 | Họp đi/không đi 13/11, gói bằng chứng T1–T10 | 👤 | — | Việc 3: gói bằng chứng lập 16/12/2026 ở `.agents/tasks/goi-bang-chung-go-1311.md`; kho không có biên bản họp |
+| Q-ROW | Chữa gốc chuyện dòng hàng chờ bị dựng lại liên tục | ⏳ Hết chặn (PR #30 vào `main` 13/12) | — | Việc 5 |
+| T-IDEM-2a | Phần nhỏ còn lại sau PR #14 (429, "Mất mạng" khi 5xx, log) | ✅ DONE 13/12/2026 (`d79d14e`, vào cùng #30) | #31 qua #30 | Việc 5 |
 | T-IDEM-2b | Bộ quét lượt khám đã đóng mà thiếu bản ghi | ⏳ | — | Việc 5 |
 | T-EGR | Kiểm soát kết nối ra ngoài (egress) | ⏳ | — | Việc 5 |
 | T-TEN | Cấp phòng khám đầy đủ | ✅ DONE 07/12/2026 (`9b86ed0`) | #32 | |
@@ -128,9 +134,9 @@ Việc 1 trong năm việc (đưa hai nhánh đã review lên PR) không có mã
 
 | Chức năng | Trạng thái | Mốc | Ghi chú / nguồn |
 |---|---|---|---|
-| Tiếp đón/khám/kê đơn/ký/in khi mất mạng (theo từng máy) | ✅ | M0 | `apps/clinic-web/src/local/*` (`store.ts` IndexedDB + `crypto.ts` AES-GCM-256 `extractable:false`, IV mới mỗi lần, AAD=bảng+id); in qua `whileLocalStoreQuiet` (F12). Rủi ro còn lại OFF-8-R3 (401 đúng lúc ký làm kho đóng trước khi kịp chuyển mục) chưa sửa trên `main`: bản sửa ở PR #34, trạng thái ở bảng 11.3 (mã OFF-8-R3); bản sửa đã gồm phần sửa sau review (#34): lượt gửi dừng trước mỗi mục khi đăng xuất hoặc đổi phiên, 401 của phiên cũ không đăng xuất phiên mới, kho đóng cưỡng bức sau 20 s nếu lượt gửi treo |
-| Đồng bộ khi có mạng, 0 mất / 0 trùng | ✅ | M0 | `local/sync.ts` `SyncEngine`; `clientUuid` + `createResourceIfNoneExist` ở BFF; `infra/e2e-cycles.mjs` 20 chu kỳ (M0-2). M0-S3.5c (PR #30, trạng thái ở bảng 11.3): `SyncEngine.schedule` hẹn lượt kế ngay cho mục "thử lại" hết thời gian chờ giữa lượt đang chạy; hàng chờ một dòng cho một lượt khám sau khi mất phản hồi ở "Cấp số" (`QueueItem.clientUuid` từ `packages/clinical/src/queue.ts` `checkInUuidOf`; `local/cache.ts` `adoptedVisits`/`mergeQueue`). Vế "đồng bộ 40 ca ≤ 60 giây" (T6-40) chưa đo |
-| Tạo bệnh nhân / cấp số tạm / in lại khi mất mạng | ✅ | M0 | `local/client.ts`, `visit/OfflineSignResult.tsx` (`recordLocalPrint`); cấp số tạm `medplum.ts` `checkIn` (`proposedNumber`/`arrivedAt`). T-IDEM-2a (PR #31, vào `main` cùng PR #30; trạng thái ở bảng 11.3): máy chủ lỗi tạm lúc có mạng thì màn hình báo "Máy chủ chưa nhận", không báo "Mất mạng"; đồng bộ dừng hoặc mục bị giữ thì báo "Chưa gửi lên máy chủ được" (`client.ts` `notSent`) |
+| Tiếp đón/khám/kê đơn/ký/in khi mất mạng (theo từng máy) | ✅ | M0 | `apps/clinic-web/src/local/*` (`store.ts` IndexedDB + `crypto.ts` AES-GCM-256 `extractable:false`, IV mới mỗi lần, AAD=bảng+id); in qua `whileLocalStoreQuiet` (F12). Rủi ro còn lại OFF-8-R3 (401 đúng lúc ký làm kho đóng trước khi kịp chuyển mục) đã sửa trên `main`: PR #34, merge 13/12/2026 (`b07b097`); hai điểm LOW còn lại của review ở PR #43 (đang mở). Bản sửa gồm phần sửa sau review (#34): lượt gửi dừng trước mỗi mục khi đăng xuất hoặc đổi phiên, 401 của phiên cũ không đăng xuất phiên mới, kho đóng cưỡng bức sau 20 s nếu lượt gửi treo |
+| Đồng bộ khi có mạng, 0 mất / 0 trùng | ✅ | M0 | `local/sync.ts` `SyncEngine`; `clientUuid` + `createResourceIfNoneExist` ở BFF; `infra/e2e-cycles.mjs` 20 chu kỳ (M0-2). M0-S3.5c (PR #30, merge 13/12/2026): `SyncEngine.schedule` hẹn lượt kế ngay cho mục "thử lại" hết thời gian chờ giữa lượt đang chạy; hàng chờ một dòng cho một lượt khám sau khi mất phản hồi ở "Cấp số" (`QueueItem.clientUuid` từ `packages/clinical/src/queue.ts` `checkInUuidOf`; `local/cache.ts` `adoptedVisits`/`mergeQueue`). Vế "đồng bộ 40 ca ≤ 60 giây" (T6-40) chưa đo |
+| Tạo bệnh nhân / cấp số tạm / in lại khi mất mạng | ✅ | M0 | `local/client.ts`, `visit/OfflineSignResult.tsx` (`recordLocalPrint`); cấp số tạm `medplum.ts` `checkIn` (`proposedNumber`/`arrivedAt`). T-IDEM-2a (PR #31, vào `main` cùng PR #30 ngày 13/12/2026): máy chủ lỗi tạm lúc có mạng thì màn hình báo "Máy chủ chưa nhận", không báo "Mất mạng"; đồng bộ dừng hoặc mục bị giữ thì báo "Chưa gửi lên máy chủ được" (`client.ts` `notSent`) |
 | Tự thoát "Mất mạng" khi máy chủ hồi (thăm dò /api/health) | ✅ | M0 | `local/OfflineProvider.tsx` (`probe: api.health`, đọc lại `navigator.onLine`); PR #22; `.agents/tasks/fix-offline-stuck.md` |
 | Phát hiện, báo & xử lý tay xung đột sửa đồng thời + chạy lại quy tắc khi đồng bộ | 🔧 | M0 (phát hiện + xử lý tay) → GĐ2 (hợp nhất tự động) | `local/deps.ts` `needsAttention` (conflict/rules/error → held, không tự bỏ/ghi đè, N3). Xử lý tay (M0): 422 xác nhận lý do gửi lại (`syncActions.ts` `acknowledge`); xung đột 409/lỗi dữ liệu xem chi tiết lý do, in lại đơn đã lưu (`reprint` qua `whileLocalStoreQuiet`), và **đánh dấu "đã xử lý"** để mục rời danh sách (`syncActions.ts` `markHandled` → `sync.ts` `resolveByUser` → trạng thái `resolved`, có xác nhận hai nhịp ở `SyncPanel.tsx`, KHÔNG gửi/ghi đè máy chủ). GĐ2: hợp nhất/đưa bản khám lên máy chủ tự động |
 | Chờ ký & gửi cổng khi mất mạng ở mức đầy đủ | ⬜ | M1 (T-OFF-2) | mục 5.2 "Không làm ở M0" |
@@ -185,7 +191,7 @@ Việc 1 trong năm việc (đưa hai nhánh đã review lên PR) không có mã
 |---|---|---|---|
 | Medplum 5.2.0 + PostgreSQL 16 + Redis (Docker Compose) | ✅ | M0 | `infra/medplum/` (Compose, smoke-test) |
 | BFF là lớp duy nhất gọi Medplum | ✅ | M0 | **Đã kiểm**: `apps/clinic-web/src` 0 import `@medplum/*`, web chỉ gọi `/api` qua `api.ts`. Lời gọi Medplum thật nằm ở `services/bff/src/medplum.ts`; `@phongmach/{clinical,fhir-vn-model}` chỉ dùng *kiểu* FHIR của `@medplum/*` để dựng tài nguyên |
-| Ghi nhiều bản ghi chạy lại được (idempotent, chốt cuối) + chịu xung đột giao dịch | ✅ | M0 | `medplum.ts` `completeVisit`/`writeAll` (kiểm `failedEntries` từng mục dù HTTP 200, chốt đóng lượt khám cuối cùng — F11); `conflict.ts` `retryOnConflict` cho 40001 (`05af7cb`). T-IDEM-2a (PR #31, vào `main` cùng PR #30; trạng thái ở bảng 11.3): hết hạn mức FHIR (429) thành 503 `busy` kèm Retry-After (`medplum.ts` `quotaAsBusy`), dòng log thử lại có kiểm thử (`loggedConflictRetry`) |
+| Ghi nhiều bản ghi chạy lại được (idempotent, chốt cuối) + chịu xung đột giao dịch | ✅ | M0 | `medplum.ts` `completeVisit`/`writeAll` (kiểm `failedEntries` từng mục dù HTTP 200, chốt đóng lượt khám cuối cùng — F11); `conflict.ts` `retryOnConflict` cho 40001 (`05af7cb`). T-IDEM-2a (PR #31, vào `main` cùng PR #30 ngày 13/12/2026): hết hạn mức FHIR (429) thành 503 `busy` kèm Retry-After (`medplum.ts` `quotaAsBusy`), dòng log thử lại có kiểm thử (`loggedConflictRetry`) |
 | Cấp phòng khám tự động (Project/Client/AccessPolicy), tạm khóa, mở lại | ✅ | M1-S1 | T-TEN, PR #32 (merge 07/12/2026): `pnpm tenant create` / `suspend` / `reopen` / `list` (`services/bff/scripts/tenant.ts`, lõi `scripts/medplum-admin.ts` `provisionTenant`): Project + `Project.link` tới danh mục dùng chung + hạn mức FHIR riêng + AccessPolicy `phongmach-bff` + tài khoản máy + chủ phòng khám đầu tiên; chạy lại không tạo trùng; cả quy trình ~0,1 giây. Tạm khóa ở sổ phòng khám (`tenants.ts` `status`, `watchTenantsFile`): BFF từ chối mọi yêu cầu kể cả phiên đang mở (`app.ts` `requireSession`). Kiểm thử: `test/integration/tenant.test.ts`, `test/unit/tenant.test.ts`. Xóa phòng khám: T-OFFB |
 | Hạ tầng dạng mã (dựng lại < 1 giờ) | 🔧 | M0 (staging) → M1 | T-IAC |
 | Hạn mức FHIR theo project (nâng cho nhập liệu) | 🔧 | M0 (phần T6) → M1 | T-QUOTA, PR #25: phòng khám thử của `e2e:cycles` và buổi thử đặt `userFhirQuota` và `totalFhirQuota` = 1.000.000 điểm/phút (`services/bff/scripts/e2e-clinic.ts`, `scripts/trial/clinic.ts`); T6 100 chu kỳ chạy xanh, 0 kết quả 429. Từ T-TEN mọi phòng khám cấp bằng `pnpm tenant create` (cả seed và kiểm thử) đặt cùng mức này (`scripts/medplum-admin.ts` `FHIR_QUOTA`). Còn lại M1: tài khoản nhập dữ liệu hạn mức cao, proxy chuyển IP thật cho hạn mức đăng nhập |
