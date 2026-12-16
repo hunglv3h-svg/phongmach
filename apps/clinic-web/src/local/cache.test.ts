@@ -110,6 +110,9 @@ describe('gộp hàng chờ của máy chủ với thao tác trên máy', () => 
     ]);
     // Mục người dùng đã đóng (không vào máy chủ) thì không áp.
     expect(mergeQueue([item({})], [op('complete', complete, 'resolved')], new Map(), ME)[0]!.status).toBe('waiting');
+    const notOpened = mergeQueue([item({})], [op('open', { visitId: 'v1' }, 'resolved')], new Map(), ME)[0]!;
+    expect(notOpened.status).toBe('waiting');
+    expect(notOpened.doctorUserId).toBeUndefined();
   });
 
   // Mất phản hồi ở "cấp số": máy chủ đã có lượt E, mục cấp số trên máy chưa xong (đã chuyển sang dạng ngoại tuyến, id tạm) và

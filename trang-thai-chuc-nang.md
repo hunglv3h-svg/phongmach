@@ -53,7 +53,7 @@ không có nghĩa "chức năng chạy thật, có kiểm thử"; nghĩa đó ch
 | M0-6 | Diễn tập tự động, kịch bản 10 phút, checklist máy dự phòng | ✅ DONE phần code 11/12/2026 (`8053a29`); 👤 phần còn lại | #36 | `pnpm demo:rehearsal` chạy ở CI (job e2e), đạt 25/25 bước ở [lần chạy 48812974685](https://github.com/hunglv3h-svg/phongmach/actions/runs/48812974685). Video dự phòng chưa có; diễn tập hai lần với người và máy dự phòng vật lý là việc của người |
 | M0-S3.5c | Hai bản sửa của lát 5 | 🔍 CI xanh; xung đột với `main` sau #35, #36, phải gộp lại `main` | #30 | |
 | OFF-8-R3 | 401 đúng lúc ký làm kho đóng trước khi kịp chuyển mục | 🔍 CI xanh | #34 | |
-| OUTBOX-NOW | Mang hai bản sửa ứng dụng của PR #39: đơn mới ký được gửi ngay theo giờ máy chủ; hàng chờ trên máy không hiện lại "Đang chờ" cho lượt vừa khám | 🔍 Chờ duyệt | #44 | Thay cho #39 (bước 9 và tài liệu của #39 không mang sang). Bằng chứng: `.worktrees/_runs/phongmach-port-pr39-2026-12-14/verification.md` |
+| OUTBOX-NOW | Mang hai bản sửa ứng dụng của PR #39: đơn mới ký được gửi ngay theo giờ máy chủ; hàng chờ trên máy không hiện lại "Đang chờ" cho lượt vừa khám | 🔍 Chờ duyệt | #44 | Thay cho #39 (bước 9 và tài liệu của #39 không mang sang). Bằng chứng: CI của PR #44 xanh cả 4 job ([lần chạy 49781113936](https://github.com/hunglv3h-svg/phongmach/actions/runs/49781113936)); ghi chép kiểm chứng chi tiết (đột biến, kiểm thử tích hợp) chỉ có ở máy cục bộ, không có trong kho |
 | M0-1 | Phiên thử 3 bác sĩ thật, đo p50/p90 | 👤 Chưa đo | — | Việc 4 |
 | T6-40 | Đo vế "đồng bộ 40 ca ≤ 60 giây" của T6 | 🚧 Chờ PR #30 vào `main` | — | Việc 4 |
 | GO-1311 | Họp đi/không đi 13/11, gói bằng chứng T1–T10 | 👤 | — | Việc 3: gói bằng chứng T1–T10 chưa làm |

@@ -1520,10 +1520,10 @@ interface FullVisit {
  * không phải "Đo ở máy khám" — xem markCalled trong packages/clinical/src/queue.ts).
  */
 async function runFullVisit(store: MedplumClinicStore, say: Say, v: FullVisit): Promise<void> {
-  // Hàng rào: Task gửi cổng lấy `nextAttempt` = giờ ký. Ký ở tương lai thì đơn nằm trong "Đơn chưa gửi được" tới giờ đó.
+  // Hàng rào: giờ "Ký lúc" của dữ liệu demo không được ở tương lai so với lúc seed chạy.
   const signedAt = v.at.getTime() + v.seconds * 1000;
   if (signedAt > Date.now()) {
-    throw new Error(`${v.what}: giờ ký ${new Date(signedAt).toISOString()} ở tương lai — Task gửi cổng sẽ chưa đến hạn và "Đơn chưa gửi được" không trống`);
+    throw new Error(`${v.what}: giờ ký ${new Date(signedAt).toISOString()} ở tương lai — "Ký lúc" của dữ liệu demo sẽ sau giờ thật`);
   }
   const checkedIn = await withQuotaRetry(say, v.what, () =>
     store.checkIn({ clientUuid: v.inKey, patientId: v.patientId, specialty: v.specialty, priority: v.priority, reason: v.narrative.reason }, v.at)
