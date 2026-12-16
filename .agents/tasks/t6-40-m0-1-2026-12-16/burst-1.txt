@@ -3,38 +3,38 @@ $ tsx scripts/e2e-clinic.ts
 Đã ghi D:\My Documents D\UNIGIS\PM\phongmach\.claude\worktrees\metrics-t6-40-m0-1-2e4f06\services\bff\.data\e2e-cycles\tenants.json
 ▶ tạo phòng khám thử: 5.0 giây
 $ tsc -p tsconfig.json && vite build
-[36mvite v7.3.6 [32mbuilding client environment for production...[36m[39m
+vite v7.3.6 building client environment for production...
 transforming...
-[32m✓[39m 173 modules transformed.
+✓ 173 modules transformed.
 rendering chunks...
 computing gzip size...
-[2mdist/[22m[32mregisterSW.js                                               [39m[1m[2m  0.13 kB[22m[1m[22m
-[2mdist/[22m[32mmanifest.webmanifest                                        [39m[1m[2m  0.64 kB[22m[1m[22m
-[2mdist/[22m[32mindex.html                                                  [39m[1m[2m  1.24 kB[22m[1m[22m[2m │ gzip:   0.72 kB[22m
-[2mdist/[22m[32massets/be-vietnam-pro-vietnamese-400-normal-BuGn0gnm.woff   [39m[1m[2m  6.57 kB[22m[1m[22m
-[2mdist/[22m[32massets/be-vietnam-pro-vietnamese-600-normal-DkpCIyan.woff   [39m[1m[2m  6.88 kB[22m[1m[22m
-[2mdist/[22m[32massets/be-vietnam-pro-vietnamese-500-normal-CfdwVo8-.woff   [39m[1m[2m  6.88 kB[22m[1m[22m
-[2mdist/[22m[32massets/be-vietnam-pro-vietnamese-700-normal-By_5yT39.woff   [39m[1m[2m  6.89 kB[22m[1m[22m
-[2mdist/[22m[32massets/be-vietnam-pro-vietnamese-400-normal-CRcqvyg1.woff2  [39m[1m[2m 11.53 kB[22m[1m[22m
-[2mdist/[22m[32massets/be-vietnam-pro-vietnamese-500-normal-DREgrEoJ.woff2  [39m[1m[2m 12.17 kB[22m[1m[22m
-[2mdist/[22m[32massets/be-vietnam-pro-vietnamese-600-normal-nyU-ZL2p.woff2  [39m[1m[2m 12.18 kB[22m[1m[22m
-[2mdist/[22m[32massets/be-vietnam-pro-vietnamese-700-normal-Csr0PCuG.woff2  [39m[1m[2m 12.47 kB[22m[1m[22m
-[2mdist/[22m[32massets/be-vietnam-pro-latin-400-normal-bXgqVju9.woff        [39m[1m[2m 16.43 kB[22m[1m[22m
-[2mdist/[22m[32massets/be-vietnam-pro-latin-700-normal-C2EtzaOi.woff        [39m[1m[2m 16.91 kB[22m[1m[22m
-[2mdist/[22m[32massets/be-vietnam-pro-latin-500-normal-BJkVuMHw.woff        [39m[1m[2m 17.00 kB[22m[1m[22m
-[2mdist/[22m[32massets/be-vietnam-pro-latin-600-normal-5IO4e7bK.woff        [39m[1m[2m 17.02 kB[22m[1m[22m
-[2mdist/[22m[32massets/be-vietnam-pro-latin-400-normal-PpnXBOrz.woff2       [39m[1m[2m 21.17 kB[22m[1m[22m
-[2mdist/[22m[32massets/be-vietnam-pro-latin-500-normal-B6LVzGNe.woff2       [39m[1m[2m 21.89 kB[22m[1m[22m
-[2mdist/[22m[32massets/be-vietnam-pro-latin-600-normal-BZDkUTrt.woff2       [39m[1m[2m 22.03 kB[22m[1m[22m
-[2mdist/[22m[32massets/be-vietnam-pro-latin-700-normal-DlW1Zbsh.woff2       [39m[1m[2m 22.15 kB[22m[1m[22m
-[2mdist/[22m[35massets/index-B7CVfD3I.css                                   [39m[1m[2m 28.94 kB[22m[1m[22m[2m │ gzip:   6.32 kB[22m
-[2mdist/[22m[36massets/index-Bg5aqYKO.js                                    [39m[1m[33m544.78 kB[39m[22m[2m │ gzip: 173.78 kB[22m
-[33m
+dist/registerSW.js                                                 0.13 kB
+dist/manifest.webmanifest                                          0.64 kB
+dist/index.html                                                    1.24 kB │ gzip:   0.72 kB
+dist/assets/be-vietnam-pro-vietnamese-400-normal-BuGn0gnm.woff     6.57 kB
+dist/assets/be-vietnam-pro-vietnamese-600-normal-DkpCIyan.woff     6.88 kB
+dist/assets/be-vietnam-pro-vietnamese-500-normal-CfdwVo8-.woff     6.88 kB
+dist/assets/be-vietnam-pro-vietnamese-700-normal-By_5yT39.woff     6.89 kB
+dist/assets/be-vietnam-pro-vietnamese-400-normal-CRcqvyg1.woff2   11.53 kB
+dist/assets/be-vietnam-pro-vietnamese-500-normal-DREgrEoJ.woff2   12.17 kB
+dist/assets/be-vietnam-pro-vietnamese-600-normal-nyU-ZL2p.woff2   12.18 kB
+dist/assets/be-vietnam-pro-vietnamese-700-normal-Csr0PCuG.woff2   12.47 kB
+dist/assets/be-vietnam-pro-latin-400-normal-bXgqVju9.woff         16.43 kB
+dist/assets/be-vietnam-pro-latin-700-normal-C2EtzaOi.woff         16.91 kB
+dist/assets/be-vietnam-pro-latin-500-normal-BJkVuMHw.woff         17.00 kB
+dist/assets/be-vietnam-pro-latin-600-normal-5IO4e7bK.woff         17.02 kB
+dist/assets/be-vietnam-pro-latin-400-normal-PpnXBOrz.woff2        21.17 kB
+dist/assets/be-vietnam-pro-latin-500-normal-B6LVzGNe.woff2        21.89 kB
+dist/assets/be-vietnam-pro-latin-600-normal-BZDkUTrt.woff2        22.03 kB
+dist/assets/be-vietnam-pro-latin-700-normal-DlW1Zbsh.woff2        22.15 kB
+dist/assets/index-B7CVfD3I.css                                    28.94 kB │ gzip:   6.32 kB
+dist/assets/index-Bg5aqYKO.js                                    544.78 kB │ gzip: 173.78 kB
+
 (!) Some chunks are larger than 500 kB after minification. Consider:
 - Using dynamic import() to code-split the application
 - Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
-- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.[39m
-[32m✓ built in 7.13s[39m
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 7.13s
 
 PWA v1.3.0
 mode      generateSW
