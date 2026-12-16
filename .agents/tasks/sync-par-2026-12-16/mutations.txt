@@ -1,0 +1,23 @@
+ĐỎ  | bỏ tried.add (lời đang bay bị lấy lại → gửi trùng) | (52)
+ĐỎ  | bỏ chặn cấp số tuần tự | 1 failed | 51 passed (52)
+      · gửi song song có giới hạn (SYNC-PAR) > nhiều lượt khám: tối đa K lời ghi cùng lúc, mỗi mục gửi đúng một lần, cấp số tuần tự theo thứ tự hàng đợi dù bệnh nhân xong lệch thứ tự
+ĐỎ  | vẫn mở lời mới sau khi mất mạng | 5 failed | 47 passed (52)
+      · gửi ngay khi có mạng > bị từ chối khi gửi ngay: bỏ được mục (dữ liệu còn trên màn hình); mục đang chờ hoặc đã xong thì không bỏ được
+      · gửi ngay khi có mạng > trình duyệt báo mất mạng: không gửi, chuyển ngay sang dạng ngoại tuyến
+      · gửi song song có giới hạn (SYNC-PAR) > mất mạng giữa lúc nhiều lời đang bay: không mở lời mới, lời đang bay ghi kết quả của chính nó, không mất mục nào; có mạng lại thì gửi nốt đúng một lần
+      · hẹn lượt sau > lượt dừng vì lỗi mạng trước khi tới một mục thử lại đã quá hạn từ đầu lượt: mục đó chờ lượt hẹn kế tiếp, không tự chạy lại ngay
+ĐỎ  | bỏ kiểm depState (thứ tự trong chuỗi) | 7 failed | 45 passed (52)
+      · OFF-8: chuyển mục chưa dứt điểm trong lúc giữ khóa, C1 đẩy mục trước, hàng rào ngày > mục tự nó đã bị máy chủ từ chối (409) không bao giờ bị promote; mục bị GIỮ vì mục trước đó thì vẫn chuyển sang ký khi mất mạng (offline)
+      · hẹn lượt sau > mục bị giữ (mục trước xung đột): chỉ hẹn theo chu kỳ, không tự chạy lại ngay
+      · máy chủ từ chối (OFF-7) > 409: giữ mục và báo, không gửi lại, không ghi đè; mục phụ thuộc bị giữ; chuỗi khác vẫn chạy
+      · thăm dò máy chủ khi mất mạng (lỗi "không tự thoát khi hết mục chờ") > N3 giữ nguyên: thăm dò → syncNow KHÔNG tự gửi lại hay ghi đè mục đang cần xử lý (ATTENTION)
+ĐỎ  | không chờ lời đang bay (nhả khóa sớm) | 35 failed | 17 passed (52)
+      · OFF-8: chuyển mục chưa dứt điểm trong lúc giữ khóa, C1 đẩy mục trước, hàng rào ngày > C1: mục trước (qua mọi bậc) của mục đang chờ kết quả bỏ qua nextAt trong lượt gửi đó, nhưng không đẩy mục của lượt khám khác
+      · OFF-8: chuyển mục chưa dứt điểm trong lúc giữ khóa, C1 đẩy mục trước, hàng rào ngày > hai tab cùng mở: mục gửi ngay lỗi tạm (503) được chuyển trong lúc giữ khóa, tab kia không gửi bản cũ
+      · OFF-8: chuyển mục chưa dứt điểm trong lúc giữ khóa, C1 đẩy mục trước, hàng rào ngày > hàng rào ngày: mục đã tới máy chủ (503) chỉ promote khi serverDate cùng ngày VN với giờ ký; khác ngày thì không promote
+      · chỉ gửi mục của chính người đang đăng nhập (OFF-6) > dừng bộ máy giữa lượt (đăng xuất): không gửi mục nào sau mục đang bay
+ĐỎ  | bỏ giới hạn số lời cùng lúc | 9 failed | 43 passed (52)
+      · closeAfterSync > khóa tới trước: đóng một lần, không còn hẹn giờ
+      · gửi song song có giới hạn (SYNC-PAR) > mất mạng giữa lúc nhiều lời đang bay: không mở lời mới, lời đang bay ghi kết quả của chính nó, không mất mục nào; có mạng lại thì gửi nốt đúng một lần
+      · gửi song song có giới hạn (SYNC-PAR) > nhiều lượt khám: tối đa K lời ghi cùng lúc, mỗi mục gửi đúng một lần, cấp số tuần tự theo thứ tự hàng đợi dù bệnh nhân xong lệch thứ tự
+      · hẹn lượt sau > lượt dừng vì lỗi mạng trước khi tới một mục thử lại đã quá hạn từ đầu lượt: mục đó chờ lượt hẹn kế tiếp, không tự chạy lại ngay

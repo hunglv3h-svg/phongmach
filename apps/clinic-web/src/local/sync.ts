@@ -47,6 +47,8 @@ export interface SyncOptions {
    * không ghi nhật ký truy cập). Thành công → coi như có mạng lại; lỗi → không làm gì. Không truyền thì không thăm dò.
    */
   probe?: () => Promise<boolean>;
+  /** Số lời ghi gửi cùng lúc nhiều nhất trong một lần chạy (SYNC-PAR). */
+  concurrency?: number;
   /** Khoảng giữa hai lần thăm dò khi mất mạng (mili giây). */
   probeMs?: number;
   /** Có được thăm dò lúc này không (giao diện truyền: dừng khi tab bị ẩn `document.hidden`). Mặc định luôn cho. */
@@ -132,6 +134,8 @@ const syncLockName = (owner: Owner) => `phongmach-sync:${dbName(owner)}`;
  * Xin khóa bị từ chối thì lời hứa bị từ chối và kho chưa đóng: nơi gọi đóng.
  */
 export const CLOSE_WAIT_MS = STALL_MS;
+/** Số lời ghi gửi cùng lúc nhiều nhất (SYNC-PAR): đủ để 40 lượt khám dồn đồng bộ trong 60 giây mà không dồn Medplum quá sức. */
+export const SYNC_CONCURRENCY = 4;
 
 export function closeAfterSync(store: LocalStore, owner: Owner, locks: Locks = defaultLocks(), maxWaitMs = CLOSE_WAIT_MS): Promise<void> {
   let closed = false;
@@ -194,6 +198,7 @@ export class SyncEngine {
   private readonly probeMs: number;
   private readonly canProbe: () => boolean;
   private readonly lockName: string;
+  private readonly concurrency: number;
 
   private current: SyncState = { online: true, paused: false, counted: false, pending: 0, attention: 0, version: 0 };
   private readonly listeners = new Set<(s: SyncState) => void>();
@@ -228,6 +233,7 @@ export class SyncEngine {
     this.probeMs = opts.probeMs ?? 12_000;
     this.canProbe = opts.canProbe ?? (() => true);
     this.lockName = syncLockName(this.owner);
+    this.concurrency = Math.max(1, opts.concurrency ?? SYNC_CONCURRENCY);
     this.current.online = this.isOnline();
   }
 
@@ -497,75 +503,111 @@ export class SyncEngine {
         for (const depId of cur.meta.deps) if (!pushNow.has(depId)) (pushNow.add(depId), stack.push(depId));
       }
     }
-    // Nhiều lượt quét theo thứ tự hàng đợi: mục xong ở lượt này mở đường cho mục phụ thuộc nó ở lượt sau.
+    // Gửi song song có giới hạn (SYNC-PAR): nhiều nhất `concurrency` lời ghi đang bay; còn chỗ thì lấy mục sẵn sàng có `seq` nhỏ nhất.
+    // Thứ tự trong một chuỗi giữ nhờ `deps` (mục chỉ đi khi mọi mục trước đã xong); các chuỗi (lượt khám) khác nhau chạy song song.
     // Mỗi mục được thử nhiều nhất một lần trong một lần chạy (lỗi tạm thì chờ hết thời gian chờ).
     const tried = new Set<string>();
+    const inFlight = new Map<string, Promise<void>>();
     let stop = networkDown;
-    for (let progress = true; progress && !stop; ) {
-      progress = false;
-      for (const op of [...byId.values()].sort((a, b) => a.meta.seq - b.meta.seq)) {
-        if (tried.has(op.id) || isTerminal(op.meta.status) || ATTENTION.has(op.meta.status)) continue;
-        if (!force && !this.focus.has(op.id) && !pushNow.has(op.id) && op.meta.nextAt > now) continue;
-        if (depState(op, byId).kind !== 'ready') continue;
-        const payload = resolveIds(op, ids);
-        if (!payload) continue;
+    let failed: { err: unknown } | undefined;
+    const eligible = (op: AnyOp) => force || this.focus.has(op.id) || pushNow.has(op.id) || op.meta.nextAt <= now;
+    // Mục còn có thể được gửi trong lần chạy này: chưa thử, không cần xử lý, tới giờ, và mỗi mục trước hoặc đã xong, hoặc đang bay,
+    // hoặc chính nó cũng còn có thể được gửi.
+    const mayGo = (op: AnyOp): boolean =>
+      !tried.has(op.id) && !isTerminal(op.meta.status) && !ATTENTION.has(op.meta.status) && eligible(op) &&
+      op.meta.deps.every((d) => { const dep = byId.get(d); return !dep || isTerminal(dep.meta.status) || inFlight.has(d) || mayGo(dep); });
+
+    const settle = async (op: AnyOp, payload: NonNullable<ReturnType<typeof resolveIds>>, token: string): Promise<void> => {
+      let result: unknown;
+      let failure: ReturnType<typeof classify> | undefined;
+      try {
+        result = await send(op.meta.kind, payload, token);
+      } catch (err) {
+        failure = classify(err);
+      }
+
+      if (!failure) {
+        const effects = await effectsOf(op, payload, result as never, { store: this.store, ids, day });
+        const done: OpBody = { payload: op.body.payload, result: result as never };
+        await this.store.commit([{ table: 'ops', id: op.id, plain: { ...op.meta, status: 'done', nextAt: 0 }, value: done }, ...effects]);
+        for (const c of effects) if (c.table === 'ids' && !('delete' in c)) ids.set(c.id, c.serverId);
+        this.update(byId, op, 'done', done);
+        this.emit(networkDown ? { lastSyncAt: this.clock.now() } : { online: true, lastSyncAt: this.clock.now() });
+        return;
+      }
+      const { verdict, error } = failure;
+      if (verdict === 'paused') {
+        // Phiên hết hạn: không đụng tới mục nào, chờ đăng nhập lại (OFF-6).
+        this.expiredToken = s.token;
+        this.emit({ paused: 'unauthorized' });
+        stop = true;
+        return;
+      }
+      if (verdict === 'network' || verdict === 'retry') {
+        const attempts = op.meta.attempts + 1;
+        const meta: OpMeta = { ...op.meta, status: 'retry', attempts, nextAt: this.clock.now() + this.backoff(attempts, error.retryAfter) };
+        const body: OpBody = { ...op.body, error };
+        await this.store.commit([{ table: 'ops', id: op.id, plain: meta, value: body }]);
+        byId.set(op.id, { ...op, meta, body } as AnyOp);
+        if (verdict === 'network') {
+          // Mất mạng: các mục sau cũng sẽ lỗi; không mở lời mới, chờ sự kiện `online` hoặc hết thời gian chờ.
+          networkDown = stop = true;
+          this.emit({ online: false });
+          return;
+        }
+        if (!networkDown) this.emit({ online: true });
+        return;
+      }
+      // 409, 422, lỗi khác: giữ nguyên mục, đánh dấu cần xử lý (không gửi lại, không ghi đè, không bỏ).
+      const body: OpBody = { ...op.body, error };
+      await this.store.commit([{ table: 'ops', id: op.id, plain: { ...op.meta, status: verdict, nextAt: 0 }, value: body }]);
+      this.update(byId, op, verdict, body);
+      if (!networkDown) this.emit({ online: true });
+    };
+
+    const launch = (): void => {
+      while (!stop && inFlight.size < this.concurrency) {
+        // Cấp số (`checkin`) đi tuần tự theo `seq` trên cả hàng đợi: máy chủ giữ số tạm theo thứ tự (OFF-2), gửi song song sẽ tranh số.
+        let checkinTurn = ![...inFlight.keys()].some((id) => byId.get(id)?.meta.kind === 'checkin');
+        let next: { op: AnyOp; payload: NonNullable<ReturnType<typeof resolveIds>> } | undefined;
+        for (const op of [...byId.values()].sort((a, b) => a.meta.seq - b.meta.seq)) {
+          const turn = op.meta.kind !== 'checkin' || checkinTurn;
+          if (op.meta.kind === 'checkin' && mayGo(op)) checkinTurn = false; // mục cấp số sau nó phải chờ nó
+          if (!turn || tried.has(op.id) || isTerminal(op.meta.status) || ATTENTION.has(op.meta.status) || !eligible(op)) continue;
+          if (depState(op, byId).kind !== 'ready') continue;
+          const payload = resolveIds(op, ids);
+          if (!payload) continue;
+          next = { op, payload };
+          break;
+        }
+        if (!next) return;
+        const { op, payload } = next;
         tried.add(op.id);
         // Đăng xuất (bộ máy dừng) hoặc phiên đổi giữa lượt: không gửi mục nào nữa bằng phiên đã chụp đầu lượt (OFF-6).
         if (this.stopped || !this.sameSession(s)) {
           stop = true;
-          break;
+          return;
         }
-
         this.emit({ sending: op.id });
-        let result: unknown;
-        let failure: ReturnType<typeof classify> | undefined;
-        try {
-          result = await send(op.meta.kind, payload, s.token);
-        } catch (err) {
-          failure = classify(err);
-        }
-        this.emit({ sending: undefined });
-
-        if (!failure) {
-          const effects = await effectsOf(op, payload, result as never, { store: this.store, ids, day });
-          const done: OpBody = { payload: op.body.payload, result: result as never };
-          await this.store.commit([{ table: 'ops', id: op.id, plain: { ...op.meta, status: 'done', nextAt: 0 }, value: done }, ...effects]);
-          for (const c of effects) if (c.table === 'ids' && !('delete' in c)) ids.set(c.id, c.serverId);
-          this.update(byId, op, 'done', done);
-          this.emit({ online: true, lastSyncAt: this.clock.now() });
-          progress = true;
-          continue;
-        }
-        const { verdict, error } = failure;
-        if (verdict === 'paused') {
-          // Phiên hết hạn: không đụng tới mục nào, chờ đăng nhập lại (OFF-6).
-          this.expiredToken = s.token;
-          this.emit({ paused: 'unauthorized' });
-          stop = true;
-          break;
-        }
-        if (verdict === 'network' || verdict === 'retry') {
-          const attempts = op.meta.attempts + 1;
-          const meta: OpMeta = { ...op.meta, status: 'retry', attempts, nextAt: this.clock.now() + this.backoff(attempts, error.retryAfter) };
-          const body: OpBody = { ...op.body, error };
-          await this.store.commit([{ table: 'ops', id: op.id, plain: meta, value: body }]);
-          byId.set(op.id, { ...op, meta, body } as AnyOp);
-          if (verdict === 'network') {
-            // Mất mạng: các mục sau cũng sẽ lỗi; dừng lần chạy này, chờ sự kiện `online` hoặc hết thời gian chờ.
-            networkDown = stop = true;
-            this.emit({ online: false });
-            break;
-          }
-          this.emit({ online: true });
-          continue;
-        }
-        // 409, 422, lỗi khác: giữ nguyên mục, đánh dấu cần xử lý (không gửi lại, không ghi đè, không bỏ).
-        const body: OpBody = { ...op.body, error };
-        await this.store.commit([{ table: 'ops', id: op.id, plain: { ...op.meta, status: verdict, nextAt: 0 }, value: body }]);
-        this.update(byId, op, verdict, body);
-        this.emit({ online: true });
+        const p = settle(op, payload, s.token)
+          .catch((err: unknown) => {
+            // Kho lỗi giữa chừng: không mở lời mới, chờ mọi lời đang bay xong rồi mới báo lỗi (khóa không được nhả khi còn lời đang bay).
+            failed ??= { err };
+            stop = true;
+          })
+          .finally(() => {
+            inFlight.delete(op.id);
+            this.emit({ sending: [...inFlight.keys()].at(-1) });
+          });
+        inFlight.set(op.id, p);
       }
+    };
+    launch();
+    while (inFlight.size) {
+      await Promise.race(inFlight.values());
+      launch();
     }
+    if (failed) throw failed.err;
     ops = [...byId.values()].sort((a, b) => a.meta.seq - b.meta.seq);
     await this.settleFocus(ops);
     ops = await this.refreshCounts();

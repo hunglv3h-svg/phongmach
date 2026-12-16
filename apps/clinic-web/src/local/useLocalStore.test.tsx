@@ -14,7 +14,7 @@ import { FakeBff, FakeClock } from './fakeBff';
 import { OfflineProvider } from './OfflineProvider';
 import { newTmpId, type NewOp, type Payloads } from './ops';
 import { openEncryptedStore, type DraftStore, type Owner } from './store';
-import { SyncEngine, type Promote } from './sync';
+import { SYNC_CONCURRENCY, SyncEngine, type Promote } from './sync';
 import { useLocalStore } from './useLocalStore';
 
 (globalThis as { IS_REACT_ACT_ENVIRONMENT?: boolean }).IS_REACT_ACT_ENVIRONMENT = true;
@@ -116,7 +116,8 @@ const patientOp = (fullName: string): NewOp => {
 
 it('Đăng xuất, giữ dữ liệu giữa lúc đang gửi nhiều mục: không gửi thêm mục nào, kho vẫn đóng', async () => {
   const auth: AuthState = { token: 'tok-doc', user: { id: 'doc', name: 'BS. Thử', role: 'doctor' }, tenant: { slug: 'noi', name: 'Nội' } };
-  const ops = [patientOp('Nguyễn Văn An'), patientOp('Trần Thị Bình'), patientOp('Lê Văn Cường')];
+  // Nhiều mục hơn số lời ghi gửi cùng lúc (SYNC_CONCURRENCY): đăng xuất lúc các lời đầu đang bay thì không mở lời mới.
+  const ops = Array.from({ length: SYNC_CONCURRENCY + 2 }, (_, i) => patientOp(`Bệnh nhân ${i + 1}`));
   const before = await openEncryptedStore(owner);
   await new SyncEngine({ store: before, owner, session: () => undefined }).enqueue(ops);
   before.close();
@@ -129,7 +130,7 @@ it('Đăng xuất, giữ dữ liệu giữa lúc đang gửi nhiều mục: khô
   act(() => root.render(<AppLike auth={auth} onStore={onStore} />));
   while (!store) await act(() => new Promise((r) => setTimeout(r, 10)));
   const s = store!;
-  await vi.waitFor(() => expect(posts()).toBe(1));
+  await vi.waitFor(() => expect(posts()).toBe(SYNC_CONCURRENCY));
 
   // Như `App.logout(true)` ở chế độ demo: `api.logout` lỗi bị nuốt, rồi `update(undefined)` (không còn `store.close()`).
   act(() => root.render(<AppLike auth={undefined} onStore={onStore} />));
@@ -137,14 +138,10 @@ it('Đăng xuất, giữ dữ liệu giữa lúc đang gửi nhiều mục: khô
 
   await vi.waitFor(() => expect(s.ids()).rejects.toThrow());
   for (let i = 0; i < 5; i++) await act(() => new Promise((r) => setTimeout(r, 20)));
-  expect(posts()).toBe(1);
+  expect(posts()).toBe(SYNC_CONCURRENCY);
 
   const reopened = await openEncryptedStore(owner);
   const saved = await new SyncEngine({ store: reopened, owner, session: () => undefined }).ops();
-  expect(saved.map((o) => [o.id, o.meta.status])).toEqual([
-    [ops[0]!.id, 'done'],
-    [ops[1]!.id, 'pending'],
-    [ops[2]!.id, 'pending'],
-  ]);
+  expect(saved.map((o) => [o.id, o.meta.status])).toEqual(ops.map((o, i) => [o.id, i < SYNC_CONCURRENCY ? 'done' : 'pending']));
   reopened.close();
 });

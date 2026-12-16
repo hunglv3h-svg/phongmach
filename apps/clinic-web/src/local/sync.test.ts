@@ -271,6 +271,67 @@ describe('thứ tự phụ thuộc và id tạm', () => {
   });
 });
 
+describe('gửi song song có giới hạn (SYNC-PAR)', () => {
+  it('nhiều lượt khám: tối đa K lời ghi cùng lúc, mỗi mục gửi đúng một lần, cấp số tuần tự theo thứ tự hàng đợi dù bệnh nhân xong lệch thứ tự', async () => {
+    const e = engine(await openStore(), { concurrency: 3 });
+    const chains = Array.from({ length: 6 }, (_, i) => offlineChain(`Bệnh nhân ${i + 1}`));
+    await e.enqueue(chains.flatMap((c) => c.all));
+    // Bệnh nhân của lượt 1 chỉ được máy chủ trả lời sau khi bệnh nhân lượt 2 đã xong: cấp số lượt 2 sẵn sàng trước cấp số lượt 1.
+    let releaseFirst!: () => void;
+    const firstHeld = new Promise<void>((r) => (releaseFirst = r));
+    let max = 0;
+    let flying = 0;
+    let checkins = 0;
+    let maxCheckins = 0;
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init: RequestInit = {}) => {
+      max = Math.max(max, ++flying);
+      const body = init.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {};
+      const isCheckin = String(input) === '/api/queue' && init.method === 'POST';
+      if (isCheckin) maxCheckins = Math.max(maxCheckins, ++checkins);
+      try {
+        if (body['clientUuid'] === chains[0]!.patient.id) await firstHeld;
+        const res = await bff.fetch(input, init);
+        if (body['clientUuid'] === chains[1]!.patient.id) releaseFirst();
+        return res;
+      } finally {
+        flying--;
+        if (isCheckin) checkins--;
+      }
+    });
+    await e.run();
+    while ((await e.ops()).some((o) => o.meta.status !== 'done')) {
+      clock.advance(1);
+      await e.idle();
+    }
+
+    expect(max).toBe(3);
+    expect(maxCheckins).toBe(1);
+    for (const c of chains) for (const id of [c.patient.id, c.checkin.id, c.complete.id]) expect(bff.sent(id)).toBe(1);
+    expect(bff.requests.filter((r) => r.method === 'POST').length).toBe(chains.length * 5);
+    expect(bff.requests.filter((r) => r.path === '/api/queue' && r.method === 'POST').map((r) => r.body?.['clientUuid'])).toEqual(chains.map((c) => c.checkin.id));
+    expect(bff.patients.size).toBe(chains.length);
+    expect([...bff.visits.values()].map((v) => v.item.number).sort((a, b) => a - b)).toEqual([1, 2, 3, 4, 5, 6]);
+    expect(bff.completions.size).toBe(chains.length);
+    expect(bff.printed).toHaveLength(chains.length);
+  });
+
+  it('mất mạng giữa lúc nhiều lời đang bay: không mở lời mới, lời đang bay ghi kết quả của chính nó, không mất mục nào; có mạng lại thì gửi nốt đúng một lần', async () => {
+    const e = engine(await openStore(), { concurrency: 3 });
+    const ops = Array.from({ length: 6 }, (_, i) => patientOp(`Bệnh nhân ${i + 1}`));
+    await e.enqueue(ops);
+    bff.fault(/POST \/api\/patients/, 'network');
+    await e.run();
+    expect(bff.requests).toHaveLength(3);
+    expect(e.state.online).toBe(false);
+    expect(await statuses(e)).toEqual(Object.fromEntries(ops.map((o, i) => [o.id, i === 0 ? 'retry' : i < 3 ? 'done' : 'pending'])));
+
+    await e.wake();
+    expect(await statuses(e)).toEqual(Object.fromEntries(ops.map((o) => [o.id, 'done'])));
+    expect(ops.map((o) => bff.sent(o.id))).toEqual([2, 1, 1, 1, 1, 1]);
+    expect(bff.patients.size).toBe(ops.length);
+  });
+});
+
 describe('máy chủ từ chối (OFF-7)', () => {
   it('409: giữ mục và báo, không gửi lại, không ghi đè; mục phụ thuộc bị giữ; chuỗi khác vẫn chạy', async () => {
     const store = await openStore();
@@ -791,7 +852,7 @@ describe('nhiều tab', () => {
     let open!: () => void;
     bff.gate = new Promise((r) => (open = r));
     const runA = ea.syncNow();
-    await vi.waitFor(() => expect(bff.inFlight).toBe(1));
+    await vi.waitFor(() => expect(bff.inFlight).toBe(ops.length)); // gửi song song: cả hai mục đang bay
     const runB = eb.syncNow();
     await vi.waitFor(() => expect(asked).toBe(2));
     open();
@@ -1003,7 +1064,7 @@ describe('hẹn lượt sau', () => {
   });
 
   it('mục lỗi tạm ngay trong lượt đang chạy, hết thời gian chờ trước khi lượt đó xong: cũng được gửi ngay sau lượt đó', async () => {
-    const e = engine(await openStore());
+    const e = engine(await openStore(), { concurrency: 1 }); // kịch bản cần `b` đi sau khi `a` đã lỗi
     const a = patientOp();
     const b = patientOp('Trần Thị Bình');
     bff.fault(/POST \/api\/patients/, { status: 503 });
@@ -1101,7 +1162,7 @@ describe('hẹn lượt sau', () => {
   });
 
   it('lượt dừng vì lỗi mạng trước khi tới một mục thử lại đã quá hạn từ đầu lượt: mục đó chờ lượt hẹn kế tiếp, không tự chạy lại ngay', async () => {
-    const e = engine(await openStore(), { locks: counting });
+    const e = engine(await openStore(), { locks: counting, concurrency: 1 }); // kịch bản cần lượt dừng trước khi tới `b`
     const a = patientOp();
     const b = patientOp('Trần Thị Bình');
     bff.fault(/POST \/api\/patients/, { status: 503 });
