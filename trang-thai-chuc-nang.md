@@ -27,7 +27,7 @@
 >
 > **Cập nhật 16/12/2026 (`origin/main` = `a29a82e`, cùng `gh pr list --state all` và `git`):** M0-S3.5c (PR #30, kèm #31 của
 > T-IDEM-2a) và OFF-8-R3 (PR #34) đã vào `main` ngày 13/12/2026; các ghi chú "chưa vào `main`" của chúng ở bảng 5 và 10 đã sửa theo.
-> PR còn mở: #41 (PR30-NITS), #43 (hai điểm LOW còn lại của review #34), #44 (OUTBOX-NOW). Tên hàm trong các ghi chú đó đã kiểm có mặt ở `a29a82e` bằng grep; không đọc lại toàn bộ mã.
+> #43 và #44 (OUTBOX-NOW) vào `main` ngày 16/12/2026 (`origin/main` = `6c48a00`). PR còn mở: #41 (PR30-NITS), #46 (T6-40). Tên hàm trong các ghi chú đó đã kiểm có mặt ở `a29a82e` bằng grep; không đọc lại toàn bộ mã.
 
 ## Ký hiệu trạng thái
 
@@ -45,7 +45,7 @@ GĐ2 = 04–07/2027; GĐ3 = 08–12/2027. Nguồn mốc: `ke-hoach-trien-khai.md
 
 Trích từ bảng 11.3 của `ke-hoach-trien-khai.md`, là **nguồn trạng thái duy nhất**: các việc M0 và năm việc tiếp theo của
 `.agents/tasks/project-status-next-5-tasks.md` (mục 5), theo cùng mã việc. Khi hai bảng lệch nhau, bảng 11.3 đúng.
-Cập nhật 16/12/2026, `origin/main` = `a29a82e`.
+Cập nhật 16/12/2026, `origin/main` = `6c48a00`.
 
 Ký hiệu của **bảng này** theo bảng 11.3, khác với ký hiệu chức năng ở trên: **✅ DONE** = PR đã vào `main` (kèm ngày và
 commit merge), 🔍 = có PR, chờ duyệt, 🚧 = bị chặn, ⏳ = chưa làm và làm được ngay, 👤 = việc của người. Ở bảng này ✅ DONE
@@ -57,10 +57,10 @@ không có nghĩa "chức năng chạy thật, có kiểm thử"; nghĩa đó ch
 | M0-6 | Diễn tập tự động, kịch bản 10 phút, checklist máy dự phòng | ✅ DONE phần code 11/12/2026 (`8053a29`); 👤 phần còn lại | #36 | `pnpm demo:rehearsal` chạy ở CI (job e2e), đạt 25/25 bước ở [lần chạy 48812974685](https://github.com/hunglv3h-svg/phongmach/actions/runs/48812974685); lần gần nhất trên `main` (`a29a82e`, 14/12/2026) cũng 25/25 ([lần chạy 49267685975](https://github.com/hunglv3h-svg/phongmach/actions/runs/49267685975)). Video dự phòng chưa có; diễn tập hai lần với người và máy dự phòng vật lý là việc của người |
 | M0-S3.5c | Hai bản sửa của lát 5 | ✅ DONE 13/12/2026 (`d79d14e`) | #30 | Ba điểm nhỏ của review #30: PR30-NITS, PR đã mở #41 |
 | PR30-NITS | Ba điểm nhỏ của review PR #30 | 🔍 Chờ duyệt | #41 | |
-| OFF-8-R3 | 401 đúng lúc ký làm kho đóng trước khi kịp chuyển mục | ✅ DONE 13/12/2026 (`b07b097`) | #34 | Hai điểm LOW còn lại của review #34: PR đã mở #43 |
-| OUTBOX-NOW | Mang hai bản sửa ứng dụng của PR #39: đơn mới ký được gửi ngay theo giờ máy chủ; hàng chờ trên máy không hiện lại "Đang chờ" cho lượt vừa khám | 🔍 Chờ duyệt | #44 | Thay cho #39 (đã đóng) |
+| OFF-8-R3 | 401 đúng lúc ký làm kho đóng trước khi kịp chuyển mục | ✅ DONE 13/12/2026 (`b07b097`) | #34 | Hai điểm LOW còn lại của review #34: #43, merge 16/12/2026 (`ce598d1`) |
+| OUTBOX-NOW | Mang hai bản sửa ứng dụng của PR #39: đơn mới ký được gửi ngay theo giờ máy chủ; hàng chờ trên máy không hiện lại "Đang chờ" cho lượt vừa khám | ✅ DONE 16/12/2026 (`6c48a00`) | #44 | Thay cho #39 (bước 9 và tài liệu của #39 không mang sang). Bằng chứng: CI của PR #44 xanh cả 4 job ([lần chạy 49781113936](https://github.com/hunglv3h-svg/phongmach/actions/runs/49781113936)); ghi chép kiểm chứng chi tiết (đột biến, kiểm thử tích hợp) chỉ có ở máy cục bộ, không có trong kho |
 | M0-1 | Phiên thử 3 bác sĩ thật, đo p50/p90 | 👤 Chưa đo | — | Việc 4 |
-| T6-40 | Đo vế "đồng bộ 40 ca ≤ 60 giây" của T6 | ⏳ Hết chặn (PR #30 vào `main` 13/12), chưa đo | — | Việc 4 |
+| T6-40 | Đo vế "đồng bộ 40 ca ≤ 60 giây" của T6 | 🔍 Chờ duyệt. Đo 16/12/2026: 114,9–202,9 giây, không đạt 60 giây; 0 mất, 0 trùng | #46 | Việc 4. Việc mới đề xuất: SYNC-PAR (📝, bảng 11.3) |
 | GO-1311 | Họp đi/không đi 13/11, gói bằng chứng T1–T10 | 👤 | — | Việc 3: gói bằng chứng lập 16/12/2026 ở `.agents/tasks/goi-bang-chung-go-1311.md`; kho không có biên bản họp |
 | Q-ROW | Chữa gốc chuyện dòng hàng chờ bị dựng lại liên tục | ⏳ Hết chặn (PR #30 vào `main` 13/12) | — | Việc 5 |
 | T-IDEM-2a | Phần nhỏ còn lại sau PR #14 (429, "Mất mạng" khi 5xx, log) | ✅ DONE 13/12/2026 (`d79d14e`, vào cùng #30) | #31 qua #30 | Việc 5 |
@@ -126,7 +126,7 @@ Việc 1 trong năm việc (đưa hai nhánh đã review lên PR) không có mã
 | Chức năng | Trạng thái | Mốc | Ghi chú / nguồn |
 |---|---|---|---|
 | Bộ nối (giao diện chuẩn `Gateway`), hàng đợi gửi, trạng thái từng đơn | ✅ | M0 | `services/bff/src/gateway.ts` (interface `Gateway`), `outbox.ts`; `medplum.ts` `dueSends`/`claim`/`complete`/`fail`; trạng thái signed/sending/retry/sent/failed (`GATEWAY_LABEL`) |
-| Thử lại (tự động + thủ công), màn hình "đơn chưa gửi được" | ✅ | M0 | `medplum.ts` `pendingPrescriptions`/`retryPrescription`; `components/Gateway.tsx`; outbox có backoff (`isDue`) |
+| Thử lại (tự động + thủ công), màn hình "đơn chưa gửi được" | ✅ | M0 | `medplum.ts` `pendingPrescriptions`/`retryPrescription`; `components/Gateway.tsx`; outbox có backoff (`isDue`). OUTBOX-NOW (PR #44, merge 16/12/2026): Task gửi cổng mới không còn mốc `nextAttempt` = giờ ký (`packages/clinical/src/outbox.ts` `buildSendTask`), nên đơn ký lúc mất mạng trên máy có đồng hồ chạy nhanh được gửi ngay theo giờ máy chủ |
 | Cổng quốc gia (gửi thật) | 🟡 | M0 → M1 | `SimulatedGateway` (gateway.ts): có nút bật/tắt (`mode up/down`) và chèn lỗi (`failNext`), mã quốc gia tiền tố `SIM-`, idempotent theo `localCode`; nhãn ở `SignResult.tsx`/`Scope.tsx`. Gửi thật = T-RX (chờ tài liệu API + sandbox, TL34 Q1) |
 | Outbox đối soát idempotent theo mã đơn (đầy đủ) | ✅ | M0 | `medplum.ts` `reconcilePrescriptions` quét List `prescription` thiếu Task `send-prescription` (khoảng trống ghi kép A2/F11) rồi tạo lại Task qua `createResourceIfNoneExist` theo mã đơn (idempotent); route `POST /api/prescriptions/reconcile` (`routes/clinical.ts`, CLINICAL_ROLES, nhật ký `prescription-reconcile` không PII); nút "Quét đối soát" ở `components/Gateway.tsx`; test đột biến `test/unit/reconcile.test.ts` (đã quan sát ĐỎ) + tích hợp `test/integration/clinical.test.ts` (A2) |
 
@@ -134,8 +134,8 @@ Việc 1 trong năm việc (đưa hai nhánh đã review lên PR) không có mã
 
 | Chức năng | Trạng thái | Mốc | Ghi chú / nguồn |
 |---|---|---|---|
-| Tiếp đón/khám/kê đơn/ký/in khi mất mạng (theo từng máy) | ✅ | M0 | `apps/clinic-web/src/local/*` (`store.ts` IndexedDB + `crypto.ts` AES-GCM-256 `extractable:false`, IV mới mỗi lần, AAD=bảng+id); in qua `whileLocalStoreQuiet` (F12). Rủi ro còn lại OFF-8-R3 (401 đúng lúc ký làm kho đóng trước khi kịp chuyển mục) đã sửa trên `main`: PR #34, merge 13/12/2026 (`b07b097`); hai điểm LOW còn lại của review ở PR #43 (đang mở). Bản sửa gồm phần sửa sau review (#34): lượt gửi dừng trước mỗi mục khi đăng xuất hoặc đổi phiên, 401 của phiên cũ không đăng xuất phiên mới, kho đóng cưỡng bức sau 20 s nếu lượt gửi treo |
-| Đồng bộ khi có mạng, 0 mất / 0 trùng | ✅ | M0 | `local/sync.ts` `SyncEngine`; `clientUuid` + `createResourceIfNoneExist` ở BFF; `infra/e2e-cycles.mjs` 20 chu kỳ (M0-2). M0-S3.5c (PR #30, merge 13/12/2026): `SyncEngine.schedule` hẹn lượt kế ngay cho mục "thử lại" hết thời gian chờ giữa lượt đang chạy; hàng chờ một dòng cho một lượt khám sau khi mất phản hồi ở "Cấp số" (`QueueItem.clientUuid` từ `packages/clinical/src/queue.ts` `checkInUuidOf`; `local/cache.ts` `adoptedVisits`/`mergeQueue`). Vế "đồng bộ 40 ca ≤ 60 giây" (T6-40) chưa đo |
+| Tiếp đón/khám/kê đơn/ký/in khi mất mạng (theo từng máy) | ✅ | M0 | `apps/clinic-web/src/local/*` (`store.ts` IndexedDB + `crypto.ts` AES-GCM-256 `extractable:false`, IV mới mỗi lần, AAD=bảng+id); in qua `whileLocalStoreQuiet` (F12). Rủi ro còn lại OFF-8-R3 (401 đúng lúc ký làm kho đóng trước khi kịp chuyển mục) đã sửa trên `main`: PR #34, merge 13/12/2026 (`b07b097`); hai điểm LOW còn lại của review ở PR #43 (merge 16/12/2026, `ce598d1`). Bản sửa gồm phần sửa sau review (#34): lượt gửi dừng trước mỗi mục khi đăng xuất hoặc đổi phiên, 401 của phiên cũ không đăng xuất phiên mới, kho đóng cưỡng bức sau 20 s nếu lượt gửi treo |
+| Đồng bộ khi có mạng, 0 mất / 0 trùng | ✅ | M0 | `local/sync.ts` `SyncEngine`; `clientUuid` + `createResourceIfNoneExist` ở BFF; `infra/e2e-cycles.mjs` 20 chu kỳ (M0-2). M0-S3.5c (PR #30, merge 13/12/2026): `SyncEngine.schedule` hẹn lượt kế ngay cho mục "thử lại" hết thời gian chờ giữa lượt đang chạy; hàng chờ một dòng cho một lượt khám sau khi mất phản hồi ở "Cấp số" (`QueueItem.clientUuid` từ `packages/clinical/src/queue.ts` `checkInUuidOf`; `local/cache.ts` `adoptedVisits`/`mergeQueue`). OUTBOX-NOW (PR #44, merge 16/12/2026): `mergeQueue` áp cả mục "mở hồ sơ"/"ký" máy chủ đã nhận lên ảnh chụp hàng chờ cũ, nên lượt vừa khám không hiện lại "Đang chờ" kèm nút "Gọi vào khám"; mục người dùng đã đóng (`resolved`) vẫn bỏ qua. Vế "đồng bộ 40 ca ≤ 60 giây" (T6-40) chưa đo |
 | Tạo bệnh nhân / cấp số tạm / in lại khi mất mạng | ✅ | M0 | `local/client.ts`, `visit/OfflineSignResult.tsx` (`recordLocalPrint`); cấp số tạm `medplum.ts` `checkIn` (`proposedNumber`/`arrivedAt`). T-IDEM-2a (PR #31, vào `main` cùng PR #30 ngày 13/12/2026): máy chủ lỗi tạm lúc có mạng thì màn hình báo "Máy chủ chưa nhận", không báo "Mất mạng"; đồng bộ dừng hoặc mục bị giữ thì báo "Chưa gửi lên máy chủ được" (`client.ts` `notSent`) |
 | Tự thoát "Mất mạng" khi máy chủ hồi (thăm dò /api/health) | ✅ | M0 | `local/OfflineProvider.tsx` (`probe: api.health`, đọc lại `navigator.onLine`); PR #22; `.agents/tasks/fix-offline-stuck.md` |
 | Phát hiện, báo & xử lý tay xung đột sửa đồng thời + chạy lại quy tắc khi đồng bộ | 🔧 | M0 (phát hiện + xử lý tay) → GĐ2 (hợp nhất tự động) | `local/deps.ts` `needsAttention` (conflict/rules/error → held, không tự bỏ/ghi đè, N3). Xử lý tay (M0): 422 xác nhận lý do gửi lại (`syncActions.ts` `acknowledge`); xung đột 409/lỗi dữ liệu xem chi tiết lý do, in lại đơn đã lưu (`reprint` qua `whileLocalStoreQuiet`), và **đánh dấu "đã xử lý"** để mục rời danh sách (`syncActions.ts` `markHandled` → `sync.ts` `resolveByUser` → trạng thái `resolved`, có xác nhận hai nhịp ở `SyncPanel.tsx`, KHÔNG gửi/ghi đè máy chủ). GĐ2: hợp nhất/đưa bản khám lên máy chủ tự động |

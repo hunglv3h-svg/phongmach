@@ -1098,12 +1098,12 @@ M0-S3 (02–13/11) được làm trước lịch, ngay sau M0-S2. Phần ngoại
 | Xử lý tay mục "cần xử lý" (409, lỗi dữ liệu) | Xong (PR #25, 14/10/2026) | "Đánh dấu đã xử lý" có xác nhận hai bước: mục rời danh sách, không gửi gì lên máy chủ, không ghi đè (N3). Hợp nhất tự động vẫn là GĐ2 (giới hạn (c)) |
 | Bản demo Docker, giao diện v0.2, dữ liệu demo dày | Xong (PR #17, #16, #19, 12/10/2026) | `infra/demo/docker-compose.yml` (cổng 8081, tái dùng Medplum đang chạy); giao diện v0.2 trên các màn M0; seed 300 bệnh nhân mỗi phòng khám và hàng chờ của hôm nay. Chưa thử trên máy tính bảng |
 
-**Từ 11/12 đến 16/12/2026.** Kiểm ngày 16/12/2026 bằng `git log --first-parent origin/main`, `gh pr list --state all` và `gh run list --branch main`, `origin/main` = `a29a82e`. Trạng thái từng việc ở bảng 11.3; đoạn này tóm tắt.
+**Từ 11/12 đến 16/12/2026.** Kiểm ngày 16/12/2026 bằng `git log --first-parent origin/main`, `gh pr list --state all` và `gh run list --branch main`, `origin/main` = `6c48a00` (đối chiếu lại sau khi #43 và #44 vào `main`). Trạng thái từng việc ở bảng 11.3; đoạn này tóm tắt.
 
-- **Đã vào `main`:** PR #30 (M0-S3.5c, merge 13/12, `d79d14e`; mang theo #31 của T-IDEM-2a), #34 (OFF-8-R3, 13/12, `b07b097`), #38 (e2e thật cho đặt lịch/nhắc giờ, ca âm S1, chốt nhắc giờ mô phỏng cho M0; 14/12, `93dbfcf`), #40 (seed: đơn demo ký ở giờ tương lai làm "tự gửi lại" chậm quanh 0 giờ giờ Việt Nam; 14/12, `b4a343d`), #42 (e2e chờ giao diện vẽ xong rồi mới khẳng định; 14/12, `a29a82e`).
-- **PR đã mở, chưa merge:** #41 (PR30-NITS), #43 (hai điểm LOW còn lại của review #34), #44 (OUTBOX-NOW, thay cho #39 đã đóng). Ngày 16/12/2026 CI của #41 và #43 xanh cả bốn job; #44 xanh ba job, job e2e chưa có kết quả lúc kiểm.
+- **Đã vào `main`:** PR #30 (M0-S3.5c, merge 13/12, `d79d14e`; mang theo #31 của T-IDEM-2a), #34 (OFF-8-R3, 13/12, `b07b097`), #38 (e2e thật cho đặt lịch/nhắc giờ, ca âm S1, chốt nhắc giờ mô phỏng cho M0; 14/12, `93dbfcf`), #40 (seed: đơn demo ký ở giờ tương lai làm "tự gửi lại" chậm quanh 0 giờ giờ Việt Nam; 14/12, `b4a343d`), #42 (e2e chờ giao diện vẽ xong rồi mới khẳng định; 14/12, `a29a82e`), #43 (hai điểm LOW còn lại của review #34; 16/12, `ce598d1`), #44 (OUTBOX-NOW, thay cho #39 đã đóng; 16/12, `6c48a00`).
+- **PR đã mở, chưa merge:** #41 (PR30-NITS), #46 (T6-40: đo đồng bộ dồn 40 lượt khám, 114,9–202,9 giây, chưa đạt 60 giây; bảng 11.3).
 - **CI của `main` [Đã đo, đọc log CI]:** ở `a29a82e` ([lần chạy 49267685975](https://github.com/hunglv3h-svg/phongmach/actions/runs/49267685975)) xanh cả bốn job; job e2e có `pnpm demo:rehearsal` đạt 25/25 bước và `e2e:cycles` 20 chu kỳ đạt 14/14 (0 bản ghi mất, 0 trùng). Lần chạy ở `b4a343d` (#40) đỏ ở `e2e:conflict` bước 5 (đọc giao diện quá sớm); #42 sửa, lần chạy kế tiếp xanh.
-- **Hết chặn, chưa làm:** Q-ROW và T6-40 (chờ PR #30, nay đã vào `main`).
+- **Hết chặn, chưa làm:** Q-ROW (chờ PR #30, nay đã vào `main`). T6-40 đã đo, PR #46.
 - **GO-1311:** gói bằng chứng T1–T10 ở `.agents/tasks/goi-bang-chung-go-1311.md`. Kho không có biên bản cuộc họp 13/11, nên chưa xác minh cuộc họp đã diễn ra hay đã dời.
 
 **Từ 17/10 đến 11/12/2026.** Kiểm ngày 11/12/2026 bằng `git` và `gh pr list --state all`, `origin/main` = `8053a29`. Trạng thái từng việc chỉ ghi ở bảng 11.3, là nguồn duy nhất; đoạn này tóm tắt, khi lệch thì bảng 11.3 đúng.
@@ -1113,6 +1113,7 @@ M0-S3 (02–13/11) được làm trước lịch, ngay sau M0-S2. Phần ngoại
 - **PR đang mở, chờ duyệt:** #30 (M0-S3.5c, hai bản sửa của lát 5; CI xanh cả ba job ở head `76fffc0`, nhưng xung đột với `main` sau #35 và #36, phải gộp lại `main`), #34 (OFF-8-R3; CI xanh cả ba job ở head `d8e3b3c`).
 - **PR #35:** nhắc giờ qua SMS/Zalo vẫn là mô phỏng: chỉ có bản xem trước; hành động nhật ký `reminder-send` có trong kiểu nhưng chưa có đường gửi nào. Nhắc lịch hẹn (theo ngày giờ hẹn) chưa có. CI của head `d181ae8` lúc merge xanh cả ba job ([lần chạy 48747443621](https://github.com/hunglv3h-svg/phongmach/actions/runs/48747443621)), gồm job e2e Chromium (`e2e`, `e2e:visit`, `e2e:offline`, `e2e:conflict`, `e2e:cycles`). Chạy `pnpm e2e` cục bộ trên stack riêng sau rebase: chưa làm.
 - **Stack Medplum dev dùng chung:** ngày 11/12/2026 đã chạy `infra/medplum/secure-admin.mjs`: `admin@example.com` không đăng nhập được nữa, tài khoản siêu quản trị mới ghi ở `infra/medplum/.env` (không commit); `check-security.mjs` đạt 3/3. Worktree tạo trước T-SEC0 phải đặt `MEDPLUM_ADMIN_EMAIL` và `MEDPLUM_ADMIN_PASSWORD`, hoặc rebase lên `main`.
+- **OUTBOX-NOW (PR #44, 14/12/2026):** mang từ PR #39 hai bản sửa ứng dụng mà `main` chưa có. (1) Đơn ký lúc mất mạng trên máy có đồng hồ chạy nhanh nằm "Đã ký" tới đúng giờ ký của máy khách, vì `buildSendTask` lấy giờ ký làm mốc gửi đầu; nay Task mới không có mốc đó nên đến hạn ngay theo giờ máy chủ. Hàng rào `todayDoneTimes` của seed (#40) vẫn giữ. (2) Lượt vừa khám hiện lại "Đang chờ" kèm nút "Gọi vào khám" khoảng 5 giây khi hàng chờ còn dùng ảnh chụp cũ; nay `mergeQueue` áp cả mục máy chủ đã nhận. Thay đổi (2) người dùng thấy được, chủ dự án đã duyệt. Bước 9 của bài diễn tập và tài liệu của #39 không mang sang (`main` có bản bước 9 chặt hơn của #40).
 - **Chưa đo, chưa làm:** M0-1 (cần 3 bác sĩ thật); T6-40 và Q-ROW chờ PR #30 vào `main` (nhánh của #30 vẫn còn vòng bấm lại `queueClickRetries` ở `offline-cycles.mjs`, chưa có bài đo 40 ca dồn).
 
 **Từ 04/10 đến 17/10/2026.** Kiểm ngày 17/10/2026, `origin/main` = `ae1f908`. Chi tiết từng việc nằm ở PR và ở `.agents/tasks/`; đoạn này chỉ ghi trạng thái.
@@ -1504,7 +1505,7 @@ Agent đọc mục này trước khi làm bất kỳ việc nào ở 11.4.
 
 ### 11.3 Bảng theo dõi
 
-Cập nhật 16/12/2026, đối chiếu bằng `gh pr list --state all` và `git` (`origin/main` = `a29a82e`). **Bảng này là nguồn trạng thái duy nhất của mọi việc.** Các chỗ khác chỉ tóm tắt hoặc trỏ về đây: mục 5.9 (đoạn "Từ 11/12 đến 16/12/2026" và "Từ 17/10 đến 11/12/2026"), mục "Tiến độ M0 / việc tiếp theo" ở đầu `trang-thai-chuc-nang.md` (cùng mã việc) và ghi chú PR trong các bảng chức năng của tệp đó. Khi lệch nhau, bảng này đúng. Cột "Chặn bởi" chỉ ghi việc, PR hoặc câu hỏi đang chặn, hoặc "—"; ghi chú khác nằm ở cột Trạng thái.
+Cập nhật 16/12/2026, đối chiếu bằng `gh pr list --state all` và `git` (`origin/main` = `6c48a00`). **Bảng này là nguồn trạng thái duy nhất của mọi việc.** Các chỗ khác chỉ tóm tắt hoặc trỏ về đây: mục 5.9 (đoạn "Từ 11/12 đến 16/12/2026" và "Từ 17/10 đến 11/12/2026"), mục "Tiến độ M0 / việc tiếp theo" ở đầu `trang-thai-chuc-nang.md` (cùng mã việc) và ghi chú PR trong các bảng chức năng của tệp đó. Khi lệch nhau, bảng này đúng. Cột "Chặn bởi" chỉ ghi việc, PR hoặc câu hỏi đang chặn, hoặc "—"; ghi chú khác nằm ở cột Trạng thái.
 
 | Mã | Việc | Đợt | Chặn bởi | Trạng thái | PR | Ngày DONE |
 |---|---|---|---|---|---|---|
@@ -1513,12 +1514,13 @@ Cập nhật 16/12/2026, đối chiếu bằng `gh pr list --state all` và `git
 | M0-1 | Phiên thử 3 bác sĩ thật, đo p50/p90 | M0 | Cần 3 bác sĩ | 👤 | | |
 | M0-6 | Diễn tập trình diễn, bản dự phòng (phần code; quay video, diễn tập hai lần với người và máy dự phòng vật lý là 👤) | M0 | — | ✅ DONE phần code; 👤 quay video, diễn tập với người, máy dự phòng vật lý | #36 | 11/12/2026 (`8053a29`) |
 | DAT-LICH | Đăng ký khám từ xa, giữ chỗ nhẹ, giờ khám ước tính, xem trước nhắc giờ SMS/Zalo (mô phỏng) | M0 | — | ✅ DONE; e2e thật trên `main`, ca âm S1 và chốt nhắc giờ mô phỏng cho M0 ở #38 (merge 14/12/2026, `93dbfcf`) | #35, #38 | 11/12/2026 (`a18d568`) |
-| OFF-8-R3 | 401 đúng lúc ký làm kho đóng trước khi kịp chuyển mục (rủi ro còn lại 3 của OFF-8) | M0 | — | ✅ DONE; hai điểm review LOW còn lại của #34 (đăng xuất chủ động không báo "Phiên đã hết hạn"): PR đã mở #43, chưa merge | #34; #43 | 13/12/2026 (`b07b097`) |
-| OUTBOX-NOW | Mang hai bản sửa ứng dụng của PR #39 (thay cho #39): Task gửi cổng mới đến hạn ngay theo giờ máy chủ (`outbox.ts` `buildSendTask`); `mergeQueue` áp mục "mở hồ sơ"/"ký" máy chủ đã nhận lên ảnh chụp hàng chờ cũ (`cache.ts`) | M0 | — | 🔍 Chờ duyệt | #44 | |
+| OFF-8-R3 | 401 đúng lúc ký làm kho đóng trước khi kịp chuyển mục (rủi ro còn lại 3 của OFF-8) | M0 | — | ✅ DONE; hai điểm review LOW còn lại của #34 (đăng xuất chủ động không báo "Phiên đã hết hạn") vào `main` ở #43 (16/12/2026, `ce598d1`) | #34; #43 | 13/12/2026 (`b07b097`) |
+| OUTBOX-NOW | Mang hai bản sửa ứng dụng của PR #39 (thay cho #39): Task gửi cổng mới đến hạn ngay theo giờ máy chủ (`outbox.ts` `buildSendTask`); `mergeQueue` áp mục "mở hồ sơ"/"ký" máy chủ đã nhận lên ảnh chụp hàng chờ cũ (`cache.ts`) | M0 | — | ✅ DONE | #44 | 16/12/2026 (`6c48a00`) |
 | GO-1311 | Họp đi/không đi 13/11, gói bằng chứng T1–T10 | M0 | — | 👤 Gói bằng chứng đã lập 16/12/2026: `.agents/tasks/goi-bang-chung-go-1311.md`; kho không có biên bản họp (chưa xác minh cuộc họp đã diễn ra) | | |
 | CHOT-Q | Chốt Q19–Q24 với chủ phòng khám và PO | Trước M1-S1 | QT11-V12 | 👤 | | |
 | Q-ROW | Chữa gốc chuyện dòng hàng chờ bị dựng lại liên tục | M1-S1 | — | ⏳ Hết chặn: PR #30 đã vào `main` 13/12/2026 | | |
-| T6-40 | Đo vế "đồng bộ 40 ca ≤ 60 giây" của T6 | M1-S1 | — | ⏳ Hết chặn: PR #30 (có #31) đã vào `main` 13/12/2026; chưa đo | | |
+| T6-40 | Đo vế "đồng bộ 40 ca ≤ 60 giây" của T6 | M1-S1 | — | 🔍 Chờ duyệt. Đo 3 lần 16/12/2026: 202,9 / 114,9 / 159,4 giây, **không đạt** ngưỡng 60 giây; 0 mất, 0 trùng | #46 | |
+| SYNC-PAR | Rút thời gian đồng bộ dồn 40 lượt khám xuống ≤ 60 giây (vế 2 của T6). T6-40 đo được: gửi tuần tự một lời ghi một lúc, `complete` trung vị 1,7–2,6 giây. Hướng [Đề xuất]: gửi song song các lượt khám không phụ thuộc nhau (theo `deps`), đo và rút thời gian `complete` | M1-S1 | T6-40 (#46) | 📝 | | |
 | T-SEC0 | Vô hiệu tài khoản mặc định, quản lý bí mật | M1-S1 | — | ✅ DONE | #33 | 07/12/2026 (`cd12c7f`) |
 | T-EGR | Kiểm soát kết nối ra ngoài (egress) | M1-S1 | — | ⏳ | | |
 | T-TEN | Cấp phòng khám đầy đủ | M1-S1 | — | ✅ DONE | #32 | 07/12/2026 (`9b86ed0`) |

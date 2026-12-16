@@ -1,0 +1,33 @@
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/cleanup-worktrees-tasks-aa21d7/apps/clinic-web
+
+ ❯ src/App.test.tsx (2 tests | 1 failed) 218ms
+   × đăng xuất chủ động: 401 của token đang thu hồi không báo "Phiên đã hết hạn" 44ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/App.test.tsx > đăng xuất chủ động: 401 của token đang thu hồi không báo "Phiên đã hết hạn"
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ src/App.test.tsx:83:34
+     81|
+     82|   expect(has('shell')).toBe(false);
+     83|   expect(has('session-expired')).toBe(false);
+       |                                  ^
+     84|   expect(store.destroy).toHaveBeenCalledTimes(1);
+     85| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 1 passed (2)
+   Start at  21:02:13
+   Duration  59.52s (environment 88%, import 7%, transform 4%)
+

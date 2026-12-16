@@ -1,0 +1,33 @@
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/cleanup-worktrees-tasks-aa21d7/apps/clinic-web
+
+ ❯ src/App.test.tsx (4 tests | 1 failed) 272ms
+   × máy chủ không trả lời lệnh thu hồi phiên: đăng xuất vẫn xong sau thời hạn, không kẹt ở màn hình chính 39ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/App.test.tsx > máy chủ không trả lời lệnh thu hồi phiên: đăng xuất vẫn xong sau thời hạn, không kẹt ở màn hình chính
+AssertionError: expected true to be false // Object.is equality
+
+- Expected
++ Received
+
+- false
++ true
+
+ ❯ src/App.test.tsx:101:24
+     99|   expect(has('shell')).toBe(true);
+    100|   await act(async () => vi.advanceTimersByTimeAsync(LOGOUT_TIMEOUT_MS)…
+    101|   expect(has('shell')).toBe(false);
+       |                        ^
+    102|   expect(has('session-expired')).toBe(false);
+    103| });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 3 passed (4)
+   Start at  18:37:18
+   Duration  35.27s (environment 81%, import 11%, transform 6%, tests 1%)
+

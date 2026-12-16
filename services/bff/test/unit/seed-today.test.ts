@@ -1,5 +1,5 @@
 // Giờ của "sân khấu hôm nay" trong seed: lượt "đã xong" không được ký ở tương lai, và vẫn nằm trong ngày VN của lúc seed chạy.
-// Ký ở tương lai ⇒ Task gửi cổng chưa đến hạn ⇒ "Đơn chưa gửi được" không trống 40–60+ giây (lần 8 và lần 9 của run CI 48820670499).
+// Giờ "Ký lúc" của dữ liệu demo không được ở tương lai so với lúc seed chạy (lần 8 và lần 9 của run CI 48820670499 từng ký ở tương lai).
 import { describe, expect, it } from 'vitest';
 import { vnDay } from '@phongmach/clinical';
 import { todayArrival, todayDoneTimes, vnDayStart } from '../../scripts/seed-today.js';
