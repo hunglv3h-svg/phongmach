@@ -208,8 +208,9 @@ export class OfflineClient {
   async saveSnapshot(day: string, items: QueueItem[]): Promise<void> {
     const value: QueueSnapshot = { day, items, fetchedAt: iso(this.now()) };
     const changes: Change[] = [{ table: 'snapshots', id: day, plain: { day }, value }];
-    // Không còn mục nào chưa xong thì không có gì để khớp: khỏi giải mã hàng đợi ở mỗi lần tải hàng chờ (đếm theo kho, tính cả tab khác).
-    if ((await this.store.pendingCount()) > 0) {
+    // Không còn mục cấp số nào chưa xong thì không có gì để khớp: khỏi giải mã hàng đợi ở mỗi lần tải hàng chờ (đếm theo phần dạng
+    // rõ của kho, tính cả tab khác).
+    if ((await this.store.pendingCount('checkin')) > 0) {
       const adopted = adoptedVisits(items, await this.engine.ops());
       const ids = adopted.size ? await this.store.ids() : undefined;
       for (const [localId, serverId] of adopted) {
@@ -371,7 +372,10 @@ export class OfflineClient {
     const tentative = async () => {
       const flag = await this.notSent(sel.clientUuid);
       const queue = await this.localQueue();
-      const item = adopted(queue) ?? queue.find((i) => i.id === visitTmpId);
+      // Máy chủ đã có lượt này: số là số thật, không báo "(tạm)" hay "máy chủ chưa nhận". Mục cấp số vẫn gửi lại cùng UUID.
+      const server = adopted(queue);
+      if (server) return { item: server, created: true, tentative: false };
+      const item = queue.find((i) => i.id === visitTmpId);
       if (!item) throw new Error('Không thấy lượt vừa cấp trong hàng chờ trên máy');
       return { item, created: true, tentative: true, ...flag };
     };

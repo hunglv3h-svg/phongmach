@@ -49,6 +49,8 @@ export interface OpError {
   body?: unknown;
   /** Giờ máy chủ (tiêu đề `Date`) lúc trả lỗi, nếu đọc được: hàng rào ngày của OFF-8 (A-1) dùng để so với giờ ký. */
   serverDate?: string;
+  /** Tiêu đề Retry-After (giây) của 503 `busy`: lần gửi lại không sớm hơn. */
+  retryAfter?: number;
 }
 
 /** Phần mã hóa của một mục: dữ liệu gửi đi, kết quả của máy chủ, lỗi gần nhất. */
