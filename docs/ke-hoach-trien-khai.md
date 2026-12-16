@@ -1503,7 +1503,7 @@ Cập nhật 11/12/2026, đối chiếu bằng `gh pr list --state all` và `git
 |---|---|---|---|---|---|---|
 | M0-S3.5c | Đưa hai bản sửa của lát 5 (PR #7, #9) về `main` | M0 | — | 🔍 Chờ duyệt | #30 | |
 | QT11-V12 | Soạn quy trình phòng khám v1.2 gửi chủ phòng khám | M0 | — | 🔍 Chờ duyệt | `D:\My Documents D\UNIGIS\PM\Quy-trinh-phong-mach-PHONGMACH-v1.2.docx` | |
-| M0-1 | Phiên thử 3 bác sĩ thật, đo p50/p90 | M0 | Cần 3 bác sĩ | 👤 | | |
+| M0-1 | Phiên thử 3 bác sĩ thật, đo p50/p90 | M0 | Cần 3 bác sĩ | 👤 Công cụ sẵn sàng: diễn tập 11/11 trên `main` ngày 16/12/2026, kịch bản 1 trang `docs/phien-thu/kich-ban-1-trang.md` (#47, 🔍 chờ duyệt). Chưa có số | #47 | |
 | M0-6 | Diễn tập trình diễn, bản dự phòng (phần code; quay video, diễn tập hai lần với người và máy dự phòng vật lý là 👤) | M0 | — | ✅ DONE phần code; 👤 quay video, diễn tập với người, máy dự phòng vật lý | #36 | 11/12/2026 (`8053a29`) |
 | DAT-LICH | Đăng ký khám từ xa, giữ chỗ nhẹ, giờ khám ước tính, xem trước nhắc giờ SMS/Zalo (mô phỏng) | M0 | — | ✅ DONE | #35 | 11/12/2026 (`a18d568`) |
 | OFF-8-R3 | 401 đúng lúc ký làm kho đóng trước khi kịp chuyển mục (rủi ro còn lại 3 của OFF-8) | M0 | — | 🔍 Chờ duyệt | #34 | |
@@ -1511,7 +1511,7 @@ Cập nhật 11/12/2026, đối chiếu bằng `gh pr list --state all` và `git
 | GO-1311 | Họp đi/không đi 13/11, gói bằng chứng T1–T10 | M0 | — | 👤 | | |
 | CHOT-Q | Chốt Q19–Q24 với chủ phòng khám và PO | Trước M1-S1 | QT11-V12 | 👤 | | |
 | Q-ROW | Chữa gốc chuyện dòng hàng chờ bị dựng lại liên tục | M1-S1 | PR #30 (cùng vùng hàng chờ) | 🚧 | | |
-| T6-40 | Đo vế "đồng bộ 40 ca ≤ 60 giây" của T6 | M1-S1 | — | 🔍 Chờ duyệt. Đo 3 lần 16/12/2026: 202,9 / 114,9 / 159,4 giây, **không đạt** ngưỡng 60 giây; 0 mất, 0 trùng. Đo lại 5 lần trên stack riêng: p50 261,6 giây, lớn nhất 424,6 giây, 0 mất, 0 trùng; 2 đột biến (trùng, mất) đều đỏ ở bước đếm (mục 5.4 dòng T6) | #46 | |
+| T6-40 | Đo vế "đồng bộ 40 ca ≤ 60 giây" của T6 | M1-S1 | — | ✅ DONE (đo xong, **không đạt** 60 giây; tăng tốc là SYNC-PAR). Đo 3 lần 16/12/2026: 202,9 / 114,9 / 159,4 giây, **không đạt** ngưỡng 60 giây; 0 mất, 0 trùng. Đo lại 5 lần trên stack riêng: p50 261,6 giây, lớn nhất 424,6 giây, 0 mất, 0 trùng; 2 đột biến (trùng, mất) đều đỏ ở bước đếm (mục 5.4 dòng T6; số đo lại ở PR #47, 🔍 chờ duyệt) | #46, #47 | 16/12/2026 (`8db14ea`) |
 | SYNC-PAR | Rút thời gian đồng bộ dồn 40 lượt khám xuống ≤ 60 giây (vế 2 của T6). T6-40 đo được: gửi tuần tự một lời ghi một lúc, `complete` trung vị 1,7–2,6 giây. Hướng [Đề xuất]: gửi song song các lượt khám không phụ thuộc nhau (theo `deps`), đo và rút thời gian `complete` | M1-S1 | T6-40 (#46) | 📝 | | |
 | T-SEC0 | Vô hiệu tài khoản mặc định, quản lý bí mật | M1-S1 | — | ✅ DONE | #33 | 07/12/2026 (`cd12c7f`) |
 | T-EGR | Kiểm soát kết nối ra ngoài (egress) | M1-S1 | — | ⏳ | | |
