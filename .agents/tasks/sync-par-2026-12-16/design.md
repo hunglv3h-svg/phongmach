@@ -95,3 +95,6 @@ Nhận xét:
   nên mọi lượt sau chờ). Đã dừng tay. Không có giao dịch Postgres nào treo; nguyên nhân treo chưa rõ.
 - Phát hiện kèm theo (có từ trước, không do SYNC-PAR): `send` trong trình duyệt không có thời hạn, nên một lời ghi treo ở máy chủ làm
   đồng bộ đứng mãi (khi gửi tuần tự cũng vậy).
+
+Hồi quy sau khi sửa: `pnpm e2e:cycles` đạt 14/14 (hạt giống 2452710423, 20 chu kỳ, 0 mất, 0 trùng; `cycles.txt`);
+`pnpm e2e` trên bản build (BFF 8122, preview 4185, `run-e2e.ps1`) đạt cả bốn bài, bài cuối 14/14 (`e2e.txt`).
