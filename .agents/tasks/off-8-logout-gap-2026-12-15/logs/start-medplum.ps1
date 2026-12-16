@@ -7,7 +7,8 @@ $Root = (Resolve-Path "$PSScriptRoot\..\..\..\..").Path
 Set-Location $Root
 $Dir = "$Root\infra\medplum\.stack-e2es1"
 $C = @('compose', '-p', 'phongmach-medplum-e2es1', '--project-directory', $Dir, '-f', "$Root\infra\medplum\docker-compose.yml")
-if ($Down) { docker @C down -v; Remove-Item -Recurse -Force $Dir; return }
+# Chỉ xóa cấu hình (mật khẩu khớp volume) khi compose đã gỡ xong volume.
+if ($Down) { docker @C down -v; if ($LASTEXITCODE -eq 0) { Remove-Item -Recurse -Force $Dir }; return }
 if (-not (Test-Path "$Dir\.env")) {
   $env:PATH = "C:\Program Files\Git\usr\bin;$env:PATH"  # openssl cho setup.mjs
   $env:MEDPLUM_PORT = '8303'

@@ -12,6 +12,7 @@ $cmd = "[Console]::OutputEncoding=[Text.Encoding]::UTF8; pnpm --filter @phongmac
 $p = Start-Process pwsh -ArgumentList '-NoProfile', '-Command', $cmd -WorkingDirectory $Root -WindowStyle Hidden -PassThru
 "BFF_WRAPPER_PID=$($p.Id)" | Tee-Object -FilePath "$PSScriptRoot\bff-$Tag.pid"
 for ($i = 0; $i -lt 60; $i++) {
-  try { if ((Invoke-WebRequest 'http://127.0.0.1:8130/api/health' -UseBasicParsing -TimeoutSec 3).StatusCode -eq 200) { 'BFF=200'; break } } catch {}
+  try { if ((Invoke-WebRequest 'http://127.0.0.1:8130/api/health' -UseBasicParsing -TimeoutSec 3).StatusCode -eq 200) { 'BFF=200'; return } } catch {}
   Start-Sleep 1
 }
+throw "BFF không lên trong 60 s, xem $PSScriptRoot\bff-$Tag.log"
