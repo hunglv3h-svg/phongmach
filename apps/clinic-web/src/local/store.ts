@@ -141,8 +141,8 @@ export interface LocalStore {
   ids(): Promise<Map<string, string>>;
   /** Ghi nhiều thay đổi trong một giao dịch. Ghi lỗi (ví dụ đầy bộ nhớ) thì không thay đổi nào được ghi và hàm ném lỗi. */
   commit(changes: Change[]): Promise<void>;
-  /** Số mục chưa đồng bộ xong (mọi trạng thái trừ `done`). */
-  pendingCount(): Promise<number>;
+  /** Số mục chưa đồng bộ xong (mọi trạng thái trừ `done`), chỉ của loại `kind` nếu có. Chỉ đọc phần dạng rõ, không giải mã. */
+  pendingCount(kind?: OpKind): Promise<number>;
   /** Tên nhân viên ở dạng rõ, để màn hình đăng nhập báo "máy này còn N mục chưa đồng bộ của …" (OFF-6). */
   setOwnerName(userName: string): Promise<void>;
   /**
@@ -301,9 +301,9 @@ class EncryptedStore implements LocalStore {
     return this.serial(() => this.db.drafts.delete(visitId));
   }
 
-  pendingCount(): Promise<number> {
+  pendingCount(kind?: OpKind): Promise<number> {
     // Mục chưa xong = mọi trạng thái trừ các trạng thái đã kết thúc (`done` máy chủ đã nhận, `resolved` người dùng đã đóng).
-    return this.serial(() => this.db.ops.filter((r) => !isTerminal(r['status'] as OpStatus)).count());
+    return this.serial(() => this.db.ops.filter((r) => !isTerminal(r['status'] as OpStatus) && (!kind || r['kind'] === kind)).count());
   }
 
   setOwnerName(userName: string): Promise<void> {
@@ -380,8 +380,8 @@ export class MemoryStore implements LocalStore {
   async deleteDraft(visitId: string) {
     this.table('drafts').delete(visitId);
   }
-  async pendingCount() {
-    return [...this.table('ops').values()].filter((r) => !isTerminal((r.plain as OpMeta).status)).length;
+  async pendingCount(kind?: OpKind) {
+    return [...this.table('ops').values()].filter((r) => !isTerminal((r.plain as OpMeta).status) && (!kind || (r.plain as OpMeta).kind === kind)).length;
   }
   async setOwnerName() {}
   async purgeBefore(day: string) {
