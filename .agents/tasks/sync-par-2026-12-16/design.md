@@ -67,3 +67,31 @@ Nhận xét:
 
 Rủi ro: Medplum dùng chung một tiến trình Node; nếu nó đã bão hòa CPU thì song song 4 có thể chỉ được ~2–3 lần. Khi đó bước sau là
 cắt bước trong `complete` (mục 1) — sẽ hỏi lại trước khi làm vì đụng F11/F13.
+
+## 3. Sau khi sửa (được duyệt 16/12/2026; `SYNC_CONCURRENCY = 4`)
+
+Kiểm thử đơn vị: 2 bài mới trong `sync.test.ts` ("gửi song song có giới hạn (SYNC-PAR)"); 3 bài cũ giả định gửi tuần tự được chỉnh
+(Web Locks chờ cả hai mục đang bay; hai bài "hẹn lượt sau" đặt `concurrency: 1` vì kịch bản của chúng cần thứ tự tuần tự; bài đăng xuất
+ở `useLocalStore.test.tsx` dùng `SYNC_CONCURRENCY + 2` mục). Đột biến (`mutations.txt`, `mutate.py`): 6/6 đỏ.
+`pnpm typecheck` và `pnpm test` xanh (`typecheck.txt`, `test.txt`).
+
+`pnpm e2e:burst` 3 lần (bản build, BFF 8121, giao diện 4184, Medplum dùng chung 8103):
+
+| Lần | Hạt giống | Đồng bộ | Kết quả | Lời ghi đồng thời | Tổng phục vụ lời ghi | `complete` trung vị |
+|---|---|---|---|---|---|---|
+| 1 | 494019875 | 105,6 s | ✗ 13/14 | 4 | 413,9 s | 4 543 ms |
+| 2 | 645214399 | 120,1 s | ✗ 13/14 | 4 | 465,7 s | 6 030 ms |
+| 3 | 200460627 | **60,0 s** | ✓ 14/14 | 4 | 227,8 s | 3 928 ms |
+
+Cả 3 lần: 40/40 lượt khám, 200 lời ghi, 0 gửi lại, 0 phản hồi 503 và 429, 0 mất, 0 trùng, số thứ tự 1–40 liền nhau.
+
+Nhận xét:
+- Gửi song song làm thời gian giảm từ 115–203 giây xuống 60–120 giây, nhưng **chưa đạt ở cả 3 lần**. Medplum là nút thắt: mỗi lời ghi
+  chậm đi 2–3 lần khi 4 lời chạy cùng lúc (tổng thời gian phục vụ 228–466 giây so với 164 giây khi gửi tuần tự).
+- Số đo bị nhiễu nặng: trong lúc đo, máy có các container ttchgis (camsim ~70% CPU mỗi cái), stack `phongmach-medplum-t640`, và một
+  phiên khác (worktree `metrics-t6-40-m0-1-2e4f06`) chạy `e2e:burst` trên **cùng Medplum 8103**. Docker có 8 CPU.
+- Thử 8 lời cùng lúc (`burst-k8-experiment*.txt`, sửa tạm, không commit): tệ hơn hẳn. `complete` trung vị 37 giây; sau 170/200 lời ghi
+  thì 2 lời (`POST /api/queue`, `POST /api/visits/:id/complete`) treo ở Medplum 17 phút không trả lời, nên đồng bộ đứng (cấp số tuần tự
+  nên mọi lượt sau chờ). Đã dừng tay. Không có giao dịch Postgres nào treo; nguyên nhân treo chưa rõ.
+- Phát hiện kèm theo (có từ trước, không do SYNC-PAR): `send` trong trình duyệt không có thời hạn, nên một lời ghi treo ở máy chủ làm
+  đồng bộ đứng mãi (khi gửi tuần tự cũng vậy).

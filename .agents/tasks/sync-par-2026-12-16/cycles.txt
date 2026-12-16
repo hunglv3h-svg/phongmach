@@ -1,0 +1,6 @@
+$ node infra/e2e-cycles.mjs
+$ tsx scripts/e2e-clinic.ts
+Đã tạo phòng khám thử thu-c7ab830d (Project ba90e81d-fdf2-4e21-9271-3017983087ea), bác sĩ thu-c7ab830d-doctor.
+Đã ghi D:\My Documents D\UNIGIS\PM\phongmach\.claude\worktrees\quizzical-dirac-9602a1\services\bff\.data\e2e-cycles\tenants.json
+▶ tạo phòng khám thử: 4.5 giây
+$ tsc -p tsconfig.json && vite build
