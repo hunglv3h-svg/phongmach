@@ -17,8 +17,9 @@ shutdown() {
 }
 trap shutdown SIGTERM SIGINT
 
-# BFF nền.
-pnpm --filter @phongmach/bff start &
+# BFF nền. Gọi thẳng node + tsx, KHÔNG qua pnpm: pnpm 12 lúc chạy tự tải binary pnpm và kiểm lockfile với
+# npm registry (~586 gói); mạng chậm là quá 60 giây chờ dưới đây và container dừng.
+(cd /app/services/bff && exec node --import tsx src/server.ts) &
 bff_pid=$!
 
 # Chờ /api/health sẵn sàng. Nếu BFF thoát (ví dụ chốt an toàn chặn), log rõ và thoát khác 0.

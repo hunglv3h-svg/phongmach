@@ -26,5 +26,7 @@ ENV HOST=127.0.0.1 \
     PORT=8110 \
     AUTH_MODE=demo
 
-# scripts.start = "tsx src/server.ts"
-CMD ["pnpm", "--filter", "@phongmach/bff", "start"]
+# Chạy thẳng tsx (như scripts.start), KHÔNG qua pnpm: pnpm 12 lúc chạy tự tải binary pnpm và kiểm lockfile với
+# npm registry, nên container khởi động chậm hoặc hỏng khi mạng chậm/mất.
+WORKDIR /app/services/bff
+CMD ["node", "--import", "tsx", "src/server.ts"]
