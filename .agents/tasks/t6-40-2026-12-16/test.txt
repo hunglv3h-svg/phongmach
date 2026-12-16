@@ -1,0 +1,152 @@
+$ node --test "scripts/*.test.mjs" "infra/medplum/*.test.mjs" && pnpm -r --workspace-concurrency=1 test
+TAP version 13
+# Subtest: chọn .env theo cổng của baseUrl
+ok 1 - chọn .env theo cổng của baseUrl
+  ---
+  duration_ms: 13.5157
+  type: 'test'
+  ...
+# Subtest: URL không ghi cổng: https là 443, http là 80
+ok 2 - URL không ghi cổng: https là 443, http là 80
+  ---
+  duration_ms: 23.0338
+  type: 'test'
+  ...
+# Subtest: biến môi trường thắng tệp
+ok 3 - biến môi trường thắng tệp
+  ---
+  duration_ms: 2.1479
+  type: 'test'
+  ...
+# Subtest: không có mật khẩu mặc định: stack cũ hay không tìm thấy đều báo lỗi
+ok 4 - không có mật khẩu mặc định: stack cũ hay không tìm thấy đều báo lỗi
+  ---
+  duration_ms: 5.7175
+  type: 'test'
+  ...
+# Subtest: bắt các dạng bí mật đã biết
+ok 5 - bắt các dạng bí mật đã biết
+  ---
+  duration_ms: 11.4891
+  type: 'test'
+  ...
+# Subtest: không bắt giá trị lấy từ môi trường, mã thường, hay dòng có chú thích cho phép
+ok 6 - không bắt giá trị lấy từ môi trường, mã thường, hay dòng có chú thích cho phép
+  ---
+  duration_ms: 4.0986
+  type: 'test'
+  ...
+# Subtest: báo đúng số dòng, không trả giá trị
+ok 7 - báo đúng số dòng, không trả giá trị
+  ---
+  duration_ms: 0.9578
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 464.5547
+Scope: 8 of 9 workspace projects
+$ vitest run
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/docs-evidence-go-1311-f77774/packages/fhir-vn-model
+
+
+ Test Files  1 passed (1)
+      Tests  54 passed (54)
+   Start at  19:02:01
+   Duration  1.50s (transform 46%, import 42%, tests 9%, worker 2%)
+
+$ vitest run
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/docs-evidence-go-1311-f77774/packages/catalogs
+
+
+ Test Files  1 passed (1)
+      Tests  16 passed (16)
+   Start at  19:02:04
+   Duration  1.81s (import 50%, transform 42%, tests 6%, worker 2%)
+
+$ vitest run
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/docs-evidence-go-1311-f77774/packages/rules
+
+
+ Test Files  1 passed (1)
+      Tests  28 passed (28)
+   Start at  19:02:08
+   Duration  1.85s (import 49%, transform 46%, tests 4%, worker 1%)
+
+$ vitest run
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/docs-evidence-go-1311-f77774/packages/clinical
+
+
+ Test Files  5 passed (5)
+      Tests  145 passed (145)
+   Start at  19:02:11
+   Duration  2.83s (transform 48%, import 40%, tests 11%, worker 1%)
+
+  Transform  transforming modules took 3.91s · 48% of tracked time, re-done on every run
+             persist transforms across runs with fsModuleCache: true
+             learn more: https://vitest.dev/guide/improving-performance#caching-between-reruns
+
+$ vitest run
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/docs-evidence-go-1311-f77774/packages/print
+
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  19:02:16
+   Duration  3.63s (import 68%, transform 28%, tests 3%, worker 1%)
+
+$ vitest run
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/docs-evidence-go-1311-f77774/packages/trial
+
+
+ Test Files  1 passed (1)
+      Tests  13 passed (13)
+   Start at  19:02:21
+   Duration  2.82s (import 50%, transform 43%, tests 6%, worker 1%)
+
+$ vitest run
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/docs-evidence-go-1311-f77774/apps/clinic-web
+
+
+ Test Files  22 passed (22)
+      Tests  297 passed (297)
+   Start at  19:02:27
+   Duration  43.91s (environment 69%, transform 12%, import 10%, tests 9%)
+
+    Isolate  22 workers spawned · ~7.75s startup each (spawn + environment, per file)
+             at least ~3.62s faster with isolate: false — reuses workers across files instead of one per file
+
+$ vitest run test/unit
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/docs-evidence-go-1311-f77774/services/bff
+
+(node:46356) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:29344) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:10156) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  18 passed (18)
+      Tests  215 passed (215)
+   Start at  19:03:13
+   Duration  9.64s (tests 34%, import 33%, transform 33%)
+
+  Transform  transforming modules took 25.40s · 33% of tracked time, re-done on every run
+             persist transforms across runs with fsModuleCache: true
+             learn more: https://vitest.dev/guide/improving-performance#caching-between-reruns
+
+exit=0

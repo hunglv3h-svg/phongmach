@@ -1,7 +1,7 @@
 // Kiểm kế hoạch của bài e2e 20 chu kỳ: cùng hạt giống thì cùng kế hoạch, và hạt giống nào cũng gây đủ các kiểu lỗi mà bài cần
 // (nếu không, một lần chạy "xanh" có thể chỉ vì hạt giống đó không đụng tới ca khó).
 import { describe as suite, expect, it } from 'vitest';
-import { ACTIONS, TEMPLATES, VITAL_GROUPS, WRITES, describe, makePlan, parseSeed } from './cycles-plan.mjs';
+import { ACTIONS, TEMPLATES, VITAL_GROUPS, WRITES, describe, makeBurstPlan, makePlan, parseSeed } from './cycles-plan.mjs';
 
 const SEEDS = [0, 1, 7, 12345, 20261113, 2 ** 32 - 1, ...Array.from({ length: 200 }, (_, i) => 1000 + i * 7919)];
 const SIGN = ACTIONS.length - 1;
@@ -91,5 +91,26 @@ suite('parseSeed', () => {
     expect(() => parseSeed('4294967296')).toThrow(/Hạt giống/);
     const picked = parseSeed(undefined);
     expect(Number.isInteger(picked) && picked >= 0 && picked < 2 ** 32).toBe(true);
+  });
+});
+
+suite('makeBurstPlan (T6-40)', () => {
+  it('ngắt mạng một lần trước thao tác đầu của chu kỳ 1, không bật lại trong chu kỳ nào, không gây lỗi nào khác', () => {
+    const plan = makeBurstPlan(777, 40);
+    expect(plan).toHaveLength(40);
+    expect(plan[0].cut).toBe(0);
+    for (const c of plan) {
+      expect(c.restore).toBeUndefined();
+      expect(c.crash).toBe(false);
+      expect('lost' in c || 'reload' in c).toBe(false);
+      if (c.index > 1) expect(c.cut).toBeUndefined();
+    }
+    expect(describe(plan[0])).toBe('ngắt trước "tạo bệnh nhân", mất mạng suốt chu kỳ');
+    expect(describe(plan[1])).toBe('mất mạng suốt chu kỳ');
+  });
+
+  it('cùng bệnh nhân và dữ liệu nhập như makePlan với cùng hạt giống', () => {
+    const strip = ({ patient, vitals, symptoms, template, extraDx, expect: want }) => ({ patient, vitals, symptoms, template, extraDx, want });
+    expect(makeBurstPlan(777, 40).map(strip)).toEqual(makePlan(777, 40).map(strip));
   });
 });

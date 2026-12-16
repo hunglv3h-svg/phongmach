@@ -4,6 +4,13 @@ import assert from 'node:assert/strict';
 import { isDeepStrictEqual } from 'node:util';
 
 /** Lỗi console được chờ đợi khi cố ý ngắt mạng hoặc cắt phản hồi. */
+/**
+ * Nhãn ngẫu nhiên 5 chữ cái thường cho tên bệnh nhân của bài e2e. Không dùng chữ số: một cụm toàn số đứng riêng trong ô tìm
+ * bị hiểu là đuôi số điện thoại (`classifyQuery`, nhánh `name+number`), nên tìm theo tên ra 0 kết quả
+ * (CI run 49814273176, `e2e:conflict` bước 10, nhãn base36 ra "56330").
+ */
+export const nameTag = (n = 5) => Array.from({ length: n }, () => String.fromCharCode(97 + Math.floor(Math.random() * 26))).join('');
+
 export const OFFLINE_ERRORS = /ERR_INTERNET_DISCONNECTED|ERR_FAILED|Failed to fetch|Failed to load resource/;
 
 /**

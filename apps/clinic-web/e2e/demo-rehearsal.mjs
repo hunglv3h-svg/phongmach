@@ -21,7 +21,7 @@ import { existsSync, mkdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { chromiumPath } from './browser.mjs';
-import { assertOneA5Page, device, eventually, lastPrintHtml, login as deviceLogin, prefetched, resetDemoQueue, session, setOffline, settle } from './offline-helpers.mjs';
+import { assertOneA5Page, device, eventually, lastPrintHtml, nameTag, login as deviceLogin, prefetched, resetDemoQueue, session, setOffline, settle } from './offline-helpers.mjs';
 
 const BASE = process.env.E2E_URL ?? 'http://127.0.0.1:4173';
 const shots = fileURLToPath(new URL('./screenshots/', import.meta.url));
@@ -61,7 +61,7 @@ const phase = (name) => {
 // Bật khi bước 0 đã xác nhận BASE là BFF riêng của lần diễn tập này và cặp phòng khám tạm của nó; mọi lần hủy hàng chờ đi sau đó.
 let guardPassed = false;
 const shot = (name) => page.screenshot({ path: `${shots}demo-${name}.png` });
-const tag = Math.random().toString(36).slice(2, 7);
+const tag = nameTag();
 const NEW_NAME = `Zq Diễn Tập ${tag}`;
 const SYMPTOMS = `Ho khan về đêm ${tag}`;
 const phone = `09${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`;
