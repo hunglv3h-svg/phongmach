@@ -98,3 +98,32 @@ Nhận xét:
 
 Hồi quy sau khi sửa: `pnpm e2e:cycles` đạt 14/14 (hạt giống 2452710423, 20 chu kỳ, 0 mất, 0 trùng; `cycles.txt`);
 `pnpm e2e` trên bản build (BFF 8122, preview 4185, `run-e2e.ps1`) đạt cả bốn bài, bài cuối 14/14 (`e2e.txt`).
+
+## 4. Bỏ bước đọc lại trong `complete` và đo trên Medplum riêng (duyệt 16/12/2026)
+
+Gộp `List` vào lô `signed` KHÔNG làm: Provenance và Task phải trỏ `List` bằng `urn:uuid:` trong một lô không nguyên tử (F11), mục `List`
+lỗi thì hai mục kia trỏ tới id không tồn tại và gửi lại không sửa được. Chỉ làm bước an toàn: `completeVisit` dựng phản hồi bằng
+`completedVisit` từ chính các bản ghi Medplum trả về khi ghi (cùng `toVisitSummary`), thiếu bản ghi nào thì đọc lại như trước.
+Bài tích hợp `clinical.test.ts` so phản hồi dựng sẵn với phản hồi đọc lại (lần gửi lại); đột biến 3/3 đỏ (`mutations-bff.txt`).
+
+Medplum riêng `phongmach-medplum-syncpar` (cổng 8403, `start-medplum.ps1`, volume mới), cùng máy, máy vẫn có container ttchgis chạy.
+Sau khi rebase lên `origin/feat/t6-40` mới (đã gộp `main`):
+
+| Lần | Hạt giống | Đồng bộ | Kết quả | `complete` trung vị | Tổng phục vụ lời ghi |
+|---|---|---|---|---|---|
+| 1 | 1784359176 | **11,1 s** | ✓ 14/14 | 582 ms | 40,7 s |
+| 2 | 1943516678 | **15,2 s** | ✓ 14/14 | 806 ms | 55,8 s |
+| 3 | 2543424143 | **10,0 s** | ✓ 14/14 | 524 ms | 36,6 s |
+
+Cả 3 lần: 200 lời ghi, 0 gửi lại, 0 phản hồi 503 và 429, 0 mất, 0 trùng (`final-burst-run*.txt`, `final-run*-bff-timing.txt`).
+Trước khi rebase cũng 3 lần 11,3 / 16,4 / 10,5 s (`private-burst-run*.txt`).
+
+Đối chứng mã cũ (gửi tuần tự, mã ở `25fc221`) trên cùng stack riêng: **24,7 s**, đạt 14/14 (hạt giống 3120868955,
+`private-baseline-sequential.txt`). Nghĩa là: trên Medplum sạch, mã cũ đã dưới 60 s; mức 115–203 s ở T6-40 chủ yếu do Medplum dùng chung
+8103 (dữ liệu tích lũy, nhiều phiên dùng cùng lúc, lỗi ghi AuditEvent liên tục trong log). SYNC-PAR rút thêm khoảng 2 lần (24,7 → 10–15 s).
+
+Hồi quy trên mã đã rebase (Medplum dùng chung 8103): `pnpm e2e:cycles` 14/14 (hạt giống 4204611069, `cycles.txt`); `pnpm e2e`
+13/13, 30/30, 18/18, 14/14 (`e2e.txt`); `pnpm typecheck`, `pnpm test` xanh; đột biến bộ lập lịch 6/6 đỏ.
+
+Còn mở: `send` trong trình duyệt không có thời hạn (lời ghi treo ở máy chủ làm đồng bộ đứng mãi, có từ trước); Medplum 8103 chậm hơn stack
+sạch khoảng 5–10 lần, chưa rõ nguyên nhân.

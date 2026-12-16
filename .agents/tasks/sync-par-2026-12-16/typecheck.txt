@@ -11,8 +11,8 @@ packages/trial typecheck$ tsc -p tsconfig.json
 packages/print typecheck$ tsc -p tsconfig.json
 packages/print typecheck: Done
 packages/trial typecheck: Done
-apps/clinic-web typecheck$ tsc -p tsconfig.json
 services/bff typecheck$ tsc -p tsconfig.json
+apps/clinic-web typecheck$ tsc -p tsconfig.json
 services/bff typecheck: Done
 apps/clinic-web typecheck: Done
 exit=0
