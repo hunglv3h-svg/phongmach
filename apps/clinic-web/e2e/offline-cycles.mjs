@@ -16,23 +16,31 @@
 //   pnpm e2e:cycles                         (ở gốc kho: tự tạo phòng khám thử, BFF 8111, bản build 4174; xem infra/e2e-cycles.mjs)
 //   E2E_SEED=<số> pnpm e2e:cycles           chạy lại đúng kế hoạch của một lần chạy cũ
 //   E2E_CYCLES=100 pnpm e2e:cycles          số chu kỳ khác (T6)
+//
+// Chế độ đo dồn (T6-40, vế "đồng bộ 40 ca ≤ 60 giây" của T6): E2E_BURST=1, chạy bằng `pnpm e2e:burst` ở gốc kho. Máy mất mạng từ đầu,
+// làm hết E2E_CYCLES lượt khám (mặc định 40) lúc mất mạng, rồi bật mạng MỘT lần; đo từ lúc bật mạng tới lúc chỉ báo đồng bộ ghi
+// 0 mục chờ, 0 mục cần xử lý và mọi mục trong IndexedDB đã xong. Kế hoạch: makeBurstPlan (cùng dữ liệu nhập như bài chu kỳ).
+// Phần đếm cuối bài giữ nguyên (0 mất, 0 trùng); thêm một bước kiểm thời gian đồng bộ ≤ BURST_LIMIT_S giây (mặc định 60).
 import { mkdirSync, readFileSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { chromiumPath } from './browser.mjs';
-import { ACTIONS, EXTRA_DX, WRITES, describe, makePlan, parseSeed } from './cycles-plan.mjs';
+import { ACTIONS, EXTRA_DX, WRITES, describe, makeBurstPlan, makePlan, parseSeed } from './cycles-plan.mjs';
 import { device, eventually, login, rawLocalDump, settle } from './offline-helpers.mjs';
 
 const BASE = process.env.E2E_URL ?? 'http://127.0.0.1:4174';
 const MEDPLUM = (process.env.MEDPLUM_URL ?? 'http://localhost:8103').replace(/\/$/, '');
 const TENANTS_FILE = process.env.CYCLES_TENANTS_FILE ?? fileURLToPath(new URL('../../../services/bff/.data/e2e-cycles/tenants.json', import.meta.url));
-const CYCLES = Number(process.env.E2E_CYCLES ?? 20);
+const BURST = process.env.E2E_BURST === '1';
+const BURST_LIMIT_S = Number(process.env.BURST_LIMIT_S ?? 60);
+const CYCLES = Number(process.env.E2E_CYCLES ?? (BURST ? 40 : 20));
 const SEED = parseSeed(process.env.E2E_SEED);
 /**
  * Bộ máy đồng bộ chờ gửi lại tối đa 60 giây và chạy định kỳ mỗi 30 giây: chờ máy chủ nhận tối đa chừng này.
  * E2E_SYNC_WAIT_MS rút ngắn hạn chờ khi cố ý làm hỏng mã để thử chính bài này (đột biến), cho lần chạy đỏ khỏi kéo dài.
  */
-const SYNC_WAIT_MS = Number(process.env.E2E_SYNC_WAIT_MS ?? 100_000);
+// Đo dồn chờ lâu hơn hẳn ngưỡng 60 giây, để không đạt thì vẫn có con số thật thay vì một lần hết giờ.
+const SYNC_WAIT_MS = Number(process.env.E2E_SYNC_WAIT_MS ?? (BURST ? 600_000 : 100_000));
 const shots = fileURLToPath(new URL('./screenshots/', import.meta.url));
 mkdirSync(shots, { recursive: true });
 
@@ -42,9 +50,11 @@ const SYS = { prescription: 'urn:phongmach:ma-don-noi-bo', visitCode: 'urn:phong
 const CLINICAL_WORDS = ['Amoxicillin', 'Paracetamol', 'Cetirizin', 'Acetylcystein', 'Omeprazol', 'Domperidon', 'Racecadotril', 'J02.9', 'J06.9', 'J20.9', 'K29.7'];
 
 if (!Number.isInteger(CYCLES) || CYCLES < 1) throw new Error(`E2E_CYCLES phải là số nguyên dương, đang là "${process.env.E2E_CYCLES}"`);
-const plan = makePlan(SEED, CYCLES);
+const plan = (BURST ? makeBurstPlan : makePlan)(SEED, CYCLES);
 const pad = (n) => String(n).padStart(String(CYCLES).length, '0');
-console.log(`Hạt giống: ${SEED} · ${CYCLES} chu kỳ · chạy lại đúng như cũ: E2E_SEED=${SEED}${CYCLES === 20 ? '' : ` E2E_CYCLES=${CYCLES}`} pnpm e2e:cycles`);
+console.log(BURST
+  ? `Đo dồn T6-40 · hạt giống: ${SEED} · ${CYCLES} lượt khám lúc mất mạng · chạy lại đúng như cũ: E2E_SEED=${SEED}${CYCLES === 40 ? '' : ` E2E_CYCLES=${CYCLES}`} pnpm e2e:burst`
+  : `Hạt giống: ${SEED} · ${CYCLES} chu kỳ · chạy lại đúng như cũ: E2E_SEED=${SEED}${CYCLES === 20 ? '' : ` E2E_CYCLES=${CYCLES}`} pnpm e2e:cycles`);
 
 // ---------------------------------------------------------------------------------------------- máy chủ (tài khoản máy)
 
@@ -186,6 +196,8 @@ async function recover(c) {
   await c.run.unroute?.();
   onPrinted = undefined;
   await crashAndReopen();
+  // Đo dồn: đăng nhập lại cần mạng; ngắt lại ngay để các lượt sau vẫn làm lúc mất mạng (lần chạy này đã đỏ vì chu kỳ hỏng).
+  if (BURST) await cut();
 }
 
 async function assertNoPlaintext(upTo, when) {
@@ -349,6 +361,12 @@ async function runCycle(c) {
     await STEPS[action](c);
     if (action === c.reload) await reloadOffline(c);
   }
+  // Đo dồn: chu kỳ kết thúc lúc vẫn mất mạng, máy chủ chưa thể có gì; chờ ở cuối bài.
+  if (BURST) {
+    const back = page().getByTestId('back-to-queue');
+    if (await back.count()) await back.click();
+    return;
+  }
   // Chờ theo kết quả trên máy chủ. Quá hạn thì ghi lại và đi tiếp: phần đếm cuối bài sẽ cho biết thiếu gì.
   const from = Date.now();
   try {
@@ -392,7 +410,7 @@ try {
     const notes = [
       `số ${String(c.run.number).padStart(3, '0')}${c.run.tentative ? ' (tạm)' : ''}`,
       `đơn ${print?.code}${print?.offline ? ' in từ máy' : ''}`,
-      c.run.syncedMs !== undefined ? `máy chủ nhận sau ${(c.run.syncedMs / 1000).toFixed(1)} giây` : 'MÁY CHỦ CHƯA NHẬN',
+      ...(BURST ? [] : [c.run.syncedMs !== undefined ? `máy chủ nhận sau ${(c.run.syncedMs / 1000).toFixed(1)} giây` : 'MÁY CHỦ CHƯA NHẬN']),
       ...(c.run.signRefused.length ? [`"Ký & In" bị từ chối ${c.run.signRefused.length} lần trước khi in`] : []),
       ...(queueLooks.some((q) => q.cycle === c.index && q.rows !== 1) ? ['HÀNG CHỜ HIỆN HƠN MỘT DÒNG CHO LƯỢT KHÁM NÀY'] : []),
       ...(c.run.queueClickRetries ? [`nút mở hồ sơ phải thử lại ${c.run.queueClickRetries} lần (dòng hàng chờ dựng lại)`] : []),
@@ -404,13 +422,42 @@ try {
   console.log(`\nĐã chạy trọn ${whole.length}/${CYCLES} chu kỳ trong ${((Date.now() - started) / 1000).toFixed(0)} giây. Kiểm cuối bài:`);
 
   // ============================================================ Có mạng, chờ hàng đợi trên máy gửi hết (kể cả các mục ghi nhận in)
+  // Đo dồn: đếm mục chờ trên máy ngay trước khi bật mạng, rồi đếm mọi yêu cầu ghi và mọi phản hồi 503/429 của /api từ lúc bật mạng.
+  const burst = { pendingOps: 0, writes: 0, status503: 0, status429: 0, ms: undefined };
+  if (BURST) {
+    burst.pendingOps = (await rawLocalDump(page())).ops.filter((o) => o.status !== 'done').length;
+    const api = (url) => new URL(url).pathname.startsWith('/api/');
+    d.context.on('request', (r) => {
+      if (api(r.url()) && r.method() !== 'GET') burst.writes += 1;
+    });
+    d.context.on('response', (r) => {
+      if (!api(r.url())) return;
+      if (r.status() === 503) burst.status503 += 1;
+      if (r.status() === 429) burst.status429 += 1;
+    });
+    await assertNoPlaintext(plan.at(-1), 'trước khi bật lại mạng (đo dồn)');
+  }
+  const syncStarted = Date.now();
   await d.context.setOffline(false);
+  offlineNow = false;
   await d.context.unrouteAll({ behavior: 'ignoreErrors' }).catch(() => {});
   let local = { ops: [], rows: {} };
-  const drained = await eventually(async () => (local = await rawLocalDump(page())).ops.every((o) => o.status === 'done'), 'hàng đợi trên máy gửi hết', SYNC_WAIT_MS).then(() => true, () => false);
+  const synced = async () => {
+    if (!(local = await rawLocalDump(page())).ops.every((o) => o.status === 'done')) return false;
+    if (!BURST) return true;
+    const s = await page().getByTestId('sync-status').evaluate((e) => ({ pending: e.dataset.pending, attention: e.dataset.attention }));
+    return s.pending === '0' && s.attention === '0';
+  };
+  const drained = await eventually(synced, 'hàng đợi trên máy gửi hết', SYNC_WAIT_MS).then(() => true, () => false);
+  if (BURST && drained) burst.ms = Date.now() - syncStarted;
 
   // ============================================================ Đếm bằng tài khoản máy của phòng khám thử
-  check(`cả ${CYCLES} chu kỳ chạy hết, và sau mỗi chu kỳ máy chủ có lượt khám hoàn tất trong ${SYNC_WAIT_MS / 1000} giây kể từ khi có mạng`, [...cycleFailures, ...(ran.length < CYCLES ? [`chỉ chạy được ${ran.length}/${CYCLES} chu kỳ`] : [])]);
+  if (BURST) {
+    const sec = burst.ms === undefined ? `chưa xong sau ${SYNC_WAIT_MS / 1000}` : (burst.ms / 1000).toFixed(1);
+    console.log(`      đo dồn: ${burst.pendingOps} mục chờ trên máy lúc bật mạng; đồng bộ ${sec} giây; ${burst.writes} yêu cầu ghi tới /api (gửi lại ${Math.max(0, burst.writes - burst.pendingOps)} = số yêu cầu ghi − số mục chờ); ${burst.status503} phản hồi 503, ${burst.status429} phản hồi 429`);
+    check(`đồng bộ dồn ${CYCLES} lượt khám xong trong ≤ ${BURST_LIMIT_S} giây kể từ khi bật mạng (chỉ báo 0 mục chờ, 0 cần xử lý, mọi mục trên máy đã xong): ${sec} giây`, burst.ms !== undefined && burst.ms <= BURST_LIMIT_S * 1000 ? [] : [`đo được ${sec} giây, ngưỡng ${BURST_LIMIT_S} giây`]);
+  }
+  check(`cả ${CYCLES} chu kỳ chạy hết${BURST ? '' : `, và sau mỗi chu kỳ máy chủ có lượt khám hoàn tất trong ${SYNC_WAIT_MS / 1000} giây kể từ khi có mạng`}`, [...cycleFailures, ...(ran.length < CYCLES ? [`chỉ chạy được ${ran.length}/${CYCLES} chu kỳ`] : [])]);
 
   // OFF-8: "Ký & In" lúc ứng dụng coi là có mạng mà máy chủ chưa nhận ngay phải in ngay (ký khi mất mạng) hoặc để C1 đẩy đi,
   // KHÔNG còn báo chưa ký được rồi phải bấm lại. Đồng hồ máy khách và máy chủ cùng ngày nên hàng rào ngày A-1 không chặn ca nào.
@@ -503,7 +550,7 @@ try {
 
   // ============================================================ Bài có thật sự gây đủ các lỗi đã định không
   const planned = { lost: whole.filter((c) => c.lost !== undefined), reload: whole.filter((c) => c.reload !== undefined), crash: whole.filter((c) => c.crash) };
-  check(
+  if (!BURST) check(
     `${whole.length} lần ngắt và khôi phục mạng; mất phản hồi ${planned.lost.length} lần (${WRITES.map((a) => `${ACTIONS[a]} ${planned.lost.filter((c) => c.lost === a).length}`).join(', ')}); tải lại trang khi mất mạng ${planned.reload.length} lần; máy sập lúc in ${planned.crash.length} lần: mọi lỗi đã định đều thật sự xảy ra`,
     [
       ...planned.lost.filter((c) => c.run.lost !== 1).map((c) => `chu kỳ ${pad(c.index)}: phản hồi của "${ACTIONS[c.lost]}" bị cắt ${c.run.lost} lần, cần 1`),
@@ -530,11 +577,13 @@ try {
   const retried = ran.filter((c) => c.run.queueClickRetries);
   if (retried.length) console.log(`Nút mở hồ sơ trên hàng chờ phải thử bấm lại (dòng bị dựng lại trong lúc hàng đợi đồng bộ chạy) ở ${retried.length} chu kỳ: ${retried.map((c) => `${pad(c.index)} (${c.run.queueClickRetries} lần)`).join(', ')}.`);
   if (failed) {
-    console.error(`\n✗ M0-2 KHÔNG đạt với hạt giống ${SEED}: ${failed}/${step} bước kiểm sai.`);
+    console.error(`\n✗ ${BURST ? 'T6-40' : 'M0-2'} KHÔNG đạt với hạt giống ${SEED}: ${failed}/${step} bước kiểm sai.`);
     await page().screenshot({ path: `${shots}FAILED-cycles-end.png` }).catch(() => {});
     process.exitCode = 1;
   } else {
-    console.log(`\nĐạt ${step}/${step}. M0-2 với hạt giống ${SEED}: ${CYCLES} chu kỳ ngắt và khôi phục mạng, 0 bản ghi mất, 0 bản ghi trùng.`);
+    console.log(BURST
+      ? `\nĐạt ${step}/${step}. T6-40 với hạt giống ${SEED}: ${CYCLES} lượt khám làm lúc mất mạng đồng bộ xong sau ${(burst.ms / 1000).toFixed(1)} giây, 0 bản ghi mất, 0 bản ghi trùng.`
+      : `\nĐạt ${step}/${step}. M0-2 với hạt giống ${SEED}: ${CYCLES} chu kỳ ngắt và khôi phục mạng, 0 bản ghi mất, 0 bản ghi trùng.`);
   }
 } catch (err) {
   await page().screenshot({ path: `${shots}FAILED-cycles.png` }).catch(() => {});
