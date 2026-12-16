@@ -1517,6 +1517,7 @@ Cập nhật 11/12/2026, đối chiếu bằng `gh pr list --state all` và `git
 | T-EGR | Kiểm soát kết nối ra ngoài (egress) | M1-S1 | — | ⏳ | | |
 | T-TEN | Cấp phòng khám đầy đủ | M1-S1 | — | ✅ DONE | #32 | 07/12/2026 (`9b86ed0`) |
 | T-IDEM-2a | Phần nhỏ còn lại sau PR #14 (429, "Mất mạng" khi 5xx, log) | M1-S1 | PR #30 | 🚧 #31 đã merge vào nhánh của #30 ngày 07/12, chưa vào `main`; vào cùng #30 | #31 qua #30 | |
+| PR30-NITS | Ba điểm nhỏ của review PR #30: báo số thật khi máy chủ đã có lượt khám, gửi lại theo Retry-After của 503 `busy`, không giải mã hàng đợi khi không còn mục cấp số | M1-S1 | — | 🔍 Chờ duyệt | #41 | |
 | T-IAC | Hạ tầng dạng mã, staging dựng lại < 1 giờ | M1-S1 | Q10, Q16 | 🚧 | | |
 | T-CONSENT | Đồng ý xử lý dữ liệu, xuất/xóa theo yêu cầu | M1-S1 | T-LEGAL (văn bản đồng ý) | 🚧 | | |
 | T-MIG | Nhập dữ liệu từ Excel và phần mềm cũ | M1-S1 → S5 | Tệp mẫu của phòng khám pilot | 🚧 | | |
