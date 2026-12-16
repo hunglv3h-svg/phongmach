@@ -198,6 +198,7 @@ pnpm test                                       # đơn vị: danh mục, quy t�
 pnpm --filter @phongmach/bff test:integration   # BFF với Medplum thật (cần stack đang chạy)
 pnpm e2e                                        # Chromium thật, 13 + 26 + 16 + 14 bước (hai bài cuối ngắt mạng thật, bài cuối dùng hai máy); cần stack + seed + BFF + web đang chạy
 pnpm e2e:cycles                                 # M0-2: 20 chu kỳ ngắt và khôi phục mạng, đếm 0 mất, 0 trùng; chỉ cần stack đang chạy (tự dựng phần còn lại)
+pnpm e2e:burst                                  # T6-40: 40 lượt khám lúc mất mạng, bật mạng một lần, đo thời gian đồng bộ (ngưỡng 60 giây), đếm 0 mất, 0 trùng
 pnpm trial:rehearsal                            # diễn tập kỹ thuật của phiên thử M0-1 trên một phòng khám diễn tập mới; chỉ cần stack đang chạy
 pnpm demo:rehearsal                             # M0-6: diễn tập tự động đi hết 7 nhịp kịch bản 5.3 trên BẢN BUILD (vite preview, http://127.0.0.1:4173); tự nạp hai phòng khám demo mới + BFF riêng ở cổng 8114, ASSERT từng nhịp, thoát mã khác 0 nếu một nhịp hỏng; chỉ cần stack Medplum đang chạy (mất ~3 phút, phần lớn là nạp dữ liệu)
 ```
@@ -207,6 +208,7 @@ e2e mặc định mở `http://127.0.0.1:5173`; giao diện ở cổng khác th�
 
 `pnpm e2e:cycles` (tiêu chí M0-2) không nằm trong `pnpm e2e` vì nó không dùng BFF và giao diện demo: `infra/e2e-cycles.mjs` tạo một phòng khám thử mới, build giao diện, chạy một BFF riêng ở cổng 8111 và bản build ở cổng 4174 (cần service worker để tải lại trang khi mất mạng), chạy bài `apps/clinic-web/e2e/offline-cycles.mjs` rồi dừng hai tiến trình đó. Nó không đụng hai phòng khám demo, và chạy được trong lúc BFF và giao diện demo đang chạy. Mỗi chu kỳ một bệnh nhân mới đi hết đường (tạo, cấp số, gọi vào khám, khám, ký và in) qua một lần ngắt và một lần khôi phục mạng, kèm mất phản hồi, tải lại trang khi mất mạng và máy sập đúng lúc in; cuối bài đếm bản ghi bằng tài khoản máy của phòng khám thử.
 
+- `pnpm e2e:burst` (T6-40, vế "đồng bộ 40 ca ≤ 60 giây" của T6) dùng cùng khung và cùng cổng, tham số `--burst`: máy mất mạng từ đầu, làm hết 40 lượt khám (`E2E_CYCLES` đổi số lượt), rồi bật mạng một lần. Bài in thời gian đồng bộ (từ lúc bật mạng tới lúc chỉ báo ghi 0 mục chờ, 0 mục cần xử lý), số yêu cầu ghi và số gửi lại, số phản hồi 503 và 429, rồi đếm bản ghi như bài chu kỳ. Quá 60 giây (`BURST_LIMIT_S`) thì bài đỏ nhưng vẫn in con số.
 - Bài in hạt giống ở dòng đầu. Chạy lại đúng một lần chạy cũ: `E2E_SEED=<số> pnpm e2e:cycles`. Số chu kỳ khác: `E2E_CYCLES=100` (T6 đầy đủ — **đã chạy xanh 100/100, 0 mất/trùng, 0 kết quả 429** sau khi nâng hạn mức phòng khám thử ở T-QUOTA; xem `docs/ke-hoach-trien-khai.md` mục 8).
 - Cổng 8111 hoặc 4174 đang bị giữ thì script dừng và báo; đổi bằng `CYCLES_BFF_PORT`, `CYCLES_WEB_PORT`. Đã build sẵn thì `CYCLES_SKIP_BUILD=1`.
 - Tệp phòng khám tạm, nhật ký và log của lần chạy nằm ở `services/bff/.data/e2e-cycles/` (đã gitignore). Mỗi lần chạy để lại một Project thử trong Medplum.

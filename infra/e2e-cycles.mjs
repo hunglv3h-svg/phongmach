@@ -9,6 +9,8 @@
 //   pnpm e2e:cycles                      (cần stack Medplum đang chạy; không cần BFF hay giao diện demo)
 //   E2E_SEED=12345 pnpm e2e:cycles       chạy lại đúng một lần chạy cũ (hạt giống in ở đầu bài)
 //   E2E_CYCLES=100 pnpm e2e:cycles       số chu kỳ khác (T6)
+//   pnpm e2e:burst                       đo dồn T6-40: 40 lượt khám lúc mất mạng, bật mạng một lần, đo thời gian đồng bộ
+//                                        (cùng khung này, tham số --burst; E2E_SEED, E2E_CYCLES dùng như trên)
 //
 // Biến môi trường khác: CYCLES_BFF_PORT (8111), CYCLES_WEB_PORT (4174), MEDPLUM_URL, CHROMIUM_PATH.
 import { spawn, spawnSync } from 'node:child_process';
@@ -26,6 +28,8 @@ const WEB_PORT = Number(process.env.CYCLES_WEB_PORT ?? 4174);
 const BFF = `http://127.0.0.1:${BFF_PORT}`;
 const WEB = `http://127.0.0.1:${WEB_PORT}`;
 const TENANTS_FILE = join(WORK, 'tenants.json');
+const BURST = process.argv.includes('--burst');
+const NAME = BURST ? 'bài đo dồn T6-40' : 'bài chu kỳ ngắt mạng';
 // pnpm trên Windows là tệp .cmd: phải gọi qua shell. Hai tiến trình chạy lâu thì gọi thẳng node (một tiến trình, dừng gọn trên mọi hệ điều hành).
 const SHELL = process.platform === 'win32';
 
@@ -107,9 +111,9 @@ await ready(`${WEB}/`, web, 'bản build của giao diện');
 say(`BFF ${BFF} và giao diện ${WEB} sẵn sàng: ${seconds(started)} (log: ${WORK})`);
 
 const testStarted = Date.now();
-const test = spawn(process.execPath, [join(WEB_DIR, 'e2e', 'offline-cycles.mjs')], { cwd: WEB_DIR, env: { ...process.env, E2E_URL: WEB, CYCLES_TENANTS_FILE: TENANTS_FILE }, stdio: 'inherit' });
+const test = spawn(process.execPath, [join(WEB_DIR, 'e2e', 'offline-cycles.mjs')], { cwd: WEB_DIR, env: { ...process.env, E2E_URL: WEB, CYCLES_TENANTS_FILE: TENANTS_FILE, ...(BURST ? { E2E_BURST: '1' } : {}) }, stdio: 'inherit' });
 children.push(test);
 const code = await new Promise((resolve) => test.on('exit', (c) => resolve(c ?? 1)));
-say(`bài 20 chu kỳ: ${seconds(testStarted)}; cả lần chạy: ${seconds(total)}`);
+say(`${NAME}: ${seconds(testStarted)}; cả lần chạy: ${seconds(total)}`);
 if (code !== 0) fail(`bài kiểm thử đỏ (mã ${code}); log của BFF và giao diện ở ${WORK}`);
 stopAll();

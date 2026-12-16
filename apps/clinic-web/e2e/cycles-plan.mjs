@@ -138,8 +138,18 @@ export function makePlan(seed, cycles) {
   return plan;
 }
 
+/**
+ * Kế hoạch cho bài đo dồn (vế "đồng bộ 40 ca ≤ 60 giây" của T6, T6-40): cùng bệnh nhân và dữ liệu nhập như `makePlan`, nhưng
+ * ngắt mạng một lần trước thao tác đầu của chu kỳ 1 và không bật lại trong chu kỳ nào (`restore` = undefined): mọi lượt khám làm
+ * hết lúc mất mạng, dồn lại trên máy, rồi mới bật mạng một lần. Không mất phản hồi, không tải lại trang, không sập máy: chỉ đo đồng bộ dồn.
+ */
+export function makeBurstPlan(seed, cycles) {
+  return makePlan(seed, cycles).map(({ lost, reload, ...c }, i) => ({ ...c, cut: i === 0 ? 0 : undefined, restore: undefined, crash: false }));
+}
+
 /** Một dòng mô tả kế hoạch của một chu kỳ, để in ra và đối chiếu khi chạy lại. */
 export function describe(c) {
+  if (c.restore === undefined) return c.cut === undefined ? 'mất mạng suốt chu kỳ' : `ngắt trước "${ACTIONS[c.cut]}", mất mạng suốt chu kỳ`;
   const parts = [`ngắt trước "${ACTIONS[c.cut]}", bật lại ${c.restore < ACTIONS.length ? `trước "${ACTIONS[c.restore]}"` : 'sau khi ký'}`];
   if (c.lost !== undefined) parts.push(`mất phản hồi ở "${ACTIONS[c.lost]}"`);
   if (c.reload !== undefined) parts.push(`tải lại trang sau "${ACTIONS[c.reload]}"`);
