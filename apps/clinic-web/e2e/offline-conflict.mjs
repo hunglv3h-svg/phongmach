@@ -13,7 +13,7 @@ import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { chromiumPath } from './browser.mjs';
-import { device, eventually, eventuallyEqual, lastPrintHtml, login, prefetched, printFrames, rawLocalDump, resetDemoQueue, session, setOffline, staysEqual } from './offline-helpers.mjs';
+import { device, eventually, eventuallyEqual, lastPrintHtml, nameTag, login, prefetched, printFrames, rawLocalDump, resetDemoQueue, session, setOffline, staysEqual } from './offline-helpers.mjs';
 
 const BASE = process.env.E2E_URL ?? 'http://127.0.0.1:5173';
 const shots = fileURLToPath(new URL('./screenshots/', import.meta.url));
@@ -32,7 +32,7 @@ async function newDevice(name) {
 
 let step = 0;
 const ok = (msg) => console.log(`✓ ${String(++step).padStart(2)}. ${msg}`);
-const tag = Math.random().toString(36).slice(2, 7);
+const tag = nameTag();
 const CONFLICT_NAME = `Zq Xung Đột ${tag}`;
 const ALLERGY_NAME = `Zq Dị Ứng ${tag}`;
 const SYMPTOMS = `Đau họng ba ngày ${tag}`;

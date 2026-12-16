@@ -3,7 +3,20 @@
 // đồng bộ còn vẽ 3 dòng; đọc một lần thì đỏ, chờ bằng eventuallyEqual thì xanh.
 import { AssertionError } from 'node:assert';
 import { describe, expect, it } from 'vitest';
-import { eventuallyEqual, settle, staysEqual } from './offline-helpers.mjs';
+import { eventuallyEqual, nameTag, settle, staysEqual } from './offline-helpers.mjs';
+import { classifyQuery } from '@phongmach/fhir-vn-model';
+
+describe('nameTag', () => {
+  it('chỉ có chữ cái, nên "Zq … <nhãn>" luôn được tìm theo tên, không thành đuôi số (CI run 49814273176)', () => {
+    for (let i = 0; i < 500; i++) {
+      const tag = nameTag();
+      expect(tag).toMatch(/^[a-z]{5}$/);
+      expect(classifyQuery(`Zq Dị Ứng ${tag}`).kind).toBe('name');
+    }
+    // Ca hỏng cũ: nhãn base36 toàn số làm cả chuỗi thành tên + số.
+    expect(classifyQuery('Zq Dị Ứng 56330').kind).not.toBe('name');
+  });
+});
 
 /** Hàm đọc giả: lần đọc thứ i (tính từ 0) trả `values[i]`, hết mảng thì giữ giá trị cuối. Đếm số lần đọc ở `reads`. */
 function sequence(values) {

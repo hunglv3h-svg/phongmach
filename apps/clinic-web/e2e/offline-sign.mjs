@@ -12,7 +12,7 @@ import { mkdirSync } from 'node:fs';
 import { fileURLToPath } from 'node:url';
 import { chromium } from 'playwright-core';
 import { chromiumPath } from './browser.mjs';
-import { OFFLINE_ERRORS, assertOneA5Page, device, eventually, lastPrintHtml, login, prefetched, rawLocalDump, resetDemoQueue, session, setOffline, settle } from './offline-helpers.mjs';
+import { OFFLINE_ERRORS, assertOneA5Page, device, eventually, lastPrintHtml, nameTag, login, prefetched, rawLocalDump, resetDemoQueue, session, setOffline, settle } from './offline-helpers.mjs';
 
 const BASE = process.env.E2E_URL ?? 'http://127.0.0.1:5173';
 const shots = fileURLToPath(new URL('./screenshots/', import.meta.url));
@@ -28,7 +28,7 @@ const { context, page } = d;
 let step = 0;
 const ok = (msg) => console.log(`✓ ${String(++step).padStart(2)}. ${msg}`);
 const shot = (name) => page.screenshot({ path: `${shots}${name}.png` });
-const tag = Math.random().toString(36).slice(2, 7);
+const tag = nameTag();
 const NEW_NAME = `Zq Ngoại Tuyến ${tag}`;
 const KEEP_NAME = `Zq Giữ Lại ${tag}`;
 const ONE_NAME = `Zq Một Dòng ${tag}`;
