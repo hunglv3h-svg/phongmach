@@ -1745,8 +1745,8 @@ async function seedClinical(file: TenantsFile, spec: ClinicSpec, store: MedplumC
   // Kẹp HAI ĐẦU (review finding 8): sàn là 00:05 giờ VN của ngày hôm nay (nếu seed chạy lúc 00:30 thì
   // `now − 55 phút` rơi sang ngày hôm trước và listQueue(vnDay(now)) không thấy lượt đó), trần là `now`
   // (nếu seed chạy lúc 00:02 thì sàn lại ở tương lai và hàng chờ hiện "chờ −3 phút").
-  // Lượt "đã xong" còn kẹp cả giờ KÝ ≤ now (todayDoneTimes trong seed-today.ts): ký ở tương lai thì Task gửi cổng
-  // chưa đến hạn và "Đơn chưa gửi được" không trống.
+  // Lượt "đã xong" còn kẹp cả giờ KÝ ≤ now (todayDoneTimes trong seed-today.ts) để giờ "Ký lúc" không ở tương lai.
+  // (Task gửi cổng mới không có `nextAttempt` nên đến hạn ngay theo giờ máy chủ, dù giờ ký ở đâu.)
   const clamp = (ms: number, lower: number): Date => new Date(Math.min(Math.max(ms, lower), now.getTime()));
   const counts = { waiting: 0, inExam: 0, done: 0 };
   for (const [i, t] of spec.today.entries()) {

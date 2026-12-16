@@ -40,7 +40,8 @@ export function buildSendTask(ctx: { listRef: string; patientId: string; localCo
     for: { reference: `Patient/${ctx.patientId}` },
     authoredOn: ctx.now.toISOString(),
     // Không đặt mốc gửi: việc mới đến hạn ngay theo giờ máy chủ. `ctx.now` là giờ ký, có thể ở tương lai (giờ máy khách khi ký
-    // lúc mất mạng, nhanh tới CLIENT_CLOCK_SKEW_MS; seed chạy lúc 0h), và dùng nó làm mốc thì đơn nằm "Đã ký" tới giờ đó.
+    // lúc mất mạng trên máy có đồng hồ chạy nhanh, không giới hạn bao xa: CLIENT_CLOCK_SKEW_MS chỉ quyết định có tính số đo hay
+    // không), và dùng nó làm mốc thì đơn nằm "Đã ký" tới giờ đó. Giờ ký vẫn giữ ở `authoredOn`.
     extension: [{ url: EXTENSIONS.attempts, valueInteger: 0 }],
   };
 }
