@@ -1,0 +1,51 @@
+diff --git a/services/bff/src/medplum.ts b/services/bff/src/medplum.ts
+index d2c01c4..a136f03 100644
+--- a/services/bff/src/medplum.ts
++++ b/services/bff/src/medplum.ts
+@@ -417,8 +417,10 @@ export class MedplumClinicStore implements ClinicStore {
+   }
+ 
+   async completeVisit(cmd: CompleteCommand): Promise<CompleteResult> {
++    const __t0 = performance.now(); let __t = __t0; const __st: Record<string, number> = {}; const lap = (k: string) => { const n = performance.now(); __st[k] = Math.round(n - __t); __t = n; };
++    try {
+     const enc = await this.readOrUndefined('Encounter', cmd.encounterId);
+-    if (!enc) return { kind: 'not-found' };
++    lap('read'); if (!enc) return { kind: 'not-found' };
+     if (wasCompletedBy(enc, cmd.clientUuid)) {
+       // Gửi lại sau khi đã thành công (mất mạng giữa chừng, bấm hai lần): trả về kết quả cũ, không ghi gì thêm.
+       return { kind: 'ok', visit: (await this.loadVisits({ _id: enc.id! }))[0]!, replayed: true };
+@@ -445,7 +447,7 @@ export class MedplumClinicStore implements ClinicStore {
+     });
+     // Ghi theo từng bước, bước sau chỉ chạy khi MỌI mục của bước trước đã được ghi (xem planCompletion; F11, F13).
+     // Dừng giữa chừng thì lượt khám CHƯA đóng: gửi lại cùng clientUuid chạy lại từ đầu, mục đã có trả 200, không sinh bản trùng.
+-    const records = await this.writeAll(plan.records);
++    lap('plan'); const records = await this.writeAll(plan.records); lap('records'); __st.nrec = plan.records.entry?.length ?? 0;
+     if (records.failed.length) return { kind: 'incomplete', failed: records.failed };
+     let written = plan.records.entry?.length ?? 0;
+     if (plan.prescription) {
+@@ -453,19 +455,21 @@ export class MedplumClinicStore implements ClinicStore {
+       if (ids.some((id) => !id)) throw new Error('Medplum không trả id của thuốc đã ghi');
+       const list = plan.prescription.list(ids as string[]);
+       const savedList = await this.retry('complete', () => this.medplum.createResourceIfNoneExist(list.resource, list.ifNoneExist));
+-      written += 1;
++      written += 1; lap('list');
+       const signed = await this.writeAll(plan.prescription.signed(savedList.id!));
+       if (signed.failed.length) return { kind: 'incomplete', failed: signed.failed.map((f) => ({ ...f, index: f.index + written })) };
+-      written += signed.response.entry?.length ?? 0;
++      written += signed.response.entry?.length ?? 0; lap('signed'); __st.nsigned = signed.response.entry?.length ?? 0;
+     }
+     // Điểm chốt: chỉ tới đây mới đóng lượt khám. Có người sửa chen ngang (412) thì báo ghi dở như trước, chạy lại sẽ hội tụ.
+     try {
+-      await this.medplum.updateResource(plan.closed, ifMatch(enc));
++      await this.medplum.updateResource(plan.closed, ifMatch(enc)); lap('close');
+     } catch (err) {
+       if (isPreconditionFailed(err)) return { kind: 'incomplete', failed: [{ index: written, status: '412' }] };
+       throw err;
+     }
+-    return { kind: 'ok', visit: (await this.loadVisits({ _id: enc.id! }))[0]!, replayed: false };
++    const __v = (await this.loadVisits({ _id: enc.id! }))[0]!; lap('load');
++    return { kind: 'ok', visit: __v, replayed: false };
++    } finally { __st.total = Math.round(performance.now() - __t0); process.stdout.write(JSON.stringify({ syncParStep: __st, time: Date.now() }) + '\n'); }
+   }
+ 
+   // ------------------------------------------------------------------------------------- dị ứng và tiền sử
