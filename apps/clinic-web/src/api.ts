@@ -99,6 +99,12 @@ export function saveAuth(auth: AuthState | undefined): void {
   }
 }
 
+/**
+ * Thời hạn của lệnh thu hồi phiên khi đăng xuất. Trong lúc chờ, App bỏ qua 401 của token đang thu hồi; không có thời hạn thì
+ * phản hồi bị mất (máy chủ đã thu hồi) giữ người dùng ở màn hình chính với mọi yêu cầu bị 401.
+ */
+export const LOGOUT_TIMEOUT_MS = 5_000;
+
 /** Bộ xử lý 401 nhận token của yêu cầu bị từ chối, để bỏ qua 401 của một phiên đã kết thúc. */
 let onUnauthorized: ((token: string) => void) | undefined;
 export function setUnauthorizedHandler(fn: ((token: string) => void) | undefined): void {
@@ -241,7 +247,11 @@ export const api = {
   /** Gia hạn phiên bằng cookie refresh (gửi kèm credentials). Trả phiên mới. */
   refresh: () => request<AuthState>('POST', '/api/session/refresh', { credentials: 'include' }),
   /** Đăng xuất: thu hồi phiên ở máy chủ và xóa cookie refresh. */
-  logout: (token: string) => request<{ ok: true }>('POST', '/api/session/logout', { token, credentials: 'include' }),
+  logout: (token: string) => {
+    const ctl = new AbortController();
+    const timer = setTimeout(() => ctl.abort(), LOGOUT_TIMEOUT_MS);
+    return request<{ ok: true }>('POST', '/api/session/logout', { token, credentials: 'include', signal: ctl.signal }).finally(() => clearTimeout(timer));
+  },
   search: (token: string, q: string, signal?: AbortSignal) =>
     request<{ intent: string; results: PatientSummary[]; hasMore: boolean }>('GET', `/api/patients/search?q=${encodeURIComponent(q)}`, { token, ...(signal ? { signal } : {}) }),
   createPatient: (token: string, patient: NewPatient) => request<{ patient: PatientSummary; created: boolean }>('POST', '/api/patients', { token, body: patient }),

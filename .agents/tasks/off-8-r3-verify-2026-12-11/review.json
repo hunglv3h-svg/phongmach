@@ -1,0 +1,38 @@
+{
+  "approved": false,
+  "findings": [
+    {
+      "severity": "MEDIUM",
+      "confidence": "likely",
+      "label": "Lượt gửi chạy tiếp sau đăng xuất",
+      "evidence": "apps/clinic-web/src/local/sync.ts:449,484-540,498; apps/clinic-web/src/local/OfflineProvider.tsx:73; apps/clinic-web/src/App.tsx:37-41; apps/clinic-web/src/api.ts:132",
+      "issue": "Kho giờ sống tới khi khóa đồng bộ được nhả, nên vòng gửi trong runOnce (không kiểm this.stopped hay session() trước mỗi mục) tiếp tục gửi các mục còn lại bằng token chụp đầu lượt sau khi bộ máy đã stop(). Ở chế độ real, token đã thu hồi sinh 401 lạc gọi onUnauthorized và có thể đăng xuất người vừa đăng nhập với thông báo 'Phiên đã hết hạn'; ở chế độ demo, mục vẫn được gửi dưới tên người đã đăng xuất (trái OFF-6). Trước PR, đóng kho làm lượt gửi chết ở lần ghi kế tiếp.",
+      "action": "Trước mỗi send trong vòng lặp, nếu this.stopped hoặc session() không còn cùng chủ kho/cùng token thì stop = true; break (settleFocus sau vòng lặp vẫn chạy nên OFF-8 không đổi)."
+    },
+    {
+      "severity": "LOW",
+      "confidence": "confirmed",
+      "label": "Thiếu bài kiểm cho đăng xuất giữ dữ liệu giữa lượt gửi",
+      "evidence": "apps/clinic-web/src/local/useLocalStore.test.tsx (chỉ một mục, nhánh 401); apps/clinic-web/src/App.tsx:62-63",
+      "issue": "Không bài nào kiểm hàng đợi nhiều mục bị cắt giữa lượt bởi đăng xuất, cũng không kiểm App.logout(keep) sau khi bỏ store.close().",
+      "action": "Thêm bài unit: nhiều mục, dọn dẹp giữa lượt, khẳng định không có send nào sau đó và kho vẫn đóng."
+    },
+    {
+      "severity": "LOW",
+      "confidence": "confirmed",
+      "label": "Kho mở vô thời hạn khi fetch treo",
+      "evidence": "apps/clinic-web/src/local/sync.ts:131,498; apps/clinic-web/src/api.ts:105-135",
+      "issue": "closeAfterSync chỉ đóng khi giành được khóa; request() của bộ máy không có thời hạn nên một fetch treo (hoặc tab khác cùng người giữ khóa) để kết nối IndexedDB của người đã đăng xuất mở vô thời hạn.",
+      "action": "Đặt thời hạn (AbortSignal.timeout) cho lời gọi của bộ máy, hoặc đóng cưỡng bức sau một khoảng chờ tối đa."
+    },
+    {
+      "severity": "LOW",
+      "confidence": "confirmed",
+      "label": "Lời hứa của closeAfterSync bị bỏ rơi",
+      "evidence": "apps/clinic-web/src/local/useLocalStore.ts:30",
+      "issue": "void closeAfterSync(...) không có .catch: nếu navigator.locks.request bị từ chối thì thành unhandled rejection và kho không đóng.",
+      "action": "Thêm .catch(() => opened.close())."
+    }
+  ],
+  "reviewDoc": "d:\\My Documents D\\UNIGIS\\PM\\phongmach\\.worktrees\\off8-r3-verify\\.agents\\tasks\\off-8-r3-verify-2026-12-11\\review.md"
+}

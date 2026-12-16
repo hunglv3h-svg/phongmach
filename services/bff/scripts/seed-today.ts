@@ -1,10 +1,10 @@
 // Giờ của "sân khấu hôm nay" trong seed-demo.ts: hàm THUẦN, tách riêng để bài unit import được
 // (seed-demo.ts gọi main() ngay khi được nạp).
 //
-// Vì sao phải kẹp cả giờ KÝ: `planCompletion` tạo Task gửi cổng với `nextAttempt` = giờ ký (`buildSendTask({ now })`),
-// và vòng gửi chỉ lấy Task có `nextAttempt ≤ giờ thật`. Nếu seed ký một lượt ở TƯƠNG LAI thì Task đó nằm trong
-// "Đơn chưa gửi được" ở trạng thái "Đã ký" cho tới giờ ký ⇒ bài e2e chờ danh sách trống phải chờ 40–60+ giây
-// (seed chạy trong khoảng 00:00 – 00:06 giờ VN; xem .agents/tasks/phongmach-outbox-resend-2026-12-12/diagnosis.md).
+// Vì sao vẫn kẹp cả giờ KÝ: trước đây `buildSendTask` đặt `nextAttempt` = giờ ký, nên lượt ký ở TƯƠNG LAI (seed chạy
+// trong khoảng 00:00 – 00:06 giờ VN) làm Task nằm "Đã ký" tới giờ ký và bài e2e phải chờ 40–60+ giây (xem
+// .agents/tasks/phongmach-outbox-resend-2026-12-12/diagnosis.md). Nay Task gửi cổng mới không có `nextAttempt` nên đến hạn
+// ngay theo giờ máy chủ, dù giờ ký ở đâu. Hàng rào này vẫn giữ để giờ "Ký lúc" trên dữ liệu demo không ở tương lai.
 import { vnDay } from '@phongmach/clinical';
 
 /** Mốc ms của 00:00 giờ VN của ngày chứa `now`. */
@@ -24,7 +24,7 @@ export function todayArrival(now: Date, minutesAgo: number): Date {
 
 /**
  * Giờ đến và độ dài phiên khám của một lượt "đã xong hôm nay". Bất biến:
- * - giờ ký `at + seconds·1000 ≤ now` (Task gửi cổng đến hạn ngay),
+ * - giờ ký `at + seconds·1000 ≤ now` (giờ "Ký lúc" không ở tương lai),
  * - `at ≥ 00:00 giờ VN của hôm nay` (hàng chờ hôm nay vẫn thấy lượt "xong"),
  * - `seconds` là số nguyên ≥ 0.
  * Ngoài vài phút đầu ngày thì trả đúng `{ at: todayArrival(now, minutesAgo), seconds }` (dữ liệu không đổi).
