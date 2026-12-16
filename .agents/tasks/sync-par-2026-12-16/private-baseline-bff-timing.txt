@@ -1,0 +1,9 @@
+cửa sổ ghi: 61.6 s, 201 lời ghi; GET trong cửa sổ: 1
+POST /api/visits/:id/complete 201                n= 40 trung vị=  310 ms  lâu nhất=   496 ms  tổng=12.7 s
+POST /api/visits/:id/open 200                    n= 40 trung vị=   86 ms  lâu nhất=   148 ms  tổng=3.4 s
+POST /api/queue 201                              n= 40 trung vị=   74 ms  lâu nhất=   119 ms  tổng=3.0 s
+POST /api/patients 201                           n= 40 trung vị=   44 ms  lâu nhất=    87 ms  tổng=1.8 s
+POST /api/prescriptions/:id/printed 200          n= 40 trung vị=   38 ms  lâu nhất=    48 ms  tổng=1.5 s
+GET /api/queue 200                               n=  1 trung vị=  121 ms  lâu nhất=   121 ms  tổng=0.1 s
+POST /api/session 200                            n=  1 trung vị=   13 ms  lâu nhất=    13 ms  tổng=0.0 s
+lời ghi chạy song song nhiều nhất: 1; tổng thời gian phục vụ lời ghi 22.5 s / cửa sổ 61.6 s
