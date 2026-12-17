@@ -168,7 +168,7 @@ describe('luồng khám đầy đủ: mở hồ sơ, kê đơn, ký, in, gửi c
   it('ký với xác nhận lý do: 201, đủ tài nguyên, đồng hồ phiên khám tính ở server', async () => {
     const finding = (await complete(visit.id, 'a-doctor', completionBody(uuid))).json().unacknowledged.find((f: { rule: string }) => f.rule === 'allergy');
     clock = new Date(clock.getTime() + 75_000);
-    // Hai chẩn đoán không theo thứ tự mã (review PR #48): phản hồi dựng từ lô ghi và phản hồi đọc lại phải cùng thứ tự.
+    // Hai chẩn đoán không theo thứ tự mã (review PR #48): mọi đường (phản hồi ký, gửi lại, chi tiết đơn, lịch sử) giữ thứ tự bác sĩ nhập.
     const res = await complete(visit.id, 'a-doctor', completionBody(uuid, { diagnoses: ['R50.9', 'J02.9'], prescription: { lines: [AMOX, PARA], advice: 'Uống nhiều nước', followUpDays: 3, acknowledgements: [{ key: finding.key, reason: 'Đã dùng nhiều lần, dung nạp tốt' }] } }));
     expect(res.statusCode).toBe(201);
     const json = res.json();
@@ -183,7 +183,7 @@ describe('luồng khám đầy đủ: mở hồ sơ, kê đơn, ký, in, gửi c
       visitSeconds: 75,
       vitals: { temperatureC: 38.2, pulse: 96, systolic: 120, diastolic: 80, weightKg: 62 },
     });
-    expect(json.visit.diagnoses).toEqual([expect.objectContaining({ code: 'J02.9' }), expect.objectContaining({ code: 'R50.9' })]);
+    expect(json.visit.diagnoses).toEqual([expect.objectContaining({ code: 'R50.9' }), expect.objectContaining({ code: 'J02.9' })]);
     expect(json.prescription).toMatchObject({ advice: 'Uống nhiều nước', followUpDays: 3, signerName: 'BS. Lê Thu Hà', gateway: { status: 'signed', attempts: 0 } });
     expect(json.prescription.lines).toEqual([
       expect.objectContaining({ name: 'Amoxicillin 500 mg', instruction: 'Uống 1 viên x 3 lần/ngày', quantity: 15, days: 5, perDose: 1, timesPerDay: 3 }),
@@ -218,12 +218,11 @@ describe('luồng khám đầy đủ: mở hồ sơ, kê đơn, ký, in, gửi c
   it('đọc lại đơn: chi tiết, lịch sử khám của bệnh nhân, ngữ cảnh lần khám sau', async () => {
     const detail = (await call('GET', `/api/prescriptions/${prescriptionId}`, 'a-assistant')).json();
     expect(detail).toMatchObject({ patient: { fullName: 'Trần Văn Khám' }, prescription: { code, gateway: { status: 'signed' } } });
-    // Chi tiết đơn đọc chẩn đoán từ chính đơn (giữ thứ tự bác sĩ nhập); lịch sử khám sắp theo mã vì Medplum không giữ thứ tự Condition.
     expect(detail.diagnoses).toEqual([expect.objectContaining({ code: 'R50.9' }), expect.objectContaining({ code: 'J02.9' })]);
     const visits = (await call('GET', `/api/patients/${patientId}/visits`, 'a-doctor')).json().visits;
     expect(visits).toHaveLength(1);
     expect(visits[0].prescription.code).toBe(code);
-    expect(visits[0].diagnoses.map((d: { code: string }) => d.code)).toEqual(['J02.9', 'R50.9']);
+    expect(visits[0].diagnoses.map((d: { code: string }) => d.code)).toEqual(['R50.9', 'J02.9']);
     const next = await enqueue(patientId);
     const ctx = (await call('POST', `/api/visits/${next.id}/open`, 'a-doctor')).json();
     expect(ctx.previous).toHaveLength(1);

@@ -1,4 +1,6 @@
 ĐỎ  | hẹn lượt kế theo giờ cuối lượt (bỏ lỡ mục thử lại hết hạn giữa lượt song song) | Tests  1 failed | 54 skipped (55) ; ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
-ĐỎ  | đọc bệnh nhân lỗi vẫn dựng phản hồi (đơn thiếu tên) | Tests  1 failed | 1 passed (2) ; ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
-ĐỎ  | gắn xử lý lỗi đọc bệnh nhân muộn (như mã cũ) | Tests  1 failed | 1 passed (2) ; ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯ ; 72|       process.off('unhandledRejection', onUnhandled);
-ĐỎ  | bỏ sắp chẩn đoán theo mã | Tests  1 failed | 37 passed (38) ; ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ĐỎ  | đọc bệnh nhân lỗi vẫn dựng phản hồi (đơn thiếu tên) | Tests  1 failed | 2 passed (3) ; ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ĐỎ  | gắn xử lý lỗi đọc bệnh nhân muộn (như mã cũ) | Tests  1 failed | 2 passed (3) ; ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯ ; 73|       process.off('unhandledRejection', onUnhandled);
+ĐỎ  | bỏ xếp chẩn đoán (thứ tự Condition của Medplum) | Tests  1 failed | 37 passed (38) ; ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ĐỎ  | chỉ xếp theo mã, bỏ thứ tự bác sĩ nhập (review lần 2: tờ in sau khi ký khác in lại) | Tests  1 failed | 37 passed (38) ; ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ĐỎ  | in lại đơn đọc chẩn đoán theo thứ tự Medplum trả | Tests  1 failed | 2 passed (3) ; ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯

@@ -3,43 +3,43 @@ TAP version 13
 # Subtest: chọn .env theo cổng của baseUrl
 ok 1 - chọn .env theo cổng của baseUrl
   ---
-  duration_ms: 4.0279
+  duration_ms: 4.4687
   type: 'test'
   ...
 # Subtest: URL không ghi cổng: https là 443, http là 80
 ok 2 - URL không ghi cổng: https là 443, http là 80
   ---
-  duration_ms: 12.9315
+  duration_ms: 3.5807
   type: 'test'
   ...
 # Subtest: biến môi trường thắng tệp
 ok 3 - biến môi trường thắng tệp
   ---
-  duration_ms: 1.0848
+  duration_ms: 1.3562
   type: 'test'
   ...
 # Subtest: không có mật khẩu mặc định: stack cũ hay không tìm thấy đều báo lỗi
 ok 4 - không có mật khẩu mặc định: stack cũ hay không tìm thấy đều báo lỗi
   ---
-  duration_ms: 2.6767
+  duration_ms: 2.2139
   type: 'test'
   ...
 # Subtest: bắt các dạng bí mật đã biết
 ok 5 - bắt các dạng bí mật đã biết
   ---
-  duration_ms: 4.9626
+  duration_ms: 4.1881
   type: 'test'
   ...
 # Subtest: không bắt giá trị lấy từ môi trường, mã thường, hay dòng có chú thích cho phép
 ok 6 - không bắt giá trị lấy từ môi trường, mã thường, hay dòng có chú thích cho phép
   ---
-  duration_ms: 3.4111
+  duration_ms: 1.7294
   type: 'test'
   ...
 # Subtest: báo đúng số dòng, không trả giá trị
 ok 7 - báo đúng số dòng, không trả giá trị
   ---
-  duration_ms: 0.6714
+  duration_ms: 0.3295
   type: 'test'
   ...
 1..7
@@ -50,7 +50,7 @@ ok 7 - báo đúng số dòng, không trả giá trị
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 225.7218
+# duration_ms 186.9988
 Scope: 8 of 9 workspace projects
 $ vitest run
 
@@ -59,8 +59,8 @@ $ vitest run
 
  Test Files  1 passed (1)
       Tests  54 passed (54)
-   Start at  11:18:10
-   Duration  793ms (import 46%, transform 44%, tests 7%, worker 2%)
+   Start at  20:23:40
+   Duration  421ms (transform 48%, import 44%, tests 6%, worker 2%)
 
 $ vitest run
 
@@ -69,8 +69,8 @@ $ vitest run
 
  Test Files  1 passed (1)
       Tests  16 passed (16)
-   Start at  11:18:12
-   Duration  850ms (import 52%, transform 40%, tests 5%, worker 2%)
+   Start at  20:23:41
+   Duration  512ms (import 51%, transform 43%, tests 5%, worker 1%)
 
 $ vitest run
 
@@ -79,8 +79,8 @@ $ vitest run
 
  Test Files  1 passed (1)
       Tests  28 passed (28)
-   Start at  11:18:14
-   Duration  960ms (import 52%, transform 43%, tests 4%, worker 1%)
+   Start at  20:23:42
+   Duration  552ms (import 52%, transform 43%, tests 4%, worker 1%)
 
 $ vitest run
 
@@ -89,8 +89,8 @@ $ vitest run
 
  Test Files  5 passed (5)
       Tests  146 passed (146)
-   Start at  11:18:15
-   Duration  1.33s (import 53%, transform 35%, tests 11%, worker 1%)
+   Start at  20:23:43
+   Duration  1.00s (import 47%, transform 40%, tests 11%, worker 1%)
 
 $ vitest run
 
@@ -99,8 +99,8 @@ $ vitest run
 
  Test Files  1 passed (1)
       Tests  4 passed (4)
-   Start at  11:18:18
-   Duration  2.42s (import 81%, transform 18%, tests 1%)
+   Start at  20:23:45
+   Duration  1.04s (import 55%, transform 41%, tests 3%, worker 1%)
 
 $ vitest run
 
@@ -109,8 +109,8 @@ $ vitest run
 
  Test Files  1 passed (1)
       Tests  13 passed (13)
-   Start at  11:18:21
-   Duration  1.39s (import 53%, transform 41%, tests 5%, worker 1%)
+   Start at  20:23:47
+   Duration  917ms (import 50%, transform 44%, tests 5%, worker 1%)
 
 $ vitest run
 
@@ -119,26 +119,23 @@ $ vitest run
 
  Test Files  22 passed (22)
       Tests  305 passed (305)
-   Start at  11:18:23
-   Duration  34.45s (environment 77%, tests 9%, transform 7%, import 6%)
-
-    Isolate  22 workers spawned · ~6.08s startup each (spawn + environment, per file)
-             at least ~2.84s faster with isolate: false — reuses workers across files instead of one per file
+   Start at  20:23:48
+   Duration  8.29s (tests 34%, environment 28%, transform 22%, import 16%, worker 1%)
 
 $ vitest run test/unit
 
  RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/quizzical-dirac-9602a1/services/bff
 
-(node:40916) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(node:26196) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
-(node:10116) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(node:33184) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
-(node:44136) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(node:38392) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
 
  Test Files  19 passed (19)
-      Tests  217 passed (217)
-   Start at  11:19:00
-   Duration  20.16s (tests 46%, import 44%, transform 10%)
+      Tests  218 passed (218)
+   Start at  20:23:57
+   Duration  4.24s (import 43%, tests 33%, transform 23%, worker 1%)
 
 exit=0

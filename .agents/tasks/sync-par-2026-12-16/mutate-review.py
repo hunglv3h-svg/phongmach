@@ -10,8 +10,12 @@ cases=[
  ('services/bff/src/medplum.ts', 'gắn xử lý lỗi đọc bệnh nhân muộn (như mã cũ)',
   "this.readOrUndefined('Patient', patientId).then((p) => ({ p }), () => undefined);", "this.readOrUndefined('Patient', patientId);",
   "const patient = await patientRead;", "const patient = await patientRead.then((p) => ({ p }), () => undefined);", 'services/bff', 'test/unit/complete-response.test.ts'),
- ('packages/clinical/src/visit.ts', 'bỏ sắp chẩn đoán theo mã',
-  ".sort((a, b) => a.code.localeCompare(b.code)),", ",", None, None, 'packages/clinical', 'test/clinical.test.ts'),
+ ('packages/clinical/src/visit.ts', 'bỏ xếp chẩn đoán (thứ tự Condition của Medplum)',
+  "    .sort((a, b) => rank(a.code) - rank(b.code) || (a.code < b.code ? -1 : a.code > b.code ? 1 : 0));", "    ;", None, None, 'packages/clinical', 'test/clinical.test.ts'),
+ ('packages/clinical/src/visit.ts', 'chỉ xếp theo mã, bỏ thứ tự bác sĩ nhập (review lần 2: tờ in sau khi ký khác in lại)',
+  "rank(a.code) - rank(b.code) || ", "", None, None, 'packages/clinical', 'test/clinical.test.ts'),
+ ('services/bff/src/medplum.ts', 'in lại đơn đọc chẩn đoán theo thứ tự Medplum trả',
+  "    const diagnoses = diagnosisViews(conditions, requests);", "    const diagnoses = diagnosisViews(conditions, []).sort(() => 0) && conditions.map((c) => ({ code: c.code!.coding![0]!.code!, name: '' }));", None, None, 'services/bff', 'test/unit/complete-response.test.ts'),
 ]
 for path,name,o1,n1,o2,n2,cwd,test in cases:
     p=f'{root}/{path}'; orig=io.open(p,encoding='utf-8',newline='').read(); s=orig

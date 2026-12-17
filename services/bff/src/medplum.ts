@@ -7,9 +7,9 @@ import {
   buildHistoryItem,
   buildSendTask,
   claim,
+  diagnosisViews,
   failedEntries,
   isDue,
-  isEncounterDiagnosis,
   markCalled,
   markFailed,
   markSent,
@@ -21,7 +21,6 @@ import {
   readReminderState,
   requeue,
   toAllergyView,
-  toDiagnosisView,
   toGatewayView,
   toHistoryItem,
   toPrescriptionSummary,
@@ -34,7 +33,6 @@ import {
   wasCompletedBy,
   type AllergyView,
   type CheckInInput,
-  type DiagnosisView,
   type HistoryItem,
   type PendingPrescription,
   type PrescriptionDetail,
@@ -560,7 +558,7 @@ export class MedplumClinicStore implements ClinicStore {
     if (!patient) return undefined;
     const summary = toPrescriptionSummary(list, requests, task, toPatientSummary(patient).fullName);
     if (!summary) return undefined;
-    const diagnoses = conditions.filter(isEncounterDiagnosis).map(toDiagnosisView).filter((d): d is DiagnosisView => d !== undefined);
+    const diagnoses = diagnosisViews(conditions, requests);
     return { prescription: summary, patient: toPatientSummary(patient), diagnoses, encounterId };
   }
 
@@ -817,7 +815,7 @@ export class MedplumClinicStore implements ClinicStore {
       issuedAt: summary.signedAt,
       doctorName: summary.signerName ?? '',
       patient: { name: p.fullName, ...(p.birthDate ? { birthDate: p.birthDate } : {}), ...(cccd ? { cccd } : {}), ...(p.gender ? { gender: p.gender } : {}) },
-      diagnoses: conditions.filter(isEncounterDiagnosis).map(toDiagnosisView).filter((d): d is DiagnosisView => d !== undefined),
+      diagnoses: diagnosisViews(conditions, requests),
       lines: summary.lines,
       ...(summary.advice ? { advice: summary.advice } : {}),
     };

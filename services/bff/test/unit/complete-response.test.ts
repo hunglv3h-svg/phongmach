@@ -1,9 +1,10 @@
 // SYNC-PAR (review PR #48): `completeVisit` dựng phản hồi từ bản ghi vừa ghi thay vì tìm lại lượt khám. Đọc bệnh nhân lỗi (khác 404)
 // thì phải đọc lại như trước (không trả đơn thiếu tên), và lỗi đó không được thành lời hứa bị từ chối mà không ai bắt.
 import { OperationOutcomeError, serverError, type MedplumClient } from '@medplum/core';
-import type { Bundle, Encounter, Resource } from '@medplum/fhirtypes';
+import type { Bundle, Condition, Encounter, List, MedicationRequest, Resource } from '@medplum/fhirtypes';
 import { getIcd10 } from '@phongmach/catalogs';
 import { buildCheckIn, markCalled } from '@phongmach/clinical';
+import { SYSTEMS } from '@phongmach/fhir-vn-model';
 import { describe, expect, it } from 'vitest';
 import { MedplumClinicStore } from '../../src/medplum.js';
 
@@ -71,5 +72,43 @@ describe('phản hồi của completeVisit', () => {
     } finally {
       process.off('unhandledRejection', onUnhandled);
     }
+  });
+});
+
+describe('thứ tự chẩn đoán khi in lại đơn (review PR #48)', () => {
+  it('giữ thứ tự bác sĩ nhập (theo reasonCode của thuốc) dù Medplum trả Condition theo thứ tự khác', async () => {
+    const cond = (code: string): Condition => ({
+      resourceType: 'Condition',
+      id: `c-${code}`,
+      subject: { reference: 'Patient/p1' },
+      category: [{ coding: [{ system: 'http://terminology.hl7.org/CodeSystem/condition-category', code: 'encounter-diagnosis' }] }],
+      code: { coding: [{ system: SYSTEMS.icd10, code, display: getIcd10(code)!.name }] },
+    });
+    const mr: MedicationRequest = {
+      resourceType: 'MedicationRequest',
+      id: 'mr1',
+      status: 'active',
+      intent: 'order',
+      subject: { reference: 'Patient/p1' },
+      reasonCode: ['R50.9', 'J02.9'].map((code) => ({ coding: [{ system: SYSTEMS.icd10, code }] })),
+    };
+    const list: List = {
+      resourceType: 'List',
+      id: 'l1',
+      status: 'current',
+      mode: 'working',
+      date: NOW.toISOString(),
+      subject: { reference: 'Patient/p1' },
+      encounter: { reference: 'Encounter/e1' },
+      identifier: [{ system: SYSTEMS.prescriptionLocal, value: 'PM-261217-AAAAAA' }],
+      entry: [{ item: { reference: 'MedicationRequest/mr1' } }],
+    };
+    const medplum = {
+      readResource: async (type: string) => (type === 'List' ? list : { resourceType: 'Patient', id: 'p1', name: [{ text: 'Trần Văn Khám' }] }),
+      searchResources: async (type: string) => (type === 'MedicationRequest' ? [mr] : type === 'Condition' ? [cond('J02.9'), cond('R50.9')] : []),
+      searchOne: async () => undefined,
+    } as unknown as MedplumClient;
+    const detail = await new MedplumClinicStore(medplum).readPrescription('l1');
+    expect(detail?.diagnoses.map((d) => d.code)).toEqual(['R50.9', 'J02.9']);
   });
 });

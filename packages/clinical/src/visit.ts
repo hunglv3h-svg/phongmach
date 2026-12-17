@@ -259,6 +259,21 @@ export function isEncounterDiagnosis(c: Condition): boolean {
   return c.category?.some((cat) => cat.coding?.some((x) => x.code === 'encounter-diagnosis')) ?? false;
 }
 
+/**
+ * Chẩn đoán của một lượt khám theo thứ tự bác sĩ nhập. Medplum không giữ thứ tự Condition (tìm kiếm trả theo thứ tự bất kỳ), nên thứ tự
+ * lấy từ `reasonCode` của thuốc (ghi theo đúng thứ tự nhập, `buildMedicationRequest`). Không có đơn thì xếp theo mã cho ổn định.
+ * Mọi đường đọc (phản hồi ký, in lại, lịch sử, gửi cổng) dùng hàm này để tờ in và dữ liệu gửi đi không lệch nhau.
+ */
+export function diagnosisViews(conditions: Condition[], requests: MedicationRequest[] = []): DiagnosisView[] {
+  const order = (requests.find((r) => r.reasonCode?.length)?.reasonCode ?? []).map((c) => c.coding?.find((x) => x.system === SYSTEMS.icd10)?.code);
+  const rank = (code: string) => (order.includes(code) ? order.indexOf(code) : order.length);
+  return conditions
+    .filter(isEncounterDiagnosis)
+    .map(toDiagnosisView)
+    .filter((d): d is DiagnosisView => d !== undefined)
+    .sort((a, b) => rank(a.code) - rank(b.code) || (a.code < b.code ? -1 : a.code > b.code ? 1 : 0));
+}
+
 export function toVisitSummary(p: VisitParts): VisitSummary | undefined {
   const e = p.encounter;
   if (!e.id) return undefined;
@@ -276,12 +291,7 @@ export function toVisitSummary(p: VisitParts): VisitSummary | undefined {
     ...(p.impression?.description ? { symptoms: p.impression.description } : {}),
     ...(p.impression?.summary ? { findings: p.impression.summary } : {}),
     vitals: parseVitals(p.observations),
-    // Medplum không giữ thứ tự chẩn đoán (trả theo thứ tự bất kỳ): sắp theo mã để phản hồi khi ghi và khi đọc lại luôn giống nhau.
-    diagnoses: p.conditions
-      .filter(isEncounterDiagnosis)
-      .map(toDiagnosisView)
-      .filter((d): d is DiagnosisView => d !== undefined)
-      .sort((a, b) => a.code.localeCompare(b.code)),
+    diagnoses: diagnosisViews(p.conditions, p.requests),
     ...(prescription ? { prescription } : {}),
     ...(seconds !== undefined ? { visitSeconds: seconds } : {}),
   };
