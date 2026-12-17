@@ -59,7 +59,7 @@ không có nghĩa "chức năng chạy thật, có kiểm thử"; nghĩa đó ch
 | GO-1311 | Họp đi/không đi 13/11, gói bằng chứng T1–T10 | 👤 | — | Việc 3: gói bằng chứng T1–T10 chưa làm |
 | Q-ROW | Chữa gốc chuyện dòng hàng chờ bị dựng lại liên tục | 🚧 Chờ PR #30 vào `main` | — | Việc 5 |
 | T-IDEM-2a | Phần nhỏ còn lại sau PR #14 (429, "Mất mạng" khi 5xx, log) | 🚧 #31 đã merge vào nhánh của #30 ngày 07/12, chưa vào `main` | #31 qua #30 | Việc 5 |
-| T-IDEM-2b | Bộ quét lượt khám đã đóng mà thiếu bản ghi | ⏳ | — | Việc 5 |
+| T-IDEM-2b | Bộ quét lượt khám đã đóng mà thiếu bản ghi | ✅ Xanh (CI #52, 17/12/2026), chờ merge: route quét chỉ owner, chỉ báo | #52 | Việc 5 |
 | T-EGR | Kiểm soát kết nối ra ngoài (egress) | ⏳ | — | Việc 5 |
 | T-TEN | Cấp phòng khám đầy đủ | ✅ DONE 07/12/2026 (`9b86ed0`) | #32 | |
 | T-SEC0 | Vô hiệu tài khoản mặc định, quản lý bí mật | ✅ DONE 07/12/2026 (`cd12c7f`) | #33 | Stack Medplum dev dùng chung đã đổi siêu quản trị bằng `secure-admin.mjs` ngày 11/12/2026 (`check-security.mjs` 3/3) |
