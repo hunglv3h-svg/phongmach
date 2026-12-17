@@ -251,22 +251,10 @@ async function openVisit(c) {
   // một bước kiểm cuối bài báo đỏ, rồi vẫn bấm nút mà bác sĩ đang khám dở sẽ bấm ("Tiếp tục khám" nếu có, không thì "Gọi vào khám")
   // để chu kỳ chạy hết và phần đếm trên máy chủ vẫn có nghĩa.
   queueLooks.push({ cycle: c.index, at: ACTIONS[c.run.at], rows: await rows.count() });
-  // Màn hàng chờ tự tải lại 5 giây một lần và dựng lại dòng mỗi khi hàng đợi đồng bộ đổi, nên nút vừa tìm được có thể rời khỏi
-  // DOM đúng lúc bấm. Tìm lại nút ở từng lần thử (giữ nguyên hạn 30 giây của Playwright) thay vì giữ một thẻ cũ: thao tác vẫn
-  // buộc phải thành công trong hạn đó, chỉ không đòi dòng đứng yên suốt cả lần bấm.
-  const deadline = Date.now() + 30_000;
-  for (let last; ; ) {
-    const resume = rows.getByTestId('continue');
-    const button = (await resume.count()) ? resume : rows.getByTestId('call');
-    try {
-      await button.first().click({ timeout: 2000 });
-      break;
-    } catch (err) {
-      last = err;
-      c.run.queueClickRetries = (c.run.queueClickRetries ?? 0) + 1;
-      if (Date.now() > deadline) throw new Error(`không bấm được nút mở hồ sơ sau 30 giây (dòng hàng chờ bị dựng lại liên tục, ${c.run.queueClickRetries} lần thử): ${last.message.split('\n')[0]}`);
-    }
-  }
+  // Bấm thẳng một lần như các bước khác: dòng của một lượt khám giữ nguyên phần tử DOM qua các lần thăm dò và khi id tạm đổi sang
+  // id máy chủ (Q-ROW, dòng khóa theo clientUuid của lần cấp số).
+  const resume = rows.getByTestId('continue');
+  await ((await resume.count()) ? resume : rows.getByTestId('call')).first().click();
   await page().getByTestId('visit').waitFor();
 }
 const onVisit = async () => (await page().getByTestId('visit').count()) > 0;
@@ -413,7 +401,6 @@ try {
       ...(BURST ? [] : [c.run.syncedMs !== undefined ? `máy chủ nhận sau ${(c.run.syncedMs / 1000).toFixed(1)} giây` : 'MÁY CHỦ CHƯA NHẬN']),
       ...(c.run.signRefused.length ? [`"Ký & In" bị từ chối ${c.run.signRefused.length} lần trước khi in`] : []),
       ...(queueLooks.some((q) => q.cycle === c.index && q.rows !== 1) ? ['HÀNG CHỜ HIỆN HƠN MỘT DÒNG CHO LƯỢT KHÁM NÀY'] : []),
-      ...(c.run.queueClickRetries ? [`nút mở hồ sơ phải thử lại ${c.run.queueClickRetries} lần (dòng hàng chờ dựng lại)`] : []),
     ];
     console.log(`· chu kỳ ${pad(c.index)}: ${describe(c)} → ${notes.join(', ')} [${((Date.now() - from) / 1000).toFixed(1)} giây]`);
   }
@@ -574,8 +561,6 @@ try {
   console.log(`\nThời gian chạy: ${((Date.now() - started) / 1000).toFixed(0)} giây.${waits.length ? ` Máy chủ nhận lượt khám sau khi có mạng: trung vị ${sec(waits[Math.floor((waits.length - 1) / 2)])} giây, lâu nhất ${sec(waits.at(-1))} giây.` : ''}`);
   if (slow.length) console.log(`Chờ máy chủ nhận trên 10 giây ở ${slow.length} chu kỳ: ${slow.map((c) => `${pad(c.index)} (${sec(c.run.syncedMs)} giây)`).join(', ')}.`);
   if (refused.length) console.log(`"Ký & In" báo chưa ký được, phải bấm lại, ở ${refused.length} chu kỳ: ${refused.map((c) => `${pad(c.index)} (${c.run.signRefused.length} lần)`).join(', ')}. Câu báo: "${refused[0].run.signRefused[0]}"`);
-  const retried = ran.filter((c) => c.run.queueClickRetries);
-  if (retried.length) console.log(`Nút mở hồ sơ trên hàng chờ phải thử bấm lại (dòng bị dựng lại trong lúc hàng đợi đồng bộ chạy) ở ${retried.length} chu kỳ: ${retried.map((c) => `${pad(c.index)} (${c.run.queueClickRetries} lần)`).join(', ')}.`);
   if (failed) {
     console.error(`\n✗ ${BURST ? 'T6-40' : 'M0-2'} KHÔNG đạt với hạt giống ${SEED}: ${failed}/${step} bước kiểm sai.`);
     await page().screenshot({ path: `${shots}FAILED-cycles-end.png` }).catch(() => {});

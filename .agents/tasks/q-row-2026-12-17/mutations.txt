@@ -1,0 +1,29 @@
+=== Đột biến 1: Queue.tsx khóa dòng lại bằng i.id
+   × mục cấp số trên máy được máy chủ nhận (id tạm → id máy chủ, có clientUuid): vẫn là cùng phần tử DOM 226ms
+   × mục cấp số mất phản hồi: máy chủ đã có lượt khám, mục trên máy chưa xong (khớp theo clientUuid): vẫn cùng phần tử 201ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/components/queue.test.tsx > mục cấp số trên máy được máy chủ nhận (id tạm → id máy chủ, có clientUuid): vẫn là cùng phần tử DOM
+AssertionError: expected <li class="queue-row waiting" …(5)>…(4)</li> to be <li class="queue-row waiting" …(5)>…(4)</li> // Object.is equality
+ FAIL  src/components/queue.test.tsx > mục cấp số mất phản hồi: máy chủ đã có lượt khám, mục trên máy chưa xong (khớp theo clientUuid): vẫn cùng phần tử
+AssertionError: expected <li class="queue-row waiting" …(5)>…(4)</li> to be <li class="queue-row waiting" …(5)>…(4)</li> // Object.is equality
+      Tests  2 failed | 2 passed (4)
+=== Đột biến 2: mục cấp số tạm không mang clientUuid (cache.ts)
+   × mục cấp số trên máy được máy chủ nhận (id tạm → id máy chủ, có clientUuid): vẫn là cùng phần tử DOM 210ms
+   × mục cấp số mất phản hồi: máy chủ đã có lượt khám, mục trên máy chưa xong (khớp theo clientUuid): vẫn cùng phần tử 242ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/components/queue.test.tsx > mục cấp số trên máy được máy chủ nhận (id tạm → id máy chủ, có clientUuid): vẫn là cùng phần tử DOM
+AssertionError: expected <li class="queue-row waiting" …(5)>…(4)</li> to be <li class="queue-row waiting" …(5)>…(4)</li> // Object.is equality
+ FAIL  src/components/queue.test.tsx > mục cấp số mất phản hồi: máy chủ đã có lượt khám, mục trên máy chưa xong (khớp theo clientUuid): vẫn cùng phần tử
+AssertionError: expected <li class="queue-row waiting" …(5)>…(4)</li> to be <li class="queue-row waiting" …(5)>…(4)</li> // Object.is equality
+      Tests  2 failed | 2 passed (4)
+=== Đột biến 3 (= mã trên main, trước khi sửa): cả hai
+   × mục cấp số trên máy được máy chủ nhận (id tạm → id máy chủ, có clientUuid): vẫn là cùng phần tử DOM 243ms
+   × mục cấp số mất phản hồi: máy chủ đã có lượt khám, mục trên máy chưa xong (khớp theo clientUuid): vẫn cùng phần tử 160ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/components/queue.test.tsx > mục cấp số trên máy được máy chủ nhận (id tạm → id máy chủ, có clientUuid): vẫn là cùng phần tử DOM
+AssertionError: expected <li class="queue-row waiting" …(5)>…(4)</li> to be <li class="queue-row waiting" …(5)>…(4)</li> // Object.is equality
+ FAIL  src/components/queue.test.tsx > mục cấp số mất phản hồi: máy chủ đã có lượt khám, mục trên máy chưa xong (khớp theo clientUuid): vẫn cùng phần tử
+AssertionError: expected <li class="queue-row waiting" …(5)>…(4)</li> to be <li class="queue-row waiting" …(5)>…(4)</li> // Object.is equality
+      Tests  2 failed | 2 passed (4)
+=== Sau khi trả mã về
+      Tests  4 passed (4)

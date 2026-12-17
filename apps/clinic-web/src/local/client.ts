@@ -364,7 +364,8 @@ export class OfflineClient {
     const display = { patientName: patient.fullName, ...(patient.birthDate ? { birthDate: patient.birthDate } : {}) };
     // Yêu cầu tới được máy chủ nhưng phản hồi không về, và hàng chờ của máy chủ đã về trước: lượt này đã có dòng của máy chủ
     // (nhận ra theo clientUuid, xem `saveSnapshot`). Số của dòng đó là số thật, không đề xuất số khác.
-    const adopted = (queue: LocalQueueItem[]) => queue.find((i) => i.clientUuid?.toLowerCase() === sel.clientUuid.toLowerCase());
+    // Chỉ dòng của máy chủ: dòng tạm của chính lần cấp số này cũng mang clientUuid (khóa dòng, Q-ROW).
+    const adopted = (queue: LocalQueueItem[]) => queue.find((i) => !i.local?.tentative && i.clientUuid?.toLowerCase() === sel.clientUuid.toLowerCase());
     const offlinePayload = async (): Promise<Payloads['checkin']> => {
       const queue = await this.localQueue();
       return { visitTmpId, display, body: { ...body, arrivedAt: clickAt, proposedNumber: adopted(queue)?.number ?? nextLocalNumber(queue) } };

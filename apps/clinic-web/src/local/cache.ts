@@ -160,6 +160,9 @@ export function mergeQueue(snapshot: QueueItem[], ops: AnyOp[], ids: Map<string,
       }
       const item: LocalQueueItem = {
         id,
+        // Cùng định danh máy chủ sẽ trả cho lượt khám này: hàng chờ khóa dòng theo nó, nên khi id tạm đổi sang id máy chủ dòng
+        // vẫn là cùng một phần tử (Q-ROW).
+        clientUuid: body.clientUuid.toLowerCase(),
         number: proposed ?? 0,
         code: '',
         status: 'waiting',
