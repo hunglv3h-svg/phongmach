@@ -27,3 +27,11 @@ AssertionError: expected <li class="queue-row waiting" …(5)>…(4)</li> to be 
       Tests  2 failed | 2 passed (4)
 === Sau khi trả mã về
       Tests  4 passed (4)
+=== Đột biến 4: client.checkIn coi cả dòng tạm là dòng của máy chủ (bỏ !i.local?.tentative)
+     × tạo bệnh nhân và cấp số tạm = số lớn nhất máy biết + 1; tìm được trên máy (cả CCCD); có mạng lại thì gửi đúng thứ tự, máy chủ giữ số tạm 21ms
+     × hàng chờ trên máy hiện MỘT dòng, mang id của máy chủ, còn nhãn chờ đồng bộ; ánh xạ id tạm được lưu bền ngay 9ms
+     × đang khám dở dưới id tạm: mở lại qua dòng của máy chủ vẫn là bản nháp đó, không mở hồ sơ lần hai; ký xong máy chủ có một lượt, một đơn 8ms
+     × chưa mở hồ sơ: "Gọi vào khám" ở dòng của máy chủ vẫn chờ mục cấp số như dòng tạm, và chỉ có một mục mở hồ sơ 9ms
+     × tạo bệnh nhân, cấp số, mở hồ sơ, ký: máy chủ trả 5xx thì kết quả trên máy có `serverError` 8ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  5 failed | 27 passed (32)
