@@ -1,0 +1,20 @@
+# T-EGR (BFF): đột biến trên 99bd50c; mỗi lần áp tạm, chạy test/unit/egress.test.ts, trả tệp từ bản sao
+=== Đột biến 1: egressFetch không kiểm host (gửi mọi nơi)
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+     × host trong danh sách: gửi đi; host khác (kể cả khác cổng): chặn trước khi gửi, báo đúng host, không đường dẫn 11ms
+     × URL không đọc được: chặn (fail-closed) 2ms
+     × Medplum ngoài danh sách: đăng nhập bị chặn ngay, không mở kết nối 36ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 3 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  3 failed | 2 passed (5)
+=== Đột biến 2: không chặn khởi động khi EGRESS_ALLOW thiếu host của Medplum
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+     × đặt nhiều host: đọc đủ, viết thường; thiếu host của MEDPLUM_URL thì không khởi động 5ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 4 passed (5)
+=== Đột biến 3: MedplumClient không đi qua egressFetch
+ 1 file changed, 1 insertion(+), 1 deletion(-)
+     × Medplum ngoài danh sách: đăng nhập bị chặn ngay, không mở kết nối 40ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 4 passed (5)
+=== Sau khi trả mã về
+      Tests  5 passed (5)
