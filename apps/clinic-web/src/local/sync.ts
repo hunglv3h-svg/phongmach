@@ -511,11 +511,20 @@ export class SyncEngine {
     let stop = networkDown;
     let failed: { err: unknown } | undefined;
     const eligible = (op: AnyOp) => force || this.focus.has(op.id) || pushNow.has(op.id) || op.meta.nextAt <= now;
-    // Mục còn có thể được gửi trong lần chạy này: chưa thử, không cần xử lý, tới giờ, và mỗi mục trước hoặc đã xong, hoặc đang bay,
-    // hoặc chính nó cũng còn có thể được gửi.
-    const mayGo = (op: AnyOp): boolean =>
-      !tried.has(op.id) && !isTerminal(op.meta.status) && !ATTENTION.has(op.meta.status) && eligible(op) &&
-      op.meta.deps.every((d) => { const dep = byId.get(d); return !dep || isTerminal(dep.meta.status) || inFlight.has(d) || mayGo(dep); });
+    // Mục còn có thể được gửi trong lần chạy này: chưa thử, không cần xử lý, tới giờ, và mỗi mục trước hoặc đã kết thúc, hoặc đang bay,
+    // hoặc chính nó cũng còn có thể được gửi. Mục trước đều đã kết thúc mà vẫn thiếu id máy chủ (mục trước được đánh dấu đã xử lý,
+    // không có id thật) thì mục này không bao giờ gửi được: không tính, để nó không chặn các mục cấp số sau.
+    const mayGo = (op: AnyOp): boolean => {
+      if (tried.has(op.id) || isTerminal(op.meta.status) || ATTENTION.has(op.meta.status) || !eligible(op)) return false;
+      let waiting = false;
+      for (const d of op.meta.deps) {
+        const dep = byId.get(d);
+        if (!dep || isTerminal(dep.meta.status)) continue;
+        if (!inFlight.has(d) && !mayGo(dep)) return false;
+        waiting = true;
+      }
+      return waiting || resolveIds(op, ids) !== undefined;
+    };
 
     const settle = async (op: AnyOp, payload: NonNullable<ReturnType<typeof resolveIds>>, token: string): Promise<void> => {
       let result: unknown;

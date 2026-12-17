@@ -330,6 +330,27 @@ describe('gửi song song có giới hạn (SYNC-PAR)', () => {
     expect(ops.map((o) => bff.sent(o.id))).toEqual([2, 1, 1, 1, 1, 1]);
     expect(bff.patients.size).toBe(ops.length);
   });
+  it('mục cấp số không bao giờ gửi được (bệnh nhân của nó lỗi rồi được đánh dấu đã xử lý) không chặn cấp số của lượt khám sau', async () => {
+    const e = engine(await openStore());
+    const first = offlineChain('Bệnh nhân lỗi');
+    const second = offlineChain('Bệnh nhân sau');
+    bff.fault(/POST \/api\/patients/, { status: 400 });
+    await e.enqueue(first.all);
+    await e.run();
+    expect((await statuses(e))[first.patient.id]).toBe('error');
+    await e.resolveByUser(first.patient.id);
+
+    await e.enqueue(second.all);
+    for (let i = 0; i < 10 && (await statuses(e))[second.printed.id] !== 'done'; i++) {
+      clock.advance(1000);
+      await e.syncNow();
+    }
+    const st = await statuses(e);
+    expect([second.patient, second.checkin, second.open, second.complete, second.printed].map((o) => st[o.id])).toEqual(['done', 'done', 'done', 'done', 'done']);
+    // Mục cấp số của lượt đầu vẫn nằm trên máy, chưa gửi (không có id bệnh nhân thật).
+    expect(st[first.checkin.id]).toBe('pending');
+    expect(bff.sent(first.checkin.id)).toBe(0);
+  });
 });
 
 describe('máy chủ từ chối (OFF-7)', () => {

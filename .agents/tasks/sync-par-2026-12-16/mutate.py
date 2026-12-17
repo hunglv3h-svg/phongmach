@@ -9,6 +9,7 @@ MUT = [
     ('bỏ kiểm depState (thứ tự trong chuỗi)', "if (depState(op, byId).kind !== 'ready') continue;", ''),
     ('không chờ lời đang bay (nhả khóa sớm)', 'while (inFlight.size) {', 'while (false && inFlight.size) {'),
     ('bỏ giới hạn số lời cùng lúc', 'inFlight.size < this.concurrency', 'inFlight.size < 99'),
+    ('cấp số không gửi được vẫn chặn cấp số sau (review #48)', 'return waiting || resolveIds(op, ids) !== undefined;', 'return true;'),
 ]
 orig = io.open(P, encoding='utf-8', newline='').read()
 nl = '\r\n' if '\r\n' in orig else '\n'
