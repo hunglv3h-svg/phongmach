@@ -57,7 +57,7 @@ không có nghĩa "chức năng chạy thật, có kiểm thử"; nghĩa đó ch
 | M0-1 | Phiên thử 3 bác sĩ thật, đo p50/p90 | 👤 Chưa đo; công cụ sẵn sàng (diễn tập 11/11 ngày 16/12/2026), kịch bản 1 trang `docs/phien-thu/kich-ban-1-trang.md` (#47 vào `main` 17/12/2026 (`e6ac018`)) | #47 | Việc 4 |
 | T6-40 | Đo vế "đồng bộ 40 ca ≤ 60 giây" của T6 | ✅ DONE 16/12/2026 (`8db14ea`), không đạt 60 giây. Đo 16/12/2026: 114,9–202,9 giây (stack dùng chung, 3 lần) và 66,4–424,6 giây, p50 261,6 (stack riêng, 5 lần), không đạt 60 giây; 0 mất, 0 trùng; đột biến mất/trùng đều đỏ (#47, vào `main` 17/12/2026 (`e6ac018`)) | #46, #47 | Việc 4. Việc mới đề xuất: SYNC-PAR (📝, bảng 11.3) |
 | GO-1311 | Họp đi/không đi 13/11, gói bằng chứng T1–T10 | 👤 | — | Việc 3: gói bằng chứng T1–T10 chưa làm |
-| Q-ROW | Chữa gốc chuyện dòng hàng chờ bị dựng lại liên tục | 🚧 Chờ PR #30 vào `main` | — | Việc 5 |
+| Q-ROW | Chữa gốc chuyện dòng hàng chờ bị dựng lại liên tục | ✅ Xanh (CI #51, 17/12/2026), chờ merge: dòng hàng chờ khóa theo `clientUuid` của lần cấp số | #51 | Việc 5 |
 | T-IDEM-2a | Phần nhỏ còn lại sau PR #14 (429, "Mất mạng" khi 5xx, log) | 🚧 #31 đã merge vào nhánh của #30 ngày 07/12, chưa vào `main` | #31 qua #30 | Việc 5 |
 | T-IDEM-2b | Bộ quét lượt khám đã đóng mà thiếu bản ghi | ⏳ | — | Việc 5 |
 | T-EGR | Kiểm soát kết nối ra ngoài (egress) | ⏳ | — | Việc 5 |
