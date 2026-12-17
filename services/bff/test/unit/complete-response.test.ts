@@ -15,7 +15,7 @@ const encounter: Encounter = {
   meta: { versionId: '1' },
 };
 
-function storeWith(patient: () => Promise<Resource>) {
+function storeWith(patient: () => Promise<Resource>, prior: Resource[] | 'error' = []) {
   const searches: string[] = [];
   const medplum = {
     readResource: async (type: string) => (type === 'Encounter' ? encounter : patient()),
@@ -32,7 +32,9 @@ function storeWith(patient: () => Promise<Resource>) {
     },
     search: async (type: string): Promise<Bundle> => {
       searches.push(type);
-      return { resourceType: 'Bundle', type: 'searchset', entry: [{ resource: { ...encounter, status: 'finished' }, search: { mode: 'match' } }] };
+      if (prior === 'error' && searches.length === 1) throw new OperationOutcomeError(serverError(new Error('Medplum bận')));
+      // Bản ghi gắn lượt khám đã có từ trước lần ký này (`prior`) đi kèm như `_revinclude` của Medplum.
+      return { resourceType: 'Bundle', type: 'searchset', entry: [{ resource: { ...encounter, status: 'finished' }, search: { mode: 'match' } }, ...(prior === 'error' ? [] : prior).map((r) => ({ resource: r, search: { mode: 'include' as const } }))] };
     },
     searchResources: async () => [],
   } as unknown as MedplumClient;
@@ -54,7 +56,30 @@ describe('phản hồi của completeVisit', () => {
     const { searches, complete } = storeWith(async () => ({ resourceType: 'Patient', id: 'p1', name: [{ text: 'Trần Văn Khám' }] }));
     const res = await complete();
     expect(res).toMatchObject({ kind: 'ok', replayed: false, visit: { encounterId: 'e1', diagnoses: [{ code: 'J02.9' }] } });
-    expect(searches).toEqual([]);
+    // Chỉ một lần tìm (bản ghi đã gắn lượt khám, chạy song song với lời ghi đầu), không đọc lại sau khi đóng.
+    expect(searches).toEqual(['Encounter']);
+  });
+
+  it('lượt khám đã có bản ghi từ lần ký trước (ghi dở, bác sĩ sửa R50.9 thành J02.9 rồi ký lại): đọc lại, phản hồi có cả R50.9 như khi in lại', async () => {
+    const old: Condition = {
+      resourceType: 'Condition',
+      id: 'old-dx',
+      subject: { reference: 'Patient/p1' },
+      encounter: { reference: 'Encounter/e1' },
+      category: [{ coding: [{ system: 'http://terminology.hl7.org/CodeSystem/condition-category', code: 'encounter-diagnosis' }] }],
+      code: { coding: [{ system: SYSTEMS.icd10, code: 'R50.9', display: getIcd10('R50.9')!.name }] },
+    };
+    const { searches, complete } = storeWith(async () => ({ resourceType: 'Patient', id: 'p1', name: [{ text: 'Trần Văn Khám' }] }), [old]);
+    const res = await complete();
+    expect(res).toMatchObject({ kind: 'ok', replayed: false });
+    expect(res.kind === 'ok' && res.visit.diagnoses.map((d) => d.code)).toContain('R50.9');
+    expect(searches).toEqual(['Encounter', 'Encounter']);
+  });
+
+  it('không tìm được bản ghi đã gắn lượt khám (Medplum lỗi): đọc lại như trước, không đoán là không có', async () => {
+    const { searches, complete } = storeWith(async () => ({ resourceType: 'Patient', id: 'p1', name: [{ text: 'Trần Văn Khám' }] }), 'error');
+    expect(await complete()).toMatchObject({ kind: 'ok', replayed: false, visit: { encounterId: 'e1' } });
+    expect(searches).toEqual(['Encounter', 'Encounter']);
   });
 
   it('đọc bệnh nhân lỗi 500: đọc lại lượt khám như trước, không có lời hứa bị từ chối mà không ai bắt', async () => {
@@ -66,7 +91,7 @@ describe('phản hồi của completeVisit', () => {
       const { searches, complete } = storeWith(() => Promise.reject(new OperationOutcomeError(serverError(new Error('Medplum bận')))));
       const res = await complete();
       expect(res).toMatchObject({ kind: 'ok', replayed: false, visit: { encounterId: 'e1' } });
-      expect(searches).toEqual(['Encounter']);
+      expect(searches).toEqual(['Encounter', 'Encounter']);
       await new Promise((r) => setTimeout(r, 10));
       expect(unhandled).toEqual([]);
     } finally {

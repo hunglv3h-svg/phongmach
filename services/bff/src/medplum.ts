@@ -463,6 +463,14 @@ export class MedplumClinicStore implements ClinicStore {
     });
     // Ghi theo từng bước, bước sau chỉ chạy khi MỌI mục của bước trước đã được ghi (xem planCompletion; F11, F13).
     // Dừng giữa chừng thì lượt khám CHƯA đóng: gửi lại cùng clientUuid chạy lại từ đầu, mục đã có trả 200, không sinh bản trùng.
+    // Bản ghi đã gắn lượt khám từ một lần ký trước (ghi dở rồi bác sĩ sửa và ký lại, hay ký lại từ máy khác với clientUuid khác)
+    // không có trong phản hồi của lần ghi này. Tìm song song với lời ghi đầu (không thêm thời gian chờ); lỗi thì coi như không biết.
+    const linkedQuery = new URLSearchParams({ _id: enc.id! });
+    for (const r of REVINCLUDES) linkedQuery.append('_revinclude', r);
+    const linked = this.medplum.search('Encounter', linkedQuery).then(
+      (b) => (b.entry ?? []).filter((e) => e.search?.mode === 'include').map((e) => `${e.resource?.resourceType}/${e.resource?.id}`),
+      () => undefined
+    );
     const records = await this.writeAll(plan.records);
     if (records.failed.length) return { kind: 'incomplete', failed: records.failed };
     let written = plan.records.entry?.length ?? 0;
@@ -493,8 +501,13 @@ export class MedplumClinicStore implements ClinicStore {
     // SYNC-PAR: dựng phản hồi từ chính các bản ghi vừa ghi (Medplum trả chúng trong phản hồi của từng lời ghi), không tìm lại
     // lượt khám kèm 6 `_revinclude` và tìm Task (khoảng 9% thời gian của `complete`). Thiếu bản ghi nào thì đọc lại như trước.
     // Đọc bệnh nhân lỗi (khác 404) thì không dựng từ phản hồi (đơn sẽ thiếu tên): đọc lại như trước, lỗi thì máy khách gửi lại.
+    // Có bản ghi gắn lượt khám ngoài các bản vừa ghi (hoặc không tìm được): đọc lại như trước, để phản hồi khớp tờ in lại.
     const patient = await patientRead;
-    const visit = patient && completedVisit(closed, [...(records.response.entry ?? []), ...(signedResponse?.entry ?? [])], savedList, patient.p);
+    const writtenEntries = [...(records.response.entry ?? []), ...(signedResponse?.entry ?? [])];
+    const ours = new Set([...writtenEntries.map((e) => e.resource), savedList].map((r) => `${r?.resourceType}/${r?.id}`));
+    const earlier = await linked;
+    const onlyOurs = earlier !== undefined && earlier.every((ref) => ours.has(ref));
+    const visit = onlyOurs && patient ? completedVisit(closed, writtenEntries, savedList, patient.p) : undefined;
     return { kind: 'ok', visit: visit ?? (await this.loadVisits({ _id: enc.id! }))[0]!, replayed: false };
   }
 

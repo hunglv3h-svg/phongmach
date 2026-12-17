@@ -3,43 +3,43 @@ TAP version 13
 # Subtest: chọn .env theo cổng của baseUrl
 ok 1 - chọn .env theo cổng của baseUrl
   ---
-  duration_ms: 4.399
+  duration_ms: 5.2846
   type: 'test'
   ...
 # Subtest: URL không ghi cổng: https là 443, http là 80
 ok 2 - URL không ghi cổng: https là 443, http là 80
   ---
-  duration_ms: 11.9808
+  duration_ms: 7.3869
   type: 'test'
   ...
 # Subtest: biến môi trường thắng tệp
 ok 3 - biến môi trường thắng tệp
   ---
-  duration_ms: 1.3426
+  duration_ms: 0.6566
   type: 'test'
   ...
 # Subtest: không có mật khẩu mặc định: stack cũ hay không tìm thấy đều báo lỗi
 ok 4 - không có mật khẩu mặc định: stack cũ hay không tìm thấy đều báo lỗi
   ---
-  duration_ms: 2.3946
+  duration_ms: 2.0402
   type: 'test'
   ...
 # Subtest: bắt các dạng bí mật đã biết
 ok 5 - bắt các dạng bí mật đã biết
   ---
-  duration_ms: 5.5058
+  duration_ms: 3.9017
   type: 'test'
   ...
 # Subtest: không bắt giá trị lấy từ môi trường, mã thường, hay dòng có chú thích cho phép
 ok 6 - không bắt giá trị lấy từ môi trường, mã thường, hay dòng có chú thích cho phép
   ---
-  duration_ms: 2.3234
+  duration_ms: 2.3359
   type: 'test'
   ...
 # Subtest: báo đúng số dòng, không trả giá trị
 ok 7 - báo đúng số dòng, không trả giá trị
   ---
-  duration_ms: 0.42
+  duration_ms: 0.4334
   type: 'test'
   ...
 1..7
@@ -50,7 +50,7 @@ ok 7 - báo đúng số dòng, không trả giá trị
 # cancelled 0
 # skipped 0
 # todo 0
-# duration_ms 180.9519
+# duration_ms 175.013
 Scope: 8 of 9 workspace projects
 $ vitest run
 
@@ -59,8 +59,8 @@ $ vitest run
 
  Test Files  1 passed (1)
       Tests  54 passed (54)
-   Start at  20:25:56
-   Duration  566ms (transform 46%, import 44%, tests 7%, worker 2%)
+   Start at  21:52:07
+   Duration  506ms (import 48%, transform 39%, tests 10%, worker 2%)
 
 $ vitest run
 
@@ -69,8 +69,8 @@ $ vitest run
 
  Test Files  1 passed (1)
       Tests  16 passed (16)
-   Start at  20:25:57
-   Duration  583ms (import 47%, transform 46%, tests 5%, worker 1%)
+   Start at  21:52:08
+   Duration  631ms (import 50%, transform 42%, tests 6%, worker 2%)
 
 $ vitest run
 
@@ -79,8 +79,8 @@ $ vitest run
 
  Test Files  1 passed (1)
       Tests  28 passed (28)
-   Start at  20:25:58
-   Duration  642ms (import 49%, transform 45%, tests 5%, worker 1%)
+   Start at  21:52:09
+   Duration  680ms (import 50%, transform 44%, tests 5%, worker 2%)
 
 $ vitest run
 
@@ -89,8 +89,8 @@ $ vitest run
 
  Test Files  5 passed (5)
       Tests  147 passed (147)
-   Start at  20:26:00
-   Duration  1.22s (import 47%, transform 43%, tests 9%, worker 1%)
+   Start at  21:52:10
+   Duration  1.05s (import 49%, transform 38%, tests 11%, worker 1%)
 
 $ vitest run
 
@@ -99,8 +99,8 @@ $ vitest run
 
  Test Files  1 passed (1)
       Tests  4 passed (4)
-   Start at  20:26:02
-   Duration  1.23s (import 61%, transform 35%, tests 3%, worker 1%)
+   Start at  21:52:12
+   Duration  1.09s (import 57%, transform 39%, tests 3%, worker 1%)
 
 $ vitest run
 
@@ -109,8 +109,8 @@ $ vitest run
 
  Test Files  1 passed (1)
       Tests  13 passed (13)
-   Start at  20:26:03
-   Duration  1.34s (import 51%, transform 44%, tests 4%, worker 1%)
+   Start at  21:52:14
+   Duration  1.19s (import 51%, transform 43%, tests 5%, worker 1%)
 
 $ vitest run
 
@@ -119,27 +119,30 @@ $ vitest run
 
  Test Files  22 passed (22)
       Tests  305 passed (305)
-   Start at  20:26:06
-   Duration  10.68s (environment 34%, transform 32%, tests 23%, import 10%)
+   Start at  21:52:16
+   Duration  21.61s (environment 73%, tests 13%, transform 7%, import 7%)
 
-  Transform  transforming modules took 27.84s · 32% of tracked time, re-done on every run
-             persist transforms across runs with fsModuleCache: true
-             learn more: https://vitest.dev/guide/improving-performance#caching-between-reruns
+    Isolate  22 workers spawned · ~3.90s startup each (spawn + environment, per file)
+             at least ~1.82s faster with isolate: false — reuses workers across files instead of one per file
 
 $ vitest run test/unit
 
  RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/quizzical-dirac-9602a1/services/bff
 
-(node:33364) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(node:22624) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
-(node:34748) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(node:3100) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
-(node:37768) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(node:28676) ExperimentalWarning: SQLite is an experimental feature and might change at any time
 (Use `node --trace-warnings ...` to show where the warning was created)
 
  Test Files  19 passed (19)
-      Tests  218 passed (218)
-   Start at  20:26:18
-   Duration  7.98s (import 43%, tests 33%, transform 23%)
+      Tests  220 passed (220)
+   Start at  21:52:38
+   Duration  3.88s (import 45%, tests 29%, transform 25%, worker 1%)
+
+  Transform  transforming modules took 7.39s · 25% of tracked time, re-done on every run
+             persist transforms across runs with fsModuleCache: true
+             learn more: https://vitest.dev/guide/improving-performance#caching-between-reruns
 
 exit=0

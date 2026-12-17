@@ -6,7 +6,7 @@ cases=[
  ('apps/clinic-web/src/local/sync.ts', 'hẹn lượt kế theo giờ cuối lượt (bỏ lỡ mục thử lại hết hạn giữa lượt song song)',
   '.filter((t) => t > since)', '.filter((t) => t > this.clock.now())', None, None, 'apps/clinic-web', 'src/local/sync.test.ts -t "song song \\(concurrency mặc định\\)"'),
  ('services/bff/src/medplum.ts', 'đọc bệnh nhân lỗi vẫn dựng phản hồi (đơn thiếu tên)',
-  "const visit = patient && completedVisit(", "const visit = completedVisit(", "patient.p);", "patient?.p);", 'services/bff', 'test/unit/complete-response.test.ts'),
+  "const visit = onlyOurs && patient ? completedVisit(", "const visit = onlyOurs ? completedVisit(", "patient.p) : undefined;", "patient?.p) : undefined;", 'services/bff', 'test/unit/complete-response.test.ts'),
  ('services/bff/src/medplum.ts', 'gắn xử lý lỗi đọc bệnh nhân muộn (như mã cũ)',
   "this.readOrUndefined('Patient', patientId).then((p) => ({ p }), () => undefined);", "this.readOrUndefined('Patient', patientId);",
   "const patient = await patientRead;", "const patient = await patientRead.then((p) => ({ p }), () => undefined);", 'services/bff', 'test/unit/complete-response.test.ts'),
@@ -16,6 +16,11 @@ cases=[
   "rank(a.code) - rank(b.code) || ", "", None, None, 'packages/clinical', 'test/clinical.test.ts'),
  ('services/bff/src/medplum.ts', 'in lại đơn đọc chẩn đoán theo thứ tự Medplum trả',
   "    const diagnoses = diagnosisViews(conditions, requests);", "    const diagnoses = diagnosisViews(conditions, []).sort(() => 0) && conditions.map((c) => ({ code: c.code!.coding![0]!.code!, name: '' }));", None, None, 'services/bff', 'test/unit/complete-response.test.ts'),
+
+ ('services/bff/src/medplum.ts', 'bỏ kiểm bản ghi cũ (review độc lập: ký lại sau ghi dở, phản hồi thiếu R50.9)',
+  "const onlyOurs = earlier !== undefined && earlier.every((ref) => ours.has(ref));", "const onlyOurs = earlier !== undefined || true;", None, None, 'services/bff', 'test/unit/complete-response.test.ts'),
+ ('services/bff/src/medplum.ts', 'tìm bản ghi cũ lỗi thì coi như không có',
+  "      () => undefined\n    );\n    const records", "      () => []\n    );\n    const records", None, None, 'services/bff', 'test/unit/complete-response.test.ts'),
 ]
 for path,name,o1,n1,o2,n2,cwd,test in cases:
     p=f'{root}/{path}'; orig=io.open(p,encoding='utf-8',newline='').read(); s=orig
