@@ -1107,6 +1107,35 @@ describe('hẹn lượt sau', () => {
     expect(bff.sent(a.id)).toBe(2);
     expect(await statuses(e)).toEqual({ [a.id]: 'done', [b.id]: 'done' });
   });
+  it('song song (concurrency mặc định): mục lỗi tạm hết thời gian chờ trong lúc lời khác còn bay: được gửi ngay sau lượt đó', async () => {
+    const e = engine(await openStore());
+    const a = patientOp();
+    const b = patientOp('Trần Thị Bình');
+    bff.fault(/POST \/api\/patients/, { status: 503 });
+    await e.enqueue([a, b]);
+    // `a` và `b` cùng bay; `a` nhận 503 ngay (chờ 1000 ms), `b` bị giữ ở máy chủ tới khi `a` đã hết thời gian chờ.
+    let releaseB!: () => void;
+    const bHeld = new Promise<void>((r) => (releaseB = r));
+    let bLeft = false;
+    vi.stubGlobal('fetch', async (input: RequestInfo | URL, init: RequestInit = {}) => {
+      const body = init.body ? (JSON.parse(String(init.body)) as Record<string, unknown>) : {};
+      if (body['clientUuid'] === b.id) (bLeft = true), await bHeld;
+      return bff.fetch(input, init);
+    });
+    const run = e.run();
+    await vi.waitFor(async () => expect((await statuses(e))[a.id]).toBe('retry'));
+    expect(bLeft).toBe(true); // `b` đã bay cùng lúc với `a`, không chờ `a`
+    clock.advance(1500);
+    releaseB();
+    await run;
+    expect(await statuses(e)).toEqual({ [a.id]: 'retry', [b.id]: 'done' });
+    expect(clock.pending()).toEqual([0]);
+
+    clock.advance(5);
+    await e.idle();
+    expect(bff.sent(a.id)).toBe(2);
+    expect(await statuses(e)).toEqual({ [a.id]: 'done', [b.id]: 'done' });
+  });
 
   it('mục chờ mục trước (mục trước đang thử lại): chỉ hẹn theo thời gian chờ của mục trước, không tự chạy lại ngay', async () => {
     const e = engine(await openStore(), { locks: counting });

@@ -483,18 +483,20 @@ export class MedplumClinicStore implements ClinicStore {
     }
     // Điểm chốt: chỉ tới đây mới đóng lượt khám. Có người sửa chen ngang (412) thì báo ghi dở như trước, chạy lại sẽ hội tụ.
     // Đọc tên bệnh nhân song song với lời đóng (chỉ để dựng phản hồi, không ảnh hưởng điểm chốt).
-    const patientRead = this.readOrUndefined('Patient', patientId);
+    // Gắn xử lý lỗi ngay (không để lời hứa bị từ chối mà chưa ai bắt trong lúc chờ lời đóng): lỗi thì `undefined`, 404 thì `{ p: undefined }`.
+    const patientRead = this.readOrUndefined('Patient', patientId).then((p) => ({ p }), () => undefined);
     let closed: Encounter;
     try {
       closed = await this.medplum.updateResource(plan.closed, ifMatch(enc));
     } catch (err) {
-      await patientRead.catch(() => undefined);
       if (isPreconditionFailed(err)) return { kind: 'incomplete', failed: [{ index: written, status: '412' }] };
       throw err;
     }
     // SYNC-PAR: dựng phản hồi từ chính các bản ghi vừa ghi (Medplum trả chúng trong phản hồi của từng lời ghi), không tìm lại
     // lượt khám kèm 6 `_revinclude` và tìm Task (khoảng 9% thời gian của `complete`). Thiếu bản ghi nào thì đọc lại như trước.
-    const visit = completedVisit(closed, [...(records.response.entry ?? []), ...(signedResponse?.entry ?? [])], savedList, await patientRead.catch(() => undefined));
+    // Đọc bệnh nhân lỗi (khác 404) thì không dựng từ phản hồi (đơn sẽ thiếu tên): đọc lại như trước, lỗi thì máy khách gửi lại.
+    const patient = await patientRead;
+    const visit = patient && completedVisit(closed, [...(records.response.entry ?? []), ...(signedResponse?.entry ?? [])], savedList, patient.p);
     return { kind: 'ok', visit: visit ?? (await this.loadVisits({ _id: enc.id! }))[0]!, replayed: false };
   }
 

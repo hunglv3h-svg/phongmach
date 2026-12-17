@@ -1,0 +1,75 @@
+// SYNC-PAR (review PR #48): `completeVisit` dựng phản hồi từ bản ghi vừa ghi thay vì tìm lại lượt khám. Đọc bệnh nhân lỗi (khác 404)
+// thì phải đọc lại như trước (không trả đơn thiếu tên), và lỗi đó không được thành lời hứa bị từ chối mà không ai bắt.
+import { OperationOutcomeError, serverError, type MedplumClient } from '@medplum/core';
+import type { Bundle, Encounter, Resource } from '@medplum/fhirtypes';
+import { getIcd10 } from '@phongmach/catalogs';
+import { buildCheckIn, markCalled } from '@phongmach/clinical';
+import { describe, expect, it } from 'vitest';
+import { MedplumClinicStore } from '../../src/medplum.js';
+
+const NOW = new Date('2026-12-17T03:00:00Z');
+const encounter: Encounter = {
+  ...markCalled(buildCheckIn({ patientId: 'p1', clientUuid: '6f1c8a52-3c4e-4c1a-9b7e-1d2f3a4b5c6d', specialty: 'noi', priority: 'normal' }, { day: '2026-12-17', number: 1, now: NOW }), { id: 'dr1', name: 'BS. Hà', userId: 'u-dr' }, NOW),
+  id: 'e1',
+  meta: { versionId: '1' },
+};
+
+function storeWith(patient: () => Promise<Resource>) {
+  const searches: string[] = [];
+  const medplum = {
+    readResource: async (type: string) => (type === 'Encounter' ? encounter : patient()),
+    // Lô ghi: trả lại từng tài nguyên kèm id, như Medplum.
+    executeBatch: async (b: Bundle): Promise<Bundle> => ({
+      resourceType: 'Bundle',
+      type: 'batch-response',
+      entry: (b.entry ?? []).map((e, i) => ({ resource: { ...e.resource!, id: `r${i}` }, response: { status: '201' } })),
+    }),
+    // Lời đóng mất một nhịp hẹn giờ như qua mạng: lời đọc bệnh nhân lỗi xong trước, lúc chưa ai chờ nó.
+    updateResource: async (r: Encounter) => {
+      await new Promise((ok) => setTimeout(ok, 5));
+      return { ...r, meta: { versionId: '2' } };
+    },
+    search: async (type: string): Promise<Bundle> => {
+      searches.push(type);
+      return { resourceType: 'Bundle', type: 'searchset', entry: [{ resource: { ...encounter, status: 'finished' }, search: { mode: 'match' } }] };
+    },
+    searchResources: async () => [],
+  } as unknown as MedplumClient;
+  const store = new MedplumClinicStore(medplum);
+  const complete = () =>
+    store.completeVisit({
+      clientUuid: '0b5d7c1e-8f2a-4e3b-9c6d-7a8b9c0d1e2f',
+      encounterId: 'e1',
+      doctor: { practitionerId: 'dr1', userId: 'u-dr', name: 'BS. Hà' },
+      now: NOW,
+      exam: { reason: 'Đau họng', vitals: {} },
+      diagnoses: [getIcd10('J02.9')!],
+    });
+  return { searches, complete };
+}
+
+describe('phản hồi của completeVisit', () => {
+  it('đọc được bệnh nhân: dựng từ bản ghi vừa ghi, không tìm lại lượt khám', async () => {
+    const { searches, complete } = storeWith(async () => ({ resourceType: 'Patient', id: 'p1', name: [{ text: 'Trần Văn Khám' }] }));
+    const res = await complete();
+    expect(res).toMatchObject({ kind: 'ok', replayed: false, visit: { encounterId: 'e1', diagnoses: [{ code: 'J02.9' }] } });
+    expect(searches).toEqual([]);
+  });
+
+  it('đọc bệnh nhân lỗi 500: đọc lại lượt khám như trước, không có lời hứa bị từ chối mà không ai bắt', async () => {
+    const unhandled: unknown[] = [];
+    const onUnhandled = (err: unknown) => unhandled.push(err);
+    process.on('unhandledRejection', onUnhandled);
+    try {
+      // Lỗi đến TRƯỚC khi lời đóng xong: đúng lúc chưa ai chờ lời đọc bệnh nhân.
+      const { searches, complete } = storeWith(() => Promise.reject(new OperationOutcomeError(serverError(new Error('Medplum bận')))));
+      const res = await complete();
+      expect(res).toMatchObject({ kind: 'ok', replayed: false, visit: { encounterId: 'e1' } });
+      expect(searches).toEqual(['Encounter']);
+      await new Promise((r) => setTimeout(r, 10));
+      expect(unhandled).toEqual([]);
+    } finally {
+      process.off('unhandledRejection', onUnhandled);
+    }
+  });
+});

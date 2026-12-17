@@ -306,7 +306,8 @@ describe('kế hoạch hoàn tất lượt khám', () => {
   });
   it('khứ hồi toàn bộ: dựng gói, giả lập máy chủ gán id, đọc lại thành VisitSummary', () => {
     const lines = [line('Amoxicillin 500 mg', { perDose: 1, timesPerDay: 3, days: 5 })];
-    const p = planCompletion({ ...base, prescription: { code: 'PM-X', lines, advice: 'Nghỉ ngơi', followUpDays: 5, acks: [{ key: 'allergy:x', message: 'Dị ứng X', reason: 'đã dùng trước đây' }], digestBase64 } });
+    // Hai chẩn đoán không theo thứ tự mã: phản hồi phải sắp theo mã (Medplum không giữ thứ tự khi đọc lại).
+    const p = planCompletion({ ...base, diagnoses: [getIcd10('R50.9')!, ...dx], prescription: { code: 'PM-X', lines, advice: 'Nghỉ ngơi', followUpDays: 5, acks: [{ key: 'allergy:x', message: 'Dị ứng X', reason: 'đã dùng trước đây' }], digestBase64 } });
     const res = (t: string) => p.records.entry!.filter((e) => e.resource?.resourceType === t).map((e, i) => ({ ...e.resource!, id: `${t}-${i}` }));
     const requests = res('MedicationRequest') as MedicationRequest[];
     const list = { ...p.prescription!.list(requests.map((r) => r.id!)).resource, id: 'l1' };
@@ -321,7 +322,10 @@ describe('kế hoạch hoàn tất lượt khám', () => {
       task,
     })!;
     expect(v).toMatchObject({ encounterId: 'e1', reason: 'Đau họng 2 ngày', symptoms: 'Đau họng, sốt nhẹ', findings: 'Họng đỏ', doctorName: 'BS. Hà', visitSeconds: 90, vitals: { temperatureC: 38, weightKg: 60 } });
-    expect(v.diagnoses).toEqual([{ code: 'J02.9', name: getIcd10('J02.9')!.name }]);
+    expect(v.diagnoses).toEqual([{ code: 'J02.9', name: getIcd10('J02.9')!.name }, { code: 'R50.9', name: getIcd10('R50.9')!.name }]);
+    // Thứ tự bản ghi Condition đưa vào (khi đọc lại từ Medplum) không đổi kết quả.
+    const reversed = toVisitSummary({ encounter: p.closed, conditions: (res('Condition') as never[]).reverse(), observations: [], requests: [] })!;
+    expect(reversed.diagnoses).toEqual(v.diagnoses);
     expect(v.prescription).toMatchObject({
       code: 'PM-X',
       advice: 'Nghỉ ngơi',

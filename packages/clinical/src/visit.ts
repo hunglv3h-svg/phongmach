@@ -276,7 +276,12 @@ export function toVisitSummary(p: VisitParts): VisitSummary | undefined {
     ...(p.impression?.description ? { symptoms: p.impression.description } : {}),
     ...(p.impression?.summary ? { findings: p.impression.summary } : {}),
     vitals: parseVitals(p.observations),
-    diagnoses: p.conditions.filter(isEncounterDiagnosis).map(toDiagnosisView).filter((d): d is DiagnosisView => d !== undefined),
+    // Medplum không giữ thứ tự chẩn đoán (trả theo thứ tự bất kỳ): sắp theo mã để phản hồi khi ghi và khi đọc lại luôn giống nhau.
+    diagnoses: p.conditions
+      .filter(isEncounterDiagnosis)
+      .map(toDiagnosisView)
+      .filter((d): d is DiagnosisView => d !== undefined)
+      .sort((a, b) => a.code.localeCompare(b.code)),
     ...(prescription ? { prescription } : {}),
     ...(seconds !== undefined ? { visitSeconds: seconds } : {}),
   };
