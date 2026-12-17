@@ -4,6 +4,8 @@ Cập nhật 03/10/2026. Trạng thái M0-1: **đã sẵn sàng đo, chưa đo.*
 
 Tiêu chí M0-1 (kế hoạch, mục 5.3): 3 bác sĩ thật, mỗi người ít nhất 10 lượt khám mô phỏng; p50 ≤ 60 giây, p90 ≤ 120 giây. Tài liệu này để người điều phối chạy buổi thử và lấy được số đo. Nó không chứa con số M0-1 nào: các ô số ở mục 10 để trống cho tới sau buổi thử.
 
+Bản 1 trang để cầm trong buổi đo: [`phien-thu/kich-ban-1-trang.md`](phien-thu/kich-ban-1-trang.md). Kiểm lại ngày 16/12/2026 trên `main` `6c48a00` (stack Medplum riêng): `pnpm trial:rehearsal` vẫn đạt 11/11, lệnh xuất ghi đủ ba tệp và tự đóng nhãn "số chạy thử kỹ thuật" (`.agents/tasks/t6-40-m0-1-2026-12-16/trial-rehearsal.txt`).
+
 > **Nguyên tắc.** Không con số nào của M0-1 được ghi vào tài liệu trước khi bác sĩ thật khám. Số của bài diễn tập (`pnpm trial:rehearsal`), của e2e hay của người trong đội tự bấm thử là **số chạy thử kỹ thuật**, không phải số của bác sĩ; mọi tệp xuất từ phiên diễn tập đều tự đóng nhãn đó.
 
 ## 1. Buổi thử đo gì và không đo gì

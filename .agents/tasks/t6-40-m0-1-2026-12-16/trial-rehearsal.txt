@@ -1,0 +1,68 @@
+$ node infra/trial.mjs rehearsal
+▶ phiên "dien-tap-mxq6e2fh" (DIỄN TẬP KỸ THUẬT: số đo của phiên này không phải số của bác sĩ)
+$ pnpm --filter @phongmach/bff trial setup
+$ tsx scripts/trial.ts setup
+Đã tạo phòng khám thử "Phòng khám DIỄN TẬP KỸ THUẬT (dien-tap-mxq6e2fh)" (thu-dien-tap-mxq6e2fh, Project 87aa4c97-6a10-4077-ae21-7615073d21b7), phiên "dien-tap-mxq6e2fh".
+Bệnh nhân: 90 (mỗi bác sĩ 30 ca: 12 nội + 12 nhi tính số đo, 3 + 3 làm quen); 36 dị ứng và tiền sử; 24 lượt khám cũ có đơn.
+Đã ghi D:\My Documents D\UNIGIS\PM\phongmach\.claude\worktrees\metrics-t6-40-m0-1-2e4f06\services\bff\.data\trial\dien-tap-mxq6e2fh\tenants.json
+Người dùng:
+  bs1        Bác sĩ thử 1 (doctor)
+  bs2        Bác sĩ thử 2 (doctor)
+  bs3        Bác sĩ thử 3 (doctor)
+  phu-ta     Phụ tá (điều phối viên dùng) (assistant)
+  dieu-phoi  Điều phối viên (xem số đo) (owner)
+$ tsc -p tsconfig.json && vite build
+vite v7.3.6 building client environment for production...
+transforming...
+✓ 173 modules transformed.
+rendering chunks...
+computing gzip size...
+dist/registerSW.js                                                 0.13 kB
+dist/manifest.webmanifest                                          0.64 kB
+dist/index.html                                                    1.24 kB │ gzip:   0.72 kB
+dist/assets/be-vietnam-pro-vietnamese-400-normal-BuGn0gnm.woff     6.57 kB
+dist/assets/be-vietnam-pro-vietnamese-600-normal-DkpCIyan.woff     6.88 kB
+dist/assets/be-vietnam-pro-vietnamese-500-normal-CfdwVo8-.woff     6.88 kB
+dist/assets/be-vietnam-pro-vietnamese-700-normal-By_5yT39.woff     6.89 kB
+dist/assets/be-vietnam-pro-vietnamese-400-normal-CRcqvyg1.woff2   11.53 kB
+dist/assets/be-vietnam-pro-vietnamese-500-normal-DREgrEoJ.woff2   12.17 kB
+dist/assets/be-vietnam-pro-vietnamese-600-normal-nyU-ZL2p.woff2   12.18 kB
+dist/assets/be-vietnam-pro-vietnamese-700-normal-Csr0PCuG.woff2   12.47 kB
+dist/assets/be-vietnam-pro-latin-400-normal-bXgqVju9.woff         16.43 kB
+dist/assets/be-vietnam-pro-latin-700-normal-C2EtzaOi.woff         16.91 kB
+dist/assets/be-vietnam-pro-latin-500-normal-BJkVuMHw.woff         17.00 kB
+dist/assets/be-vietnam-pro-latin-600-normal-5IO4e7bK.woff         17.02 kB
+dist/assets/be-vietnam-pro-latin-400-normal-PpnXBOrz.woff2        21.17 kB
+dist/assets/be-vietnam-pro-latin-500-normal-B6LVzGNe.woff2        21.89 kB
+dist/assets/be-vietnam-pro-latin-600-normal-BZDkUTrt.woff2        22.03 kB
+dist/assets/be-vietnam-pro-latin-700-normal-DlW1Zbsh.woff2        22.15 kB
+dist/assets/index-B7CVfD3I.css                                    28.94 kB │ gzip:   6.32 kB
+dist/assets/index-Bg5aqYKO.js                                    544.78 kB │ gzip: 173.78 kB
+
+(!) Some chunks are larger than 500 kB after minification. Consider:
+- Using dynamic import() to code-split the application
+- Use build.rollupOptions.output.manualChunks to improve chunking: https://rollupjs.org/configuration-options/#output-manualchunks
+- Adjust chunk size limit for this warning via build.chunkSizeWarningLimit.
+✓ built in 6.40s
+
+PWA v1.3.0
+mode      generateSW
+precache  17 entries (704.58 KiB)
+files generated
+  dist/sw.js
+  dist/workbox-9c191d2f.js
+▶ BFF http://127.0.0.1:8113 và giao diện http://127.0.0.1:4176 sẵn sàng (log: D:\My Documents D\UNIGIS\PM\phongmach\.claude\worktrees\metrics-t6-40-m0-1-2e4f06\services\bff\.data\trial\dien-tap-mxq6e2fh)
+✓  1. Bác sĩ thử 1: 3 ca làm quen (NL1, NL2, NL3) đi hết đường đi, ký được
+✓  2. Bác sĩ thử 1: 12 ca tính số đo (N01…N12) ký được; đơn máy chủ lưu đúng như phiếu ca ghi; cảnh báo hiện đúng chỗ
+✓  3. một lượt mở rồi bỏ dở: "trial clear" hủy các lượt đang chờ và giữ lượt khám dở; lệnh xếp cho bác sĩ sau bị chặn cho tới khi "clear force"
+✓  4. Bác sĩ thử 2: 3 ca làm quen (PL1, PL2, PL3) đi hết đường đi, ký được
+✓  5. Bác sĩ thử 2: 12 ca tính số đo (P01…P12) ký được; đơn máy chủ lưu đúng như phiếu ca ghi; cảnh báo hiện đúng chỗ
+✓  6. xuất số đo: mỗi bác sĩ 12 lượt tính số đo, 3 ca làm quen bị loại, 1 lượt bỏ dở đếm riêng; p50 và p90 khớp phép tính độc lập trên số giây đã hiện sau mỗi lần ký (bs1 3/5 giây, bs2 3/5 giây: số máy bấm, không phải số của bác sĩ)
+✓  7. CSV: 30 lượt đã ký và 1 lượt bỏ dở, mỗi lượt một dòng; số giây từng lượt khớp màn hình; ca làm quen ghi "không: ca làm quen"
+✓  8. màn hình "Thời gian khám" của điều phối viên (Hôm nay) khớp từng ô với bảng đối chiếu của bản xuất: 2 bác sĩ, 30 lượt
+✓  9. mỗi bác sĩ mở "Thời gian khám" chỉ thấy dòng của mình, cũng khớp bản xuất
+✓ 10. phiếu ca in ra: 15 ca mỗi chuyên khoa, mỗi ca đúng một trang A4
+✓ 11. không có lỗi nào trong console của trình duyệt
+
+Đạt 11/11. Bản xuất: D:\My Documents D\UNIGIS\PM\phongmach\.claude\worktrees\metrics-t6-40-m0-1-2e4f06\services\bff\.data\trial\dien-tap-mxq6e2fh\export. Ảnh chụp: D:\My Documents D\UNIGIS\PM\phongmach\.claude\worktrees\metrics-t6-40-m0-1-2e4f06\apps\clinic-web\e2e\screenshots\
+Các con số ở trên là SỐ CHẠY THỬ KỸ THUẬT (máy bấm), không phải số đo M0-1.

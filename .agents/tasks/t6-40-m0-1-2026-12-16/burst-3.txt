@@ -1,0 +1,72 @@
+$ tsx scripts/e2e-clinic.ts
+Đã tạo phòng khám thử thu-2d28a9c7 (Project 0a3eda69-7a3c-40b7-ac97-d64c0a04d998), bác sĩ thu-2d28a9c7-doctor.
+Đã ghi D:\My Documents D\UNIGIS\PM\phongmach\.claude\worktrees\metrics-t6-40-m0-1-2e4f06\services\bff\.data\e2e-cycles\tenants.json
+▶ tạo phòng khám thử: 11.8 giây
+▶ bỏ qua build (CYCLES_SKIP_BUILD=1): dùng apps/clinic-web/dist đang có
+▶ BFF http://127.0.0.1:8147 và giao diện http://127.0.0.1:4197 sẵn sàng: 3.8 giây (log: D:\My Documents D\UNIGIS\PM\phongmach\.claude\worktrees\metrics-t6-40-m0-1-2e4f06\services\bff\.data\e2e-cycles)
+Đo dồn T6-40 · hạt giống: 451973776 · 40 lượt khám lúc mất mạng · chạy lại đúng như cũ: E2E_SEED=451973776 pnpm e2e:burst
+· chu kỳ 01: ngắt trước "tạo bệnh nhân", mất mạng suốt chu kỳ → số 001 (tạm), đơn PM-261216-QHNYQB in từ máy [1.3 giây]
+· chu kỳ 02: mất mạng suốt chu kỳ → số 002 (tạm), đơn PM-261216-B52V0Q in từ máy [1.1 giây]
+· chu kỳ 03: mất mạng suốt chu kỳ → số 003 (tạm), đơn PM-261216-VCZ5MX in từ máy [1.0 giây]
+· chu kỳ 04: mất mạng suốt chu kỳ → số 004 (tạm), đơn PM-261216-DJCPG0 in từ máy [1.0 giây]
+· chu kỳ 05: mất mạng suốt chu kỳ → số 005 (tạm), đơn PM-261216-XKWPWG in từ máy [1.1 giây]
+· chu kỳ 06: mất mạng suốt chu kỳ → số 006 (tạm), đơn PM-261216-QBS6QC in từ máy [1.2 giây]
+· chu kỳ 07: mất mạng suốt chu kỳ → số 007 (tạm), đơn PM-261216-BRH8ZS in từ máy [1.1 giây]
+· chu kỳ 08: mất mạng suốt chu kỳ → số 008 (tạm), đơn PM-261216-E6SYDS in từ máy [1.1 giây]
+· chu kỳ 09: mất mạng suốt chu kỳ → số 009 (tạm), đơn PM-261216-7EZT5Z in từ máy [1.1 giây]
+· chu kỳ 10: mất mạng suốt chu kỳ → số 010 (tạm), đơn PM-261216-J2ZYYG in từ máy [1.1 giây]
+· chu kỳ 11: mất mạng suốt chu kỳ → số 011 (tạm), đơn PM-261216-VZN6G4 in từ máy [1.1 giây]
+· chu kỳ 12: mất mạng suốt chu kỳ → số 012 (tạm), đơn PM-261216-AMBPFD in từ máy [1.2 giây]
+· chu kỳ 13: mất mạng suốt chu kỳ → số 013 (tạm), đơn PM-261216-29DT58 in từ máy [1.2 giây]
+· chu kỳ 14: mất mạng suốt chu kỳ → số 014 (tạm), đơn PM-261216-ESF9C7 in từ máy [1.1 giây]
+· chu kỳ 15: mất mạng suốt chu kỳ → số 015 (tạm), đơn PM-261216-MW1YZJ in từ máy [1.2 giây]
+· chu kỳ 16: mất mạng suốt chu kỳ → số 016 (tạm), đơn PM-261216-ENCFRC in từ máy [1.2 giây]
+· chu kỳ 17: mất mạng suốt chu kỳ → số 017 (tạm), đơn PM-261216-78ZB5X in từ máy [1.2 giây]
+· chu kỳ 18: mất mạng suốt chu kỳ → số 018 (tạm), đơn PM-261216-5X3AFQ in từ máy [1.6 giây]
+· chu kỳ 19: mất mạng suốt chu kỳ → số 019 (tạm), đơn PM-261216-AKBHT6 in từ máy [1.2 giây]
+· chu kỳ 20: mất mạng suốt chu kỳ → số 020 (tạm), đơn PM-261216-PJNWBF in từ máy [1.2 giây]
+· chu kỳ 21: mất mạng suốt chu kỳ → số 021 (tạm), đơn PM-261216-DCGNJA in từ máy [1.3 giây]
+· chu kỳ 22: mất mạng suốt chu kỳ → số 022 (tạm), đơn PM-261216-Y8Y35C in từ máy [1.3 giây]
+· chu kỳ 23: mất mạng suốt chu kỳ → số 023 (tạm), đơn PM-261216-XEX4HR in từ máy [1.3 giây]
+· chu kỳ 24: mất mạng suốt chu kỳ → số 024 (tạm), đơn PM-261216-3G910E in từ máy [1.3 giây]
+· chu kỳ 25: mất mạng suốt chu kỳ → số 025 (tạm), đơn PM-261216-6BRNVQ in từ máy [1.3 giây]
+· chu kỳ 26: mất mạng suốt chu kỳ → số 026 (tạm), đơn PM-261216-EDAM86 in từ máy [1.3 giây]
+· chu kỳ 27: mất mạng suốt chu kỳ → số 027 (tạm), đơn PM-261216-CV7PX5 in từ máy [1.3 giây]
+· chu kỳ 28: mất mạng suốt chu kỳ → số 028 (tạm), đơn PM-261216-Q0027F in từ máy [1.4 giây]
+· chu kỳ 29: mất mạng suốt chu kỳ → số 029 (tạm), đơn PM-261216-017F40 in từ máy [1.4 giây]
+· chu kỳ 30: mất mạng suốt chu kỳ → số 030 (tạm), đơn PM-261216-01GE44 in từ máy [1.3 giây]
+· chu kỳ 31: mất mạng suốt chu kỳ → số 031 (tạm), đơn PM-261216-J6P0G4 in từ máy [1.5 giây]
+· chu kỳ 32: mất mạng suốt chu kỳ → số 032 (tạm), đơn PM-261216-7PS1RA in từ máy [1.3 giây]
+· chu kỳ 33: mất mạng suốt chu kỳ → số 033 (tạm), đơn PM-261216-FETGDP in từ máy [1.5 giây]
+· chu kỳ 34: mất mạng suốt chu kỳ → số 034 (tạm), đơn PM-261216-X9YK99 in từ máy [1.5 giây]
+· chu kỳ 35: mất mạng suốt chu kỳ → số 035 (tạm), đơn PM-261216-S1879D in từ máy [1.4 giây]
+· chu kỳ 36: mất mạng suốt chu kỳ → số 036 (tạm), đơn PM-261216-HDNE6V in từ máy [1.3 giây]
+· chu kỳ 37: mất mạng suốt chu kỳ → số 037 (tạm), đơn PM-261216-XK6QZF in từ máy [1.6 giây]
+· chu kỳ 38: mất mạng suốt chu kỳ → số 038 (tạm), đơn PM-261216-0EY2KY in từ máy [1.6 giây]
+· chu kỳ 39: mất mạng suốt chu kỳ → số 039 (tạm), đơn PM-261216-H72JNE in từ máy [1.5 giây]
+· chu kỳ 40: mất mạng suốt chu kỳ → số 040 (tạm), đơn PM-261216-E9KP9S in từ máy [1.4 giây]
+
+Đã chạy trọn 40/40 chu kỳ trong 52 giây. Kiểm cuối bài:
+      đo dồn: 200 mục chờ trên máy lúc bật mạng; đồng bộ 207.7 giây; 200 yêu cầu ghi tới /api (gửi lại 0 = số yêu cầu ghi − số mục chờ); 0 phản hồi 503, 0 phản hồi 429
+✗  1. đồng bộ dồn 40 lượt khám xong trong ≤ 60 giây kể từ khi bật mạng (chỉ báo 0 mục chờ, 0 cần xử lý, mọi mục trên máy đã xong): 207.7 giây
+      đo được 207.7 giây, ngưỡng 60 giây
+✓  2. cả 40 chu kỳ chạy hết
+✓  3. không chu kỳ nào bị "Ký & In" báo chưa in được rồi phải bấm lại (OFF-8)
+✓  4. mỗi chu kỳ in đúng một lần (tổng 40/40)
+      máy chủ có/cần: Patient 40/40 · Encounter 40/40 · List 40/40 · Task 40/40 · Provenance 40/40 · ClinicalImpression 40/40 · MedicationRequest 104/104 · Condition 49/49 · Observation 104/104 · AllergyIntolerance 0/0
+✓  5. Patient = Encounter = List = Task = Provenance = ClinicalImpression = 40: mỗi bệnh nhân, lượt khám, đơn, chữ ký, việc gửi cổng và nhận định có đúng một bản ghi
+✓  6. mọi lượt khám ở trạng thái "finished"; bệnh nhân của mỗi chu kỳ có mặt đúng một lần và có đúng một lượt khám
+✓  7. MedicationRequest 104, Condition 49, Observation 104, AllergyIntolerance 0: đúng bằng số đã nhập, ở tổng số và ở từng lượt khám
+✓  8. 40 số thứ tự khác nhau, liền nhau từ 1 đến 40
+✓  9. mỗi mã đơn đã in (40 tờ, trong đó 40 tờ in từ dữ liệu trên máy) có đúng một đơn và một việc gửi cổng trên máy chủ, đúng bệnh nhân; máy chủ không có đơn nào ngoài các tờ đã in
+✓ 10. trên máy không còn mục chờ, mục xung đột hay mục cần xử lý: cả 200 mục của hàng đợi đã xong, chỉ báo ghi 0, không có thông báo nào
+✓ 11. đọc thẳng IndexedDB (drafts 0, ids 120, meta 2, ops 200, patients 40, signed 40, snapshots 1) trước mỗi lần bật lại mạng và ở cuối bài: không có tên, số điện thoại, CCCD, triệu chứng, tên thuốc hay mã ICD ở dạng rõ
+✓ 12. hàng rào in (F12): cả 40 lần gọi print() đều không còn yêu cầu IndexedDB nào đang dở
+✓ 13. hàng chờ trên máy hiện đúng một dòng cho mỗi lượt khám ở cả 40 lần mở hàng chờ để vào khám (0 lần ở chu kỳ mất phản hồi khi cấp số)
+✓ 14. không có lỗi nào trong console của trình duyệt, kể cả phản hồi lỗi của máy chủ (chỉ trừ lỗi không tới được máy chủ do cố ý ngắt mạng và cắt phản hồi)
+
+Thời gian chạy: 261 giây.
+
+✗ T6-40 KHÔNG đạt với hạt giống 451973776: 1/14 bước kiểm sai.
+▶ bài đo dồn T6-40: 264.4 giây; cả lần chạy: 279.9 giây
+✗ bài kiểm thử đỏ (mã 1); log của BFF và giao diện ở D:\My Documents D\UNIGIS\PM\phongmach\.claude\worktrees\metrics-t6-40-m0-1-2e4f06\services\bff\.data\e2e-cycles

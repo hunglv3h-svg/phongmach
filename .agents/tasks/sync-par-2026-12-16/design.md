@@ -119,11 +119,16 @@ Cả 3 lần: 200 lời ghi, 0 gửi lại, 0 phản hồi 503 và 429, 0 mất,
 Trước khi rebase cũng 3 lần 11,3 / 16,4 / 10,5 s (`private-burst-run*.txt`).
 
 Đối chứng mã cũ (gửi tuần tự, mã ở `25fc221`) trên cùng stack riêng: **24,7 s**, đạt 14/14 (hạt giống 3120868955,
-`private-baseline-sequential.txt`). Nghĩa là: trên Medplum sạch, mã cũ đã dưới 60 s; mức 115–203 s ở T6-40 chủ yếu do Medplum dùng chung
-8103 (dữ liệu tích lũy, nhiều phiên dùng cùng lúc, lỗi ghi AuditEvent liên tục trong log). SYNC-PAR rút thêm khoảng 2 lần (24,7 → 10–15 s).
+`private-baseline-sequential.txt`). SYNC-PAR rút khoảng 2 lần so với mã cũ trên cùng stack (24,7 → 10–15 s).
+
+Sửa kết luận (17/12/2026, khi gộp `main`): bản trước ghi "mức 115–203 s ở T6-40 chủ yếu do Medplum dùng chung 8103". Không đứng vững:
+PR #47 đo cùng mã cũ trên một stack riêng khác được 66–425 s (p50 261,6 s), gấp 3–17 lần con số 24,7 s ở đây. Lần chạy sau review
+cũng thấy cùng mã SYNC-PAR 11,8 s khi máy rảnh và 46,6 s khi container của dự án khác chiếm CPU (`review-nits-docker-load.txt`,
+mọi endpoint chậm đều 3–4 lần). Nghi tải chung của máy dev là yếu tố lớn [Suy luận]; chưa đo tải máy song song với từng lần chạy nên
+chưa tách được phần của tải máy và phần của Medplum 8103.
 
 Hồi quy trên mã đã rebase (Medplum dùng chung 8103): `pnpm e2e:cycles` 14/14 (hạt giống 4204611069, `cycles.txt`); `pnpm e2e`
 13/13, 30/30, 18/18, 14/14 (`e2e.txt`); `pnpm typecheck`, `pnpm test` xanh; đột biến bộ lập lịch 6/6 đỏ.
 
-Còn mở: `send` trong trình duyệt không có thời hạn (lời ghi treo ở máy chủ làm đồng bộ đứng mãi, có từ trước); Medplum 8103 chậm hơn stack
-sạch khoảng 5–10 lần, chưa rõ nguyên nhân.
+Còn mở: `send` trong trình duyệt không có thời hạn (lời ghi treo ở máy chủ làm đồng bộ đứng mãi, có từ trước); thời gian đồng bộ biến
+thiên mạnh theo tải máy dev (xem đoạn sửa kết luận ở trên), chưa đo được tách bạch.

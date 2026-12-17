@@ -54,9 +54,9 @@ không có nghĩa "chức năng chạy thật, có kiểm thử"; nghĩa đó ch
 | M0-S3.5c | Hai bản sửa của lát 5 | 🔍 CI xanh; xung đột với `main` sau #35, #36, phải gộp lại `main` | #30 | |
 | OFF-8-R3 | 401 đúng lúc ký làm kho đóng trước khi kịp chuyển mục | 🔍 CI xanh | #34 | |
 | OUTBOX-NOW | Mang hai bản sửa ứng dụng của PR #39: đơn mới ký được gửi ngay theo giờ máy chủ; hàng chờ trên máy không hiện lại "Đang chờ" cho lượt vừa khám | 🔍 Chờ duyệt | #44 | Thay cho #39 (bước 9 và tài liệu của #39 không mang sang). Bằng chứng: CI của PR #44 xanh cả 4 job ([lần chạy 49781113936](https://github.com/hunglv3h-svg/phongmach/actions/runs/49781113936)); ghi chép kiểm chứng chi tiết (đột biến, kiểm thử tích hợp) chỉ có ở máy cục bộ, không có trong kho |
-| M0-1 | Phiên thử 3 bác sĩ thật, đo p50/p90 | 👤 Chưa đo | — | Việc 4 |
-| T6-40 | Đo vế "đồng bộ 40 ca ≤ 60 giây" của T6 | 🔍 Chờ duyệt. Đo 16/12/2026: 114,9–202,9 giây, không đạt 60 giây; 0 mất, 0 trùng | #46 | Việc 4. Việc tiếp: SYNC-PAR (PR #48) |
-| SYNC-PAR | Đồng bộ dồn 40 lượt khám ≤ 60 giây | 🔍 Chờ duyệt. Gửi song song 4 lời ghi, `complete` bỏ bước đọc lại; `pnpm e2e:burst` trên Medplum riêng 11,1 / 15,2 / 10,0 giây, 0 mất, 0 trùng | #48 | Xếp chồng trên #46 |
+| M0-1 | Phiên thử 3 bác sĩ thật, đo p50/p90 | 👤 Chưa đo; công cụ sẵn sàng (diễn tập 11/11 ngày 16/12/2026), kịch bản 1 trang `docs/phien-thu/kich-ban-1-trang.md` (#47 vào `main` 17/12/2026 (`e6ac018`)) | #47 | Việc 4 |
+| T6-40 | Đo vế "đồng bộ 40 ca ≤ 60 giây" của T6 | ✅ DONE 16/12/2026 (`8db14ea`), không đạt 60 giây. Đo 16/12/2026: 114,9–202,9 giây (stack dùng chung, 3 lần) và 66,4–424,6 giây, p50 261,6 (stack riêng, 5 lần), không đạt 60 giây; 0 mất, 0 trùng; đột biến mất/trùng đều đỏ (#47, vào `main` 17/12/2026 (`e6ac018`)) | #46, #47 | Việc 4. Việc tiếp: SYNC-PAR (PR #48) |
+| SYNC-PAR | Đồng bộ dồn 40 lượt khám ≤ 60 giây | 🔍 Chờ duyệt. Gửi song song 4 lời ghi, `complete` bỏ bước đọc lại; `pnpm e2e:burst` trên Medplum riêng 11,1 / 15,2 / 10,0 giây, 0 mất, 0 trùng; sau review 17/12/2026: 11,8 giây khi máy rảnh, 46,6 giây khi máy tải nặng | #48 | Việc 4 |
 | GO-1311 | Họp đi/không đi 13/11, gói bằng chứng T1–T10 | 👤 | — | Việc 3: gói bằng chứng T1–T10 chưa làm |
 | Q-ROW | Chữa gốc chuyện dòng hàng chờ bị dựng lại liên tục | 🚧 Chờ PR #30 vào `main` | — | Việc 5 |
 | T-IDEM-2a | Phần nhỏ còn lại sau PR #14 (429, "Mất mạng" khi 5xx, log) | 🚧 #31 đã merge vào nhánh của #30 ngày 07/12, chưa vào `main` | #31 qua #30 | Việc 5 |
