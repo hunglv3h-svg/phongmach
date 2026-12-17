@@ -18,7 +18,8 @@ services:
     build:
       context: ../..
       dockerfile: services/bff/Dockerfile
-    command: ["pnpm", "--filter", "@phongmach/bff", "seed"]
+    # Gọi thẳng tsx (WORKDIR của ảnh là services/bff), không qua pnpm: pnpm lúc chạy cần npm registry.
+    command: ["node", "--import", "tsx", "scripts/seed-demo.ts"]
     environment:
       MEDPLUM_URL: http://host.docker.internal:8103
       TENANTS_FILE: /demo/.demo-tenants.json
