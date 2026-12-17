@@ -23,7 +23,11 @@ const tenants = watchTenantsFile(config.tenantsFile);
 const audit = new NdjsonAuditSink(config.auditFile);
 const retry = { baseMs: config.outbox.baseMs, capMs: config.outbox.capMs, maxAttempts: config.outbox.maxAttempts, leaseMs: 60_000 };
 const conflict = loggedConflictRetry(() => app.log);
-const stores = new MedplumTenants(config.medplumUrl, () => tenants.tenants, retry, conflict).store;
+// T-EGR: BFF chỉ gọi ra các host trong EGRESS_ALLOW (mặc định chỉ Medplum); lời gọi tới host khác bị chặn và ghi log (chỉ host).
+const stores = new MedplumTenants(config.medplumUrl, () => tenants.tenants, retry, conflict, {
+  allow: config.egressAllow,
+  onBlocked: (host) => app.log.error({ what: 'egress-blocked', host }, 'chặn kết nối ra ngoài'),
+}).store;
 const simulator = config.simulateGateway ? new SimulatedGateway() : undefined;
 
 // Ở mode 'real': kho phiên có thu hồi + danh tính nhân viên; access ngắn, refresh dài, verify kiểm thu hồi sid.
