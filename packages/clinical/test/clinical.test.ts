@@ -406,6 +406,38 @@ describe('kế hoạch hoàn tất lượt khám', () => {
     expect(() => localPrescriptionDetail({ ...local.prescription, encounterId: 'e1', signedAt, signerName: 'x', patient: toPatientSummary(patient), diagnoses: ['Z99.999'], lines: inputs, acknowledgements: [] })).toThrow(DomainError);
     expect(() => localPrescriptionDetail({ ...local.prescription, encounterId: 'e1', signedAt, signerName: 'x', patient: toPatientSummary(patient), diagnoses: ['J02.9'], lines: [{ drug: 'THUOC-LA' }], acknowledgements: [] })).toThrow(DomainError);
   });
+  it('hai chẩn đoán nhập lệch thứ tự mã (R50.9 rồi J02.9): tờ in ngay sau khi ký, in lại từ máy chủ và in khi mất mạng cùng thứ tự', () => {
+    const inputs: LineInput[] = [{ drug: drugCode('Paracetamol 500 mg'), perDose: 1, quantity: 10, instruction: 'Uống khi sốt' }];
+    const signedLines = inputs.map((input) => {
+      const drug = getDrug(input.drug)!;
+      return { drug, input, resolved: resolveLine(drug, input) };
+    });
+    const entered = [getIcd10('R50.9')!, getIcd10('J02.9')!];
+    const p = planCompletion({ ...base, diagnoses: entered, prescription: { code: 'PM-261020-ABC123', lines: signedLines, acks: [], digestBase64 } });
+    const res = (t: string) => p.records.entry!.filter((e) => e.resource?.resourceType === t).map((e, i) => ({ ...e.resource!, id: `${t}-${i}` }));
+    const requests = res('MedicationRequest') as MedicationRequest[];
+    const list = { ...p.prescription!.list(requests.map((r) => r.id!)).resource, id: 'List-0' };
+    const conditions = res('Condition') as never[];
+    // Ngay sau khi ký: `Visit.tsx` `toDetail` / `local/client.ts` lấy `response.visit.diagnoses` (dựng từ lô ghi).
+    const afterSign = toVisitSummary({ encounter: p.closed, conditions, observations: [], list, requests })!.diagnoses;
+    // In lại từ máy chủ: `readPrescription` tìm Condition, Medplum trả theo thứ tự bất kỳ (ở đây: ngược).
+    const reprint = diagnosisViews([...conditions].reverse(), requests);
+    // In khi mất mạng: đơn dựng trên máy từ chính danh sách bác sĩ nhập.
+    const offline = localPrescriptionDetail({
+      id: 'local-1',
+      encounterId: 'e1',
+      code: 'PM-261020-ABC123',
+      signedAt: '2026-10-20T03:00:00.000Z',
+      signerName: 'BS. Hà',
+      patient: toPatientSummary(patient),
+      diagnoses: entered.map((d) => d.code),
+      lines: inputs,
+      acknowledgements: [],
+    }).diagnoses;
+    expect(afterSign.map((d) => d.code)).toEqual(['R50.9', 'J02.9']);
+    expect(reprint).toEqual(afterSign);
+    expect(offline).toEqual(afterSign);
+  });
   it('phát hiện mục lỗi trong phản hồi dù HTTP 200', () => {
     const response: Bundle = { resourceType: 'Bundle', type: 'transaction-response', entry: [{ response: { status: '201' } }, { response: { status: '412', outcome: { resourceType: 'OperationOutcome', issue: [{ severity: 'error', code: 'processing', details: { text: 'Precondition Failed' } }] } } }, { response: { status: '200' } }, { response: { status: '404' } }] };
     expect(failedEntries(response)).toEqual([{ index: 1, status: '412', message: 'Precondition Failed' }, { index: 3, status: '404' }]);
