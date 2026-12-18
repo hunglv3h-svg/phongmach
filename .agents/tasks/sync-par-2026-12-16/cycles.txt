@@ -1,0 +1,51 @@
+$ node infra/e2e-cycles.mjs
+$ tsx scripts/e2e-clinic.ts
+Đã tạo phòng khám thử thu-1c7b2ff8 (Project b28b1def-3aa9-4add-ae3b-8802ae1bdbdc), bác sĩ thu-1c7b2ff8-doctor.
+Đã ghi D:\My Documents D\UNIGIS\PM\phongmach\.claude\worktrees\quizzical-dirac-9602a1\services\bff\.data\e2e-cycles\tenants.json
+▶ tạo phòng khám thử: 1.3 giây
+▶ bỏ qua build (CYCLES_SKIP_BUILD=1): dùng apps/clinic-web/dist đang có
+▶ BFF http://127.0.0.1:8121 và giao diện http://127.0.0.1:4184 sẵn sàng: 1.6 giây (log: D:\My Documents D\UNIGIS\PM\phongmach\.claude\worktrees\quizzical-dirac-9602a1\services\bff\.data\e2e-cycles)
+Hạt giống: 4204611069 · 20 chu kỳ · chạy lại đúng như cũ: E2E_SEED=4204611069 pnpm e2e:cycles
+· chu kỳ 01: ngắt trước "khám", bật lại sau khi ký; mất phản hồi ở "cấp số"; máy sập lúc in → số 001 (tạm), đơn PM-261216-5M2EVH in từ máy, máy chủ nhận sau 1.5 giây [3.4 giây]
+· chu kỳ 02: ngắt trước "gọi vào khám", bật lại trước "khám"; mất phản hồi ở "ký và in" → số 002, đơn PM-261216-V0SNJV in từ máy, máy chủ nhận sau 0.0 giây [1.4 giây]
+· chu kỳ 03: ngắt trước "cấp số", bật lại trước "ký và in" → số 003 (tạm), đơn PM-261216-47SH05, máy chủ nhận sau 0.0 giây [1.5 giây]
+· chu kỳ 04: ngắt trước "tạo bệnh nhân", bật lại trước "ký và in"; tải lại trang sau "gọi vào khám" → số 004 (tạm), đơn PM-261216-YXDRY8, máy chủ nhận sau 0.0 giây [1.9 giây]
+· chu kỳ 05: ngắt trước "ký và in", bật lại sau khi ký; mất phản hồi ở "gọi vào khám" → số 005, đơn PM-261216-430Z7S in từ máy, máy chủ nhận sau 0.6 giây [1.8 giây]
+· chu kỳ 06: ngắt trước "gọi vào khám", bật lại sau khi ký; mất phản hồi ở "tạo bệnh nhân"; máy sập lúc in → số 006 (tạm), đơn PM-261216-1BT1KB in từ máy, máy chủ nhận sau 1.5 giây [3.2 giây]
+· chu kỳ 07: ngắt trước "cấp số", bật lại sau khi ký; mất phản hồi ở "tạo bệnh nhân" → số 007 (tạm), đơn PM-261216-6NJB90 in từ máy, máy chủ nhận sau 0.6 giây [1.5 giây]
+· chu kỳ 08: ngắt trước "cấp số", bật lại trước "ký và in"; mất phản hồi ở "tạo bệnh nhân" → số 008 (tạm), đơn PM-261216-CRH6FX, máy chủ nhận sau 0.0 giây [2.0 giây]
+· chu kỳ 09: ngắt trước "cấp số", bật lại trước "gọi vào khám"; mất phản hồi ở "gọi vào khám"; tải lại trang sau "cấp số" → số 009 (tạm), đơn PM-261216-RXRQ5Y in từ máy, máy chủ nhận sau 2.4 giây [3.7 giây]
+· chu kỳ 10: ngắt trước "tạo bệnh nhân", bật lại trước "cấp số"; mất phản hồi ở "gọi vào khám"; tải lại trang sau "tạo bệnh nhân" → số 010, đơn PM-261216-JX99V4 in từ máy, máy chủ nhận sau 2.3 giây [3.9 giây]
+· chu kỳ 11: ngắt trước "tạo bệnh nhân", bật lại trước "gọi vào khám" → số 011 (tạm), đơn PM-261216-WWTXMS, máy chủ nhận sau 0.0 giây [1.3 giây]
+· chu kỳ 12: ngắt trước "khám", bật lại sau khi ký; mất phản hồi ở "gọi vào khám"; máy sập lúc in → số 012, đơn PM-261216-5BY7V3 in từ máy, máy chủ nhận sau 1.6 giây [3.6 giây]
+· chu kỳ 13: ngắt trước "tạo bệnh nhân", bật lại trước "cấp số"; mất phản hồi ở "cấp số" → số 013 (tạm), đơn PM-261216-3VX5NM in từ máy, máy chủ nhận sau 2.1 giây [3.2 giây]
+· chu kỳ 14: ngắt trước "tạo bệnh nhân", bật lại trước "gọi vào khám"; mất phản hồi ở "ký và in"; tải lại trang sau "tạo bệnh nhân" → số 014 (tạm), đơn PM-261216-MP7BYJ in từ máy, máy chủ nhận sau 0.0 giây [1.8 giây]
+· chu kỳ 15: ngắt trước "khám", bật lại trước "ký và in"; mất phản hồi ở "ký và in"; tải lại trang sau "khám" → số 015 (tạm), đơn PM-261216-8G6JS5, máy chủ nhận sau 0.0 giây [1.9 giây]
+· chu kỳ 16: ngắt trước "gọi vào khám", bật lại sau khi ký; mất phản hồi ở "tạo bệnh nhân" → số 016 (tạm), đơn PM-261216-7TN5V0 in từ máy, máy chủ nhận sau 0.9 giây [2.1 giây]
+· chu kỳ 17: ngắt trước "cấp số", bật lại trước "khám"; mất phản hồi ở "ký và in" → số 017 (tạm), đơn PM-261216-3JN24J in từ máy, máy chủ nhận sau 0.0 giây [1.8 giây]
+· chu kỳ 18: ngắt trước "gọi vào khám", bật lại trước "khám"; mất phản hồi ở "cấp số"; tải lại trang sau "gọi vào khám" → số 018 (tạm), đơn PM-261216-QHWP7D, máy chủ nhận sau 0.0 giây [2.2 giây]
+· chu kỳ 19: ngắt trước "tạo bệnh nhân", bật lại sau khi ký; tải lại trang sau "cấp số"; máy sập lúc in → số 019 (tạm), đơn PM-261216-PQVK0E in từ máy, máy chủ nhận sau 0.6 giây [2.5 giây]
+· chu kỳ 20: ngắt trước "gọi vào khám", bật lại trước "khám"; mất phản hồi ở "cấp số" → số 020 (tạm), đơn PM-261216-T31WEW, máy chủ nhận sau 0.0 giây [1.7 giây]
+
+Đã chạy trọn 20/20 chu kỳ trong 47 giây. Kiểm cuối bài:
+✓  1. cả 20 chu kỳ chạy hết, và sau mỗi chu kỳ máy chủ có lượt khám hoàn tất trong 100 giây kể từ khi có mạng
+✓  2. không chu kỳ nào bị "Ký & In" báo chưa in được rồi phải bấm lại (OFF-8)
+✓  3. mỗi chu kỳ in đúng một lần (tổng 20/20)
+      máy chủ có/cần: Patient 20/20 · Encounter 20/20 · List 20/20 · Task 20/20 · Provenance 20/20 · ClinicalImpression 20/20 · MedicationRequest 53/53 · Condition 23/23 · Observation 49/49 · AllergyIntolerance 0/0
+✓  4. Patient = Encounter = List = Task = Provenance = ClinicalImpression = 20: mỗi bệnh nhân, lượt khám, đơn, chữ ký, việc gửi cổng và nhận định có đúng một bản ghi
+✓  5. mọi lượt khám ở trạng thái "finished"; bệnh nhân của mỗi chu kỳ có mặt đúng một lần và có đúng một lượt khám
+✓  6. MedicationRequest 53, Condition 23, Observation 49, AllergyIntolerance 0: đúng bằng số đã nhập, ở tổng số và ở từng lượt khám
+✓  7. 20 số thứ tự khác nhau, liền nhau từ 1 đến 20
+✓  8. mỗi mã đơn đã in (20 tờ, trong đó 13 tờ in từ dữ liệu trên máy) có đúng một đơn và một việc gửi cổng trên máy chủ, đúng bệnh nhân; máy chủ không có đơn nào ngoài các tờ đã in
+✓  9. trên máy không còn mục chờ, mục xung đột hay mục cần xử lý: cả 94 mục của hàng đợi đã xong, chỉ báo ghi 0, không có thông báo nào
+✓ 10. đọc thẳng IndexedDB (drafts 0, ids 53, meta 2, ops 94, patients 20, signed 13, snapshots 1) trước mỗi lần bật lại mạng và ở cuối bài: không có tên, số điện thoại, CCCD, triệu chứng, tên thuốc hay mã ICD ở dạng rõ
+✓ 11. hàng rào in (F12): cả 20 lần gọi print() đều không còn yêu cầu IndexedDB nào đang dở
+✓ 12. 20 lần ngắt và khôi phục mạng; mất phản hồi 16 lần (tạo bệnh nhân 4, cấp số 4, gọi vào khám 4, ký và in 4); tải lại trang khi mất mạng 7 lần; máy sập lúc in 4 lần: mọi lỗi đã định đều thật sự xảy ra
+✓ 13. hàng chờ trên máy hiện đúng một dòng cho mỗi lượt khám ở cả 23 lần mở hàng chờ để vào khám (5 lần ở chu kỳ mất phản hồi khi cấp số)
+✓ 14. không có lỗi nào trong console của trình duyệt, kể cả phản hồi lỗi của máy chủ (chỉ trừ lỗi không tới được máy chủ do cố ý ngắt mạng và cắt phản hồi)
+
+Thời gian chạy: 47 giây. Máy chủ nhận lượt khám sau khi có mạng: trung vị 0.0 giây, lâu nhất 2.4 giây.
+
+Đạt 14/14. M0-2 với hạt giống 4204611069: 20 chu kỳ ngắt và khôi phục mạng, 0 bản ghi mất, 0 bản ghi trùng.
+▶ bài chu kỳ ngắt mạng: 48.6 giây; cả lần chạy: 51.6 giây
+exit=0

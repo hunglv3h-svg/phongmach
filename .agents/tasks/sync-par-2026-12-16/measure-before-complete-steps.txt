@@ -1,0 +1,9 @@
+n=40 lượt complete; mục/lô: records trung vị 7, signed 2
+read     trung vị=   39 ms  p90=   116 ms  lâu nhất=  1507 ms  tổng=   3.6 s  (3%)
+plan     trung vị=    0 ms  p90=     1 ms  lâu nhất=     5 ms  tổng=   0.0 s  (0%)
+records  trung vị=  904 ms  p90=  3732 ms  lâu nhất=  8443 ms  tổng=  56.0 s  (50%)
+list     trung vị=  172 ms  p90=   516 ms  lâu nhất=  8477 ms  tổng=  19.5 s  (17%)
+signed   trung vị=  235 ms  p90=  1201 ms  lâu nhất=  2680 ms  tổng=  16.1 s  (14%)
+close    trung vị=   84 ms  p90=   394 ms  lâu nhất=   858 ms  tổng=   6.6 s  (6%)
+load     trung vị=  126 ms  p90=   500 ms  lâu nhất=  1992 ms  tổng=   9.7 s  (9%)
+total    trung vị= 1631 ms  p90=  7416 ms  lâu nhất= 17340 ms  tổng= 111.6 s  (100%)

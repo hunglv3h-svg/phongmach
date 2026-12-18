@@ -1,0 +1,10 @@
+ĐỎ  | bỏ chẩn đoán khỏi phản hồi dựng sẵn | 2 failed | 26 passed (28)
+      · luồng khám đầy đủ: mở hồ sơ, kê đơn, ký, in, gửi cổng > gửi lại cùng clientUuid: 200 replayed, không sinh thêm bản ghi nào
+      · luồng khám đầy đủ: mở hồ sơ, kê đơn, ký, in, gửi cổng > ký với xác nhận lý do: 201, đủ tài nguyên, đồng hồ phiên khám tính ở server
+ĐỎ  | bỏ việc gửi cổng (Task) khỏi phản hồi dựng sẵn | 2 failed | 26 passed (28)
+      · luồng khám đầy đủ: mở hồ sơ, kê đơn, ký, in, gửi cổng > gửi lại cùng clientUuid: 200 replayed, không sinh thêm bản ghi nào
+      · luồng khám đầy đủ: mở hồ sơ, kê đơn, ký, in, gửi cổng > ký với xác nhận lý do: 201, đủ tài nguyên, đồng hồ phiên khám tính ở server
+ĐỎ  | dùng Encounter trước khi đóng | 4 failed | 24 passed (28)
+      · luồng khám đầy đủ: mở hồ sơ, kê đơn, ký, in, gửi cổng > gửi lại cùng clientUuid: 200 replayed, không sinh thêm bản ghi nào
+      · luồng khám đầy đủ: mở hồ sơ, kê đơn, ký, in, gửi cổng > ký với xác nhận lý do: 201, đủ tài nguyên, đồng hồ phiên khám tính ở server
+      · ngoại tuyến: thao tác làm lúc mất mạng, gửi lên khi đồng bộ (M0-S3) > ghi nhận lần in lúc mất mạng: một dòng "In đơn thuốc" đánh dấu offline; phòng khám khác không ghi được
