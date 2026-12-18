@@ -143,6 +143,11 @@ describe('gộp hàng chờ của máy chủ với thao tác trên máy', () => 
       expect(merged.map((i) => [i.id, i.number, i.local])).toEqual([['srv-E', 3, { renumbered: { from: 2, to: 3 }, pending: true }]]);
     });
 
+    it('mục cấp số kẹt đã được đóng (resolved) mà máy chủ thật ra có lượt khám: một dòng của máy chủ, không thêm dòng tạm cùng clientUuid', () => {
+      const merged = mergeQueue([E], [op('checkin', checkin('tmp-v3', 3, 'Trần Thị Bình', { clientUuid: UUID_E.toUpperCase(), patientId: 'p9' }), 'resolved')], new Map(), ME);
+      expect(merged.map((i) => [i.id, i.local])).toEqual([['srv-E', undefined]]);
+    });
+
     it('máy chủ ghi clientUuid bằng chữ thường: khớp không phân biệt hoa thường', () => {
       expect(mergeQueue([E], [lost({ clientUuid: UUID_E.toUpperCase() })], new Map(), ME)).toHaveLength(1);
     });

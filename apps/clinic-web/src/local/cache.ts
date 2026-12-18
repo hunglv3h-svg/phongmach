@@ -132,6 +132,9 @@ export function adoptedVisits(serverItems: QueueItem[], ops: AnyOp[]): Map<strin
 export function mergeQueue(snapshot: QueueItem[], ops: AnyOp[], ids: Map<string, string>, me: { id: string; name: string }): LocalQueueItem[] {
   const items = new Map<string, LocalQueueItem>(snapshot.map((i) => [i.id, { ...i }]));
   const adopted = adoptedVisits(snapshot, ops);
+  // Mục cấp số đã kết thúc mà không có kết quả lẫn ánh xạ (người dùng đã đóng mục kẹt), trong khi máy chủ thật ra đã tạo lượt khám:
+  // dùng dòng của máy chủ. Dựng thêm dòng tạm thì hai dòng cùng clientUuid, cùng khóa dòng ở hàng chờ (Q-ROW).
+  const byUuid = new Map(snapshot.filter((i) => i.clientUuid).map((i) => [i.clientUuid!.toLowerCase(), i.id]));
   const serverIdOf = (localId: string) => ids.get(localId) ?? adopted.get(localId);
   const find = (visitId: string) => items.get(serverIdOf(visitId) ?? visitId) ?? items.get(visitId);
   // Mở hồ sơ, ký: áp cả khi máy chủ đã nhận ('done'). Hàng chờ đang có (ảnh chụp, lần tải đang dùng lại) có thể cũ hơn lúc máy chủ
@@ -149,7 +152,7 @@ export function mergeQueue(snapshot: QueueItem[], ops: AnyOp[], ids: Map<string,
       const result = (op as Op<'checkin'>).body.result;
       const proposed = body.proposedNumber;
       const id = localVisitId(op as Op<'checkin'>);
-      const serverId = result?.item.id ?? serverIdOf(id);
+      const serverId = result?.item.id ?? serverIdOf(id) ?? byUuid.get(body.clientUuid.toLowerCase());
       const known = serverId ? items.get(serverId) : undefined;
       if (known || result) {
         const item = known ?? { ...result!.item };
