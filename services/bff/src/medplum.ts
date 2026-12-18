@@ -47,7 +47,7 @@ import { EXTENSIONS, SYSTEMS, buildPatient, clientUuidQuery, digitsOnly, nameWor
 import { DEFAULT_CONFLICT_RETRY, backoff, isConflictEntry, retryOnConflict, type ConflictRetry } from './conflict.js';
 import { MAX_COUNTED_SECONDS } from './metrics.js';
 import type { GatewayPayload } from './gateway.js';
-import { BusyError, type CheckInOptions, type ClinicStore, type CompleteCommand, type CompleteResult, type Doctor, type FinishedVisit, type OpenResult, type OutboxJob, type PatientSearchResult, type ReconcileResult, type ReminderContext, type StoreFactory } from './store.js';
+import { BusyError, type CheckInOptions, type ClinicStore, type ClosedVisitPart, type ClosedVisitScan, type CompleteCommand, type CompleteResult, type Doctor, type FinishedVisit, type OpenResult, type OutboxJob, type PatientSearchResult, type ReconcileResult, type ReminderContext, type StoreFactory } from './store.js';
 import type { Tenant } from './tenants.js';
 
 /** Số kết quả "chứa đoạn số" lấy về để lấp chỗ sau những người có số KẾT THÚC bằng đoạn đó (tìm riêng, theo khóa). */
@@ -706,6 +706,44 @@ export class MedplumClinicStore implements ClinicStore {
       };
     });
     return { visits, truncated: found.length > limit };
+  }
+
+  async scanClosedVisits(limit: number): Promise<ClosedVisitScan> {
+    const encounters = await this.medplum.searchResources('Encounter', { status: 'finished', _sort: '-date', _count: String(limit), _elements: 'id' });
+    const gaps: ClosedVisitScan['gaps'] = [];
+    // Lô 25 lượt khám: tối đa 10 chẩn đoán và 20 thuốc mỗi lượt (giới hạn của route hoàn tất), nên `_count` 1000 không bị cắt trang.
+    for (let i = 0; i < encounters.length; i += 25) {
+      const ids = encounters.slice(i, i + 25).map((e) => e.id!);
+      const encounter = ids.map((id) => `Encounter/${id}`).join(',');
+      const of = { encounter, _count: '1000' };
+      const [conditions, requests, lists] = await Promise.all([
+        this.medplum.searchResources('Condition', { ...of, _elements: 'encounter' }),
+        this.medplum.searchResources('MedicationRequest', { ...of, _elements: 'encounter' }),
+        this.medplum.searchResources('List', { ...of, code: PRESCRIPTION_LIST, _elements: 'encounter,entry' }),
+      ]);
+      const listRefs = lists.map((l) => `List/${l.id}`).join(',');
+      const [provenances, tasks] = listRefs
+        ? await Promise.all([
+            this.medplum.searchResources('Provenance', { target: listRefs, _count: '1000', _elements: 'target' }),
+            this.medplum.searchResources('Task', { focus: listRefs, code: SEND_TASK, _count: '1000', _elements: 'focus' }),
+          ])
+        : [[], []];
+      const byEncounter = <T extends { encounter?: { reference?: string } }>(rs: T[], id: string) => rs.filter((r) => refId(r.encounter?.reference, 'Encounter') === id);
+      const signed = new Set(provenances.flatMap((p) => p.target.map((t) => t.reference)));
+      const queued = new Set(tasks.map((t) => t.focus?.reference));
+      const requestIds = new Set(requests.map((r) => r.id));
+      for (const id of ids) {
+        const missing: ClosedVisitPart[] = [];
+        if (!byEncounter(conditions, id).length) missing.push('diagnosis');
+        const mine = byEncounter(lists, id);
+        if (byEncounter(requests, id).length && !mine.length) missing.push('prescription-list');
+        if (mine.some((l) => (l.entry ?? []).some((e) => !requestIds.has(refId(e.item.reference, 'MedicationRequest') ?? '')))) missing.push('prescription-lines');
+        if (mine.some((l) => !signed.has(`List/${l.id}`))) missing.push('signature');
+        if (mine.some((l) => !queued.has(`List/${l.id}`))) missing.push('send-task');
+        if (missing.length) gaps.push({ encounterId: id, missing });
+      }
+    }
+    return { scanned: encounters.length, gaps };
   }
 
   // ----------------------------------------------------------------------------------------------- nội bộ
