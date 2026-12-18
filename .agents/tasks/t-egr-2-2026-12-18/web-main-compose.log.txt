@@ -1,0 +1,6 @@
+$ vite --host 127.0.0.1 --port 5690 --strictPort
+
+  VITE v7.3.6  ready in 466 ms
+
+  ➜  Local:   http://127.0.0.1:5690/
+  ➜  press h + enter to show help

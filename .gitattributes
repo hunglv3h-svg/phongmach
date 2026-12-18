@@ -5,3 +5,4 @@ apps/clinic-web/docker/nginx.conf text eol=lf
 *Dockerfile text eol=lf
 Dockerfile text eol=lf
 .dockerignore text eol=lf
+infra/medplum/egress/* text eol=lf

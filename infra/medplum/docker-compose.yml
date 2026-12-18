@@ -55,12 +55,44 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
-    ports:
-      - '${MEDPLUM_PORT:-8103}:8103'
+    # Node 24 của image đi qua proxy theo HTTPS_PROXY khi NODE_USE_ENV_PROXY=1 (fetch toàn cục: HIBP, kiểm tra phiên bản).
+    # Lời gọi tới URL do người dùng đặt (Subscription rest-hook, IdP ngoài) dùng dispatcher riêng, không qua proxy, nên bị
+    # mạng internal chặn hẳn.
+    environment:
+      NODE_USE_ENV_PROXY: '1'
+      HTTPS_PROXY: http://egress-proxy:3128
+      HTTP_PROXY: http://egress-proxy:3128
+      NO_PROXY: localhost,127.0.0.1,postgres,redis
     volumes:
       - ./config/medplum.config.json:/usr/src/medplum/medplum.config.json:ro
       - medplum-data:/data
     restart: unless-stopped
+
+  # Kiểm soát egress (T-EGR-2). Mạng mặc định của project là internal (không ra Internet); chỉ proxy này có thêm mạng
+  # 'outside', và chỉ cho đi các host trong egress/allowlist.txt. Kiểm: node infra/medplum/check-egress.mjs
+  # Stack dựng với --project-directory khác: đặt MEDPLUM_EGRESS_DIR là đường dẫn tuyệt đối tới infra/medplum/egress.
+  egress-proxy:
+    image: ubuntu/squid:6.13-25.04_beta
+    volumes:
+      - ${MEDPLUM_EGRESS_DIR:-./egress}/squid.conf:/etc/squid/squid.conf:ro
+      - ${MEDPLUM_EGRESS_DIR:-./egress}/allowlist.txt:/etc/squid/allowlist.txt:ro
+    networks: [default, outside]
+    restart: unless-stopped
+
+  # Docker không mở cổng cho container chỉ nằm trên mạng internal: chuyển nguyên TCP từ cổng máy vào Medplum.
+  medplum-ingress:
+    image: alpine/socat:1.8.0.3
+    command: ['tcp-listen:8103,fork,reuseaddr', 'tcp-connect:medplum-server:8103']
+    ports:
+      - '${MEDPLUM_PORT:-8103}:8103'
+    networks: [default, outside]
+    depends_on: [medplum-server]
+    restart: unless-stopped
+
+networks:
+  default:
+    internal: true
+  outside: {}
 
 volumes:
   postgres-data:

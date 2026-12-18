@@ -1,0 +1,7 @@
+# docker logs egress-proxy (squid access.log), chỉ dòng TCP_
+1797563879.371      0 192.168.48.4 TCP_DENIED/403 3399 CONNECT meta.medplum.com:443 - HIER_NONE/- text/html
+1797564167.488    432 192.168.48.4 TCP_TUNNEL/200 44674 CONNECT api.pwnedpasswords.com:443 - HIER_DIRECT/104.17.175.230 -
+1797564167.788      0 192.168.48.4 TCP_DENIED/403 3389 CONNECT example.com:443 - HIER_NONE/- text/html
+1797564168.084      0 192.168.48.4 TCP_DENIED/403 3399 CONNECT meta.medplum.com:443 - HIER_NONE/- text/html
+# docker logs medplum-server: kiểm tra phiên bản
+Failed to check for newer version: fetch failed

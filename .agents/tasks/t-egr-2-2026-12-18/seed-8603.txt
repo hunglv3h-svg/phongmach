@@ -1,0 +1,18 @@
+$ pnpm --filter @phongmach/bff seed
+$ tsx scripts/seed-demo.ts
+Cảnh báo: SEED_PATIENTS=5 nhỏ hơn 15 ca kịch bản của noi-tong-quat — sẽ tạo 15 bệnh nhân
+Cảnh báo: SEED_PATIENTS=5 nhỏ hơn 11 ca kịch bản của nhi — sẽ tạo 11 bệnh nhân
+noi-tong-quat: 15 bệnh nhân kịch bản, 35 lượt khám cũ, 6 lượt hôm nay, 11 dị ứng, 12 tiền sử
+nhi: 11 bệnh nhân kịch bản, 23 lượt khám cũ, 6 lượt hôm nay, 7 dị ứng, 8 tiền sử
+Đã tạo các phòng khám demo mới.
+noi-tong-quat: 15 bệnh nhân (0,2 giây), 11 dị ứng + 12 tiền sử (2,8 giây), 35 lượt khám cũ (24,8 giây), 6 lượt hôm nay: 3 chờ, 1 đang khám, 2 đã xong (2,3 giây)
+nhi: 11 bệnh nhân (0,1 giây), 7 dị ứng + 8 tiền sử (1,8 giây), 23 lượt khám cũ (16,7 giây), 6 lượt hôm nay: 3 chờ, 1 đang khám, 2 đã xong (2,3 giây)
+Tổng thời gian seed: 0 phút 52 giây
+
+Đã ghi D:\My Documents D\UNIGIS\PM\phongmach\.claude\worktrees\google-drive-powershell-install-2b904b\services\bff\.demo-tenants.json
+Người dùng demo:
+  noi-tong-quat / noi-owner  (owner)
+  noi-tong-quat / noi-doctor  (doctor)
+  noi-tong-quat / noi-assistant  (assistant)
+  nhi / nhi-owner  (owner)
+  nhi / nhi-assistant  (assistant)

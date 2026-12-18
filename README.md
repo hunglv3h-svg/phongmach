@@ -86,7 +86,7 @@ infra/dev-up.sh --stop
 
 ## Demo bằng Docker
 
-Dành cho buổi trình diễn với khách hàng: dựng giao diện và BFF trong Docker, **tái dùng** stack Medplum đang chạy sẵn trên máy (`phongmach-medplum`), **không** dựng lại backend. Cần Docker Desktop đang mở, Medplum đang chạy (`docker compose ls` thấy `phongmach-medplum running(3)`) và máy ra được Internet lúc seed (Medplum gọi `api.pwnedpasswords.com` và kiểm tra phiên bản). Một dòng:
+Dành cho buổi trình diễn với khách hàng: dựng giao diện và BFF trong Docker, **tái dùng** stack Medplum đang chạy sẵn trên máy (`phongmach-medplum`), **không** dựng lại backend. Cần Docker Desktop đang mở, Medplum đang chạy (`docker compose ls` thấy `phongmach-medplum running(5)`, hoặc `running(3)` nếu dựng trước T-EGR-2) và máy ra được Internet. Từ T-EGR-2, Medplum chỉ ra được `api.pwnedpasswords.com` qua proxy egress; kiểm tra phiên bản bị chặn, không ảnh hưởng seed (`infra/medplum/README.md`, mục "Kiểm soát egress"). Một dòng:
 
 ```bash
 docker compose -p phongmach-demo --env-file "<thư mục đã dựng stack Medplum>/infra/medplum/.env" -f infra/demo/docker-compose.yml up -d --build

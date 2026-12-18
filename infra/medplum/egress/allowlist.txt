@@ -1,0 +1,6 @@
+# Host mà Medplum được gọi ra (T-EGR-2). Mỗi dòng một tên miền; ngoài danh sách là bị chặn (squid.conf).
+# Chỉ HTTPS (CONNECT tới cổng 443). Thêm host mới = quyết định có ghi lý do ở đây và ở infra/medplum/README.md.
+#
+# Kiểm tra mật khẩu lộ (HIBP, F2): Medplum luôn gọi khi tạo user / đặt / đổi mật khẩu, không có công tắc tắt;
+# chặn thì các thao tác đó lỗi "fetch failed". Chỉ gửi 5 ký tự đầu của SHA-1 (k-anonymity), không có dữ liệu bệnh nhân.
+api.pwnedpasswords.com

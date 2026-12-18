@@ -412,7 +412,11 @@ try {
   await page.getByTestId('tab-audit').click();
   await page.getByTestId('audit-table').waitFor();
   const audit = await page.getByTestId('audit-table').innerText();
-  for (const label of ['Cho vào hàng chờ', 'Mở hồ sơ khám', 'Kết thúc khám / ký đơn', 'In đơn thuốc', 'Gửi đơn lên cổng', 'Chỉnh cổng mô phỏng']) assert.ok(audit.includes(label), `thiếu "${label}" trong nhật ký`);
+  for (const label of ['Mở hồ sơ khám', 'Kết thúc khám / ký đơn', 'In đơn thuốc', 'Gửi đơn lên cổng', 'Chỉnh cổng mô phỏng']) assert.ok(audit.includes(label), `thiếu "${label}" trong nhật ký`);
+  // Lượt "Cho vào hàng chờ" ở đầu bài: màn nhật ký chỉ hiện 50 dòng mới nhất, mà số lần hỏi lại trạng thái cổng / gửi lại đơn ở
+  // giữa bài tùy tốc độ máy (T-EGR-2: thêm một chặng TCP trước Medplum là đủ đẩy dòng này ra ngoài). Kiểm qua API, cửa sổ 200 dòng.
+  const recent = (await api('GET', '/api/audit?limit=200')).json.entries;
+  assert.ok(recent.some((e) => e.action === 'check-in' && e.outcome === 'ok'), 'thiếu "Cho vào hàng chờ" (check-in) trong nhật ký');
   for (const secret of ['Nguyễn Văn An', 'Trần Thị Bình', 'Amoxicillin', 'Cetirizin', 'J02', 'Đau họng']) assert.ok(!audit.includes(secret), `nhật ký không được chứa "${secret}"`);
   await shot('18-audit');
   ok('nhật ký truy cập có đủ hành động mới (cấp số, mở hồ sơ, ký đơn, in, gửi cổng, chỉnh cổng) và không chứa tên bệnh nhân, thuốc, chẩn đoán');
