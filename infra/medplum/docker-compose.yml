@@ -55,6 +55,8 @@ services:
         condition: service_healthy
       redis:
         condition: service_healthy
+      egress-proxy:
+        condition: service_healthy
     # Node 24 của image đi qua proxy theo HTTPS_PROXY khi NODE_USE_ENV_PROXY=1 (fetch toàn cục: HIBP, kiểm tra phiên bản).
     # Lời gọi tới URL do người dùng đặt (Subscription rest-hook, IdP ngoài) dùng dispatcher riêng, không qua proxy, nên bị
     # mạng internal chặn hẳn.
@@ -71,11 +73,18 @@ services:
   # Kiểm soát egress (T-EGR-2). Mạng mặc định của project là internal (không ra Internet); chỉ proxy này có thêm mạng
   # 'outside', và chỉ cho đi các host trong egress/allowlist.txt. Kiểm: node infra/medplum/check-egress.mjs
   # Stack dựng với --project-directory khác: đặt MEDPLUM_EGRESS_DIR là đường dẫn tuyệt đối tới infra/medplum/egress.
+  # Thiếu tệp thì Docker tạo thư mục rỗng thay chỗ và squid không chạy được: medplum-server chờ healthcheck của proxy nên
+  # cũng không lên, /healthcheck không bao giờ 200 (thay vì Medplum chạy mà mọi lần đặt mật khẩu lỗi 500).
   egress-proxy:
     image: ubuntu/squid:6.13-25.04_beta
     volumes:
       - ${MEDPLUM_EGRESS_DIR:-./egress}/squid.conf:/etc/squid/squid.conf:ro
       - ${MEDPLUM_EGRESS_DIR:-./egress}/allowlist.txt:/etc/squid/allowlist.txt:ro
+    healthcheck:
+      test: ['CMD', 'squid', '-k', 'check']
+      interval: 2s
+      timeout: 3s
+      retries: 30
     networks: [default, outside]
     restart: unless-stopped
 

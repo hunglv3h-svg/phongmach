@@ -57,9 +57,17 @@ for (const url of ['https://api.pwnedpasswords.com/range/21BD1', 'https://exampl
   check(`gọi thẳng không qua proxy bị chặn (${new URL(url).host})`, r.startsWith('ERR'), r);
 }
 
-const log = spawnSync('docker', ['logs', proxy], { encoding: 'utf8' });
-const lines = (log.stdout + log.stderr).split('\n');
+// Đọc thẳng access.log trong container: `docker logs` chỉ thấy dòng sau khi `tail -F` của entrypoint kịp chép ra stdout,
+// và squid ghi dòng CONNECT lúc đường hầm đóng. Thử lại tối đa ~10 giây cho tới khi đủ các dòng cần.
+const want = [['TCP_DENIED', 'example.com'], ['TCP_DENIED', 'meta.medplum.com'], ['TCP_TUNNEL', 'api.pwnedpasswords.com']];
+let lines = [];
 const has = (status, host) => lines.some((l) => l.includes(status) && l.includes(`${host}:443`));
+for (let i = 0; i < 20; i++) {
+  const log = spawnSync('docker', ['exec', proxy, 'cat', '/var/log/squid/access.log'], { encoding: 'utf8' });
+  lines = (log.stdout ?? '').split('\n');
+  if (want.every(([status, host]) => has(status, host))) break;
+  await new Promise((r) => setTimeout(r, 500));
+}
 check('log proxy: TCP_DENIED example.com', has('TCP_DENIED', 'example.com'), 'access.log của squid');
 check('log proxy: TCP_DENIED meta.medplum.com (kiểm tra phiên bản lúc Medplum khởi động)', has('TCP_DENIED', 'meta.medplum.com'), 'access.log của squid');
 check('log proxy: TCP_TUNNEL api.pwnedpasswords.com', has('TCP_TUNNEL', 'api.pwnedpasswords.com'), 'access.log của squid');

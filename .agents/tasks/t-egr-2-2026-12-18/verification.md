@@ -64,3 +64,13 @@ gian, nên chặng socat thêm vào là đủ làm lệch. Sửa ở test, khôn
 - Chỗ hở `quotaAsBusy` của PR #53 (429 có thân không phải OperationOutcome từ proxy) không liên quan: cổng vào là socat
   chuyển nguyên TCP, không tự trả 429.
 - Trên hạ tầng thật (cloud): T-IAC.
+
+## Sửa theo review (/code-review medium trên PR #54)
+
+| Lỗi | Sửa | Bằng chứng |
+|---|---|---|
+| 1. `check-egress` đọc log squid bằng `docker logs`, có thể chưa thấy dòng vừa ghi (entrypoint chép access.log ra stdout bằng `tail -F`) | Đọc thẳng `/var/log/squid/access.log` bằng `docker exec … cat`, thử lại tối đa ~10 giây | `review-fix-log-race.txt`: ngay sau khi gọi một host mới bị chặn, `docker logs` có lúc chưa có dòng (iana.org, mozilla.org: 0) còn access.log đã có (1). `check-egress-review-fix.txt`: 8/8, exit 0 |
+| 2. Stack dựng theo mẫu `--project-directory` không đặt `MEDPLUM_EGRESS_DIR` thì squid không mount được tệp | `.agents/tasks/q-row-2026-12-17/stack.ps1` đặt `MEDPLUM_EGRESS_DIR`. Compose: healthcheck `squid -k check` + medplum-server `depends_on: egress-proxy (service_healthy)` | `review-fix-egress-dir.txt`: với Compose 5.7 cả bản cũ lẫn bản sửa đều dừng `up` (exit 1) và không khởi động Medplum, nên kịch bản "Medplum chạy, HIBP hỏng lặng lẽ" của review KHÔNG tái hiện được khi dựng mới. `depends_on` vẫn giữ để Medplum chỉ khởi động khi proxy đã sẵn sàng (kiểm tra phiên bản và HIBP đầu tiên đi qua proxy) |
+| 3. `infra/dev-up.sh` ở checkout có `.env` luôn `docker compose up -d`, sau merge sẽ tạo lại stack dùng chung 8103 | Medplum đang healthy thì dùng lại nguyên trạng, không `up -d` (kể cả khi có `.env`) | `dev-up-reuse.test.sh` + `review-fix-dev-up.txt`: bản sửa PASS (docker chỉ được gọi `info`); `dev-up.sh` của origin/main FAIL (gọi `compose … up -d`) |
+
+Stack riêng 8603 dựng lại với compose sửa: egress-proxy healthy trước, Medplum khởi động sau, `/healthcheck` 200.
