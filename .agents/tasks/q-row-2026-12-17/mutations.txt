@@ -1,0 +1,43 @@
+=== Đột biến 1: Queue.tsx khóa dòng lại bằng i.id
+   × mục cấp số trên máy được máy chủ nhận (id tạm → id máy chủ, có clientUuid): vẫn là cùng phần tử DOM 226ms
+   × mục cấp số mất phản hồi: máy chủ đã có lượt khám, mục trên máy chưa xong (khớp theo clientUuid): vẫn cùng phần tử 201ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/components/queue.test.tsx > mục cấp số trên máy được máy chủ nhận (id tạm → id máy chủ, có clientUuid): vẫn là cùng phần tử DOM
+AssertionError: expected <li class="queue-row waiting" …(5)>…(4)</li> to be <li class="queue-row waiting" …(5)>…(4)</li> // Object.is equality
+ FAIL  src/components/queue.test.tsx > mục cấp số mất phản hồi: máy chủ đã có lượt khám, mục trên máy chưa xong (khớp theo clientUuid): vẫn cùng phần tử
+AssertionError: expected <li class="queue-row waiting" …(5)>…(4)</li> to be <li class="queue-row waiting" …(5)>…(4)</li> // Object.is equality
+      Tests  2 failed | 2 passed (4)
+=== Đột biến 2: mục cấp số tạm không mang clientUuid (cache.ts)
+   × mục cấp số trên máy được máy chủ nhận (id tạm → id máy chủ, có clientUuid): vẫn là cùng phần tử DOM 210ms
+   × mục cấp số mất phản hồi: máy chủ đã có lượt khám, mục trên máy chưa xong (khớp theo clientUuid): vẫn cùng phần tử 242ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/components/queue.test.tsx > mục cấp số trên máy được máy chủ nhận (id tạm → id máy chủ, có clientUuid): vẫn là cùng phần tử DOM
+AssertionError: expected <li class="queue-row waiting" …(5)>…(4)</li> to be <li class="queue-row waiting" …(5)>…(4)</li> // Object.is equality
+ FAIL  src/components/queue.test.tsx > mục cấp số mất phản hồi: máy chủ đã có lượt khám, mục trên máy chưa xong (khớp theo clientUuid): vẫn cùng phần tử
+AssertionError: expected <li class="queue-row waiting" …(5)>…(4)</li> to be <li class="queue-row waiting" …(5)>…(4)</li> // Object.is equality
+      Tests  2 failed | 2 passed (4)
+=== Đột biến 3 (= mã trên main, trước khi sửa): cả hai
+   × mục cấp số trên máy được máy chủ nhận (id tạm → id máy chủ, có clientUuid): vẫn là cùng phần tử DOM 243ms
+   × mục cấp số mất phản hồi: máy chủ đã có lượt khám, mục trên máy chưa xong (khớp theo clientUuid): vẫn cùng phần tử 160ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ FAIL  src/components/queue.test.tsx > mục cấp số trên máy được máy chủ nhận (id tạm → id máy chủ, có clientUuid): vẫn là cùng phần tử DOM
+AssertionError: expected <li class="queue-row waiting" …(5)>…(4)</li> to be <li class="queue-row waiting" …(5)>…(4)</li> // Object.is equality
+ FAIL  src/components/queue.test.tsx > mục cấp số mất phản hồi: máy chủ đã có lượt khám, mục trên máy chưa xong (khớp theo clientUuid): vẫn cùng phần tử
+AssertionError: expected <li class="queue-row waiting" …(5)>…(4)</li> to be <li class="queue-row waiting" …(5)>…(4)</li> // Object.is equality
+      Tests  2 failed | 2 passed (4)
+=== Sau khi trả mã về
+      Tests  4 passed (4)
+=== Đột biến 4: client.checkIn coi cả dòng tạm là dòng của máy chủ (bỏ !i.local?.tentative)
+     × tạo bệnh nhân và cấp số tạm = số lớn nhất máy biết + 1; tìm được trên máy (cả CCCD); có mạng lại thì gửi đúng thứ tự, máy chủ giữ số tạm 21ms
+     × hàng chờ trên máy hiện MỘT dòng, mang id của máy chủ, còn nhãn chờ đồng bộ; ánh xạ id tạm được lưu bền ngay 9ms
+     × đang khám dở dưới id tạm: mở lại qua dòng của máy chủ vẫn là bản nháp đó, không mở hồ sơ lần hai; ký xong máy chủ có một lượt, một đơn 8ms
+     × chưa mở hồ sơ: "Gọi vào khám" ở dòng của máy chủ vẫn chờ mục cấp số như dòng tạm, và chỉ có một mục mở hồ sơ 9ms
+     × tạo bệnh nhân, cấp số, mở hồ sơ, ký: máy chủ trả 5xx thì kết quả trên máy có `serverError` 8ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  5 failed | 27 passed (32)
+
+=== Đột biến 5 (sau review #51, trên 40dedfc): mergeQueue không khớp mục cấp số đã đóng với dòng máy chủ theo clientUuid
+       × mục cấp số kẹt đã được đóng (resolved) mà máy chủ thật ra có lượt khám: một dòng của máy chủ, không thêm dòng tạm cùng clientUuid 9ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 22 passed (23)
+Trả mã về: xanh (xem lần chạy typecheck/test sau bản sửa).
