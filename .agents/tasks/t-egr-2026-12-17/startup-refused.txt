@@ -1,0 +1,13 @@
+D:\My Documents D\UNIGIS\PM\phongmach\.claude\worktrees\phongmach-clinic-fixes-4cb938\services\bff\src\config.ts:103
+    throw new Error(`EGRESS_ALLOW (${[...egressAllow].join(', ') || 'rỗng'}) không có host của MEDPLUM_URL (${hostOf(e.MEDPLUM_URL)}): BFF không gọi được Medplum.`);
+          ^
+
+Error: EGRESS_ALLOW (cong.example.vn) không có host của MEDPLUM_URL (localhost:8503): BFF không gọi được Medplum.
+    at loadConfig (D:\My Documents D\UNIGIS\PM\phongmach\.claude\worktrees\phongmach-clinic-fixes-4cb938\services\bff\src\config.ts:103:11)
+    at <anonymous> (D:\My Documents D\UNIGIS\PM\phongmach\.claude\worktrees\phongmach-clinic-fixes-4cb938\services\bff\src\server.ts:14:16)
+    at ModuleJob.run (node:internal/modules/esm/module_job:343:25)
+    at async onImport.tracePromise.__proto__ (node:internal/modules/esm/loader:681:26)
+    at async asyncRunEntryPointWithESMLoader (node:internal/modules/run_main:117:5)
+
+Node.js v22.23.2
+# exit=1

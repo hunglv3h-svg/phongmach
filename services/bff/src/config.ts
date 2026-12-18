@@ -1,6 +1,7 @@
 import { randomBytes } from 'node:crypto';
 import { fileURLToPath } from 'node:url';
 import { z } from 'zod';
+import { hostOf } from './egress.js';
 
 const here = (rel: string) => fileURLToPath(new URL(rel, import.meta.url));
 
@@ -8,6 +9,11 @@ const schema = z.object({
   HOST: z.string().default('127.0.0.1'),
   PORT: z.coerce.number().int().min(1).max(65535).default(8110),
   MEDPLUM_URL: z.url().default('http://localhost:8103'),
+  /**
+   * Host BFF được gọi ra (T-EGR), cách nhau dấu phẩy, dạng `host[:port]` như `URL.host`. Không đặt: chỉ host của MEDPLUM_URL.
+   * Mọi host khác bị chặn; host của MEDPLUM_URL không có trong danh sách ⇒ loadConfig ném ⇒ BFF không khởi động.
+   */
+  EGRESS_ALLOW: z.string().optional(),
   TENANTS_FILE: z.string().default(here('../.demo-tenants.json')),
   AUDIT_FILE: z.string().default(here('../.data/audit.ndjson')),
   /**
@@ -51,6 +57,8 @@ export interface Config {
   host: string;
   port: number;
   medplumUrl: string;
+  /** Host được phép gọi ra (`host[:port]`, viết thường). */
+  egressAllow: ReadonlySet<string>;
   tenantsFile: string;
   auditFile: string;
   mode: AuthMode;
@@ -89,11 +97,18 @@ export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
     }
   }
 
+  // T-EGR: chặn mặc định. Danh sách đặt sai (thiếu chính Medplum) thì dừng ngay, không chạy với một BFF không gọi được gì.
+  const egressAllow = new Set((e.EGRESS_ALLOW ?? hostOf(e.MEDPLUM_URL)).split(',').map((h) => h.trim().toLowerCase()).filter(Boolean));
+  if (!egressAllow.has(hostOf(e.MEDPLUM_URL))) {
+    throw new Error(`EGRESS_ALLOW (${[...egressAllow].join(', ') || 'rỗng'}) không có host của MEDPLUM_URL (${hostOf(e.MEDPLUM_URL)}): BFF không gọi được Medplum.`);
+  }
+
   const generated = !real && !e.SESSION_SECRET;
   return {
     host: e.HOST,
     port: e.PORT,
     medplumUrl: e.MEDPLUM_URL,
+    egressAllow,
     tenantsFile: e.TENANTS_FILE,
     auditFile: e.AUDIT_FILE,
     mode: e.AUTH_MODE,

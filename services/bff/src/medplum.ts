@@ -45,6 +45,7 @@ import {
 } from '@phongmach/clinical';
 import { EXTENSIONS, SYSTEMS, buildPatient, clientUuidQuery, digitsOnly, nameWordTag, patchPatient, phoneSuffixTagQuery, rankByNameWords, rankByPhoneSuffix, stableById, toPatientSummary, type NewPatientInput, type PatientSummary, type SearchIntent } from '@phongmach/fhir-vn-model';
 import { DEFAULT_CONFLICT_RETRY, backoff, isConflictEntry, retryOnConflict, type ConflictRetry } from './conflict.js';
+import { egressFetch, hostOf } from './egress.js';
 import { MAX_COUNTED_SECONDS } from './metrics.js';
 import type { GatewayPayload } from './gateway.js';
 import { BusyError, type CheckInOptions, type ClinicStore, type ClosedVisitPart, type ClosedVisitScan, type CompleteCommand, type CompleteResult, type Doctor, type FinishedVisit, type OpenResult, type OutboxJob, type PatientSearchResult, type ReconcileResult, type ReminderContext, type StoreFactory } from './store.js';
@@ -883,7 +884,9 @@ export class MedplumTenants {
     /** Danh sách cố định, hoặc hàm đọc sổ phòng khám sống (`watchTenantsFile`) để phòng khám vừa tạo dùng được ngay. */
     private readonly tenants: readonly Tenant[] | (() => readonly Tenant[]),
     private readonly policy: RetryPolicy = DEFAULT_RETRY,
-    private readonly conflict: ConflictRetry = DEFAULT_CONFLICT_RETRY
+    private readonly conflict: ConflictRetry = DEFAULT_CONFLICT_RETRY,
+    /** T-EGR: host được gọi ra (mặc định chỉ host của Medplum) và nơi ghi log khi chặn. */
+    private readonly egress: { allow: ReadonlySet<string>; onBlocked?: (host: string) => void } = { allow: new Set([hostOf(baseUrl)]) }
   ) {}
 
   readonly store: StoreFactory = async (slug) => new MedplumClinicStore(await this.client(slug), this.policy, this.conflict);
@@ -905,7 +908,7 @@ export class MedplumTenants {
 
   private async login(tenant: Tenant): Promise<MedplumClient> {
     // cacheTime 0: BFF phục vụ nhiều người dùng, không được trả bản đọc cũ từ bộ nhớ đệm của client.
-    const medplum = new MedplumClient({ baseUrl: this.baseUrl, clientId: tenant.clientId, clientSecret: tenant.secret, cacheTime: 0 });
+    const medplum = new MedplumClient({ baseUrl: this.baseUrl, clientId: tenant.clientId, clientSecret: tenant.secret, cacheTime: 0, fetch: egressFetch(this.egress.allow, this.egress.onBlocked) });
     await medplum.startClientLogin(tenant.clientId, tenant.secret);
     return medplum;
   }
