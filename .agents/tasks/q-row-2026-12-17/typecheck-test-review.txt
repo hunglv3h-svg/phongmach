@@ -1,0 +1,157 @@
+$ pnpm -r typecheck
+packages/fhir-vn-model typecheck$ tsc -p tsconfig.json
+packages/fhir-vn-model typecheck: Done
+packages/catalogs typecheck$ tsc -p tsconfig.json
+packages/catalogs typecheck: Done
+packages/rules typecheck$ tsc -p tsconfig.json
+packages/rules typecheck: Done
+packages/clinical typecheck$ tsc -p tsconfig.json
+packages/clinical typecheck: Done
+packages/print typecheck$ tsc -p tsconfig.json
+packages/trial typecheck$ tsc -p tsconfig.json
+packages/print typecheck: Done
+packages/trial typecheck: Done
+apps/clinic-web typecheck$ tsc -p tsconfig.json
+services/bff typecheck$ tsc -p tsconfig.json
+services/bff typecheck: Done
+apps/clinic-web typecheck: Done
+$ node --test "scripts/*.test.mjs" "infra/medplum/*.test.mjs" && pnpm -r --workspace-concurrency=1 test
+TAP version 13
+# Subtest: chọn .env theo cổng của baseUrl
+ok 1 - chọn .env theo cổng của baseUrl
+  ---
+  duration_ms: 2.5353
+  type: 'test'
+  ...
+# Subtest: URL không ghi cổng: https là 443, http là 80
+ok 2 - URL không ghi cổng: https là 443, http là 80
+  ---
+  duration_ms: 2.0438
+  type: 'test'
+  ...
+# Subtest: biến môi trường thắng tệp
+ok 3 - biến môi trường thắng tệp
+  ---
+  duration_ms: 0.6195
+  type: 'test'
+  ...
+# Subtest: không có mật khẩu mặc định: stack cũ hay không tìm thấy đều báo lỗi
+ok 4 - không có mật khẩu mặc định: stack cũ hay không tìm thấy đều báo lỗi
+  ---
+  duration_ms: 1.2519
+  type: 'test'
+  ...
+# Subtest: bắt các dạng bí mật đã biết
+ok 5 - bắt các dạng bí mật đã biết
+  ---
+  duration_ms: 2.8019
+  type: 'test'
+  ...
+# Subtest: không bắt giá trị lấy từ môi trường, mã thường, hay dòng có chú thích cho phép
+ok 6 - không bắt giá trị lấy từ môi trường, mã thường, hay dòng có chú thích cho phép
+  ---
+  duration_ms: 1.3555
+  type: 'test'
+  ...
+# Subtest: báo đúng số dòng, không trả giá trị
+ok 7 - báo đúng số dòng, không trả giá trị
+  ---
+  duration_ms: 0.2671
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 102.8472
+Scope: 8 of 9 workspace projects
+$ vitest run
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/phongmach-clinic-fixes-4cb938/packages/fhir-vn-model
+
+
+ Test Files  1 passed (1)
+      Tests  54 passed (54)
+   Start at  07:40:08
+   Duration  424ms (import 50%, transform 42%, tests 6%, worker 2%)
+
+$ vitest run
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/phongmach-clinic-fixes-4cb938/packages/catalogs
+
+
+ Test Files  1 passed (1)
+      Tests  16 passed (16)
+   Start at  07:40:09
+   Duration  537ms (import 56%, transform 38%, tests 4%, worker 1%)
+
+$ vitest run
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/phongmach-clinic-fixes-4cb938/packages/rules
+
+
+ Test Files  1 passed (1)
+      Tests  28 passed (28)
+   Start at  07:40:10
+   Duration  597ms (import 60%, transform 36%, tests 3%, worker 1%)
+
+$ vitest run
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/phongmach-clinic-fixes-4cb938/packages/clinical
+
+
+ Test Files  5 passed (5)
+      Tests  146 passed (146)
+   Start at  07:40:11
+   Duration  745ms (import 48%, transform 41%, tests 10%, worker 1%)
+
+$ vitest run
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/phongmach-clinic-fixes-4cb938/packages/print
+
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  07:40:12
+   Duration  798ms (import 55%, transform 42%, tests 3%, worker 1%)
+
+$ vitest run
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/phongmach-clinic-fixes-4cb938/packages/trial
+
+
+ Test Files  1 passed (1)
+      Tests  13 passed (13)
+   Start at  07:40:13
+   Duration  778ms (import 53%, transform 43%, tests 4%, worker 1%)
+
+$ vitest run
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/phongmach-clinic-fixes-4cb938/apps/clinic-web
+
+
+ Test Files  23 passed (23)
+      Tests  306 passed (306)
+   Start at  07:40:15
+   Duration  8.02s (tests 37%, environment 25%, transform 20%, import 17%, worker 1%)
+
+$ vitest run test/unit
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/phongmach-clinic-fixes-4cb938/services/bff
+
+(node:6284) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:30952) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:32108) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  18 passed (18)
+      Tests  215 passed (215)
+   Start at  07:40:23
+   Duration  3.48s (import 42%, tests 33%, transform 24%, worker 1%)
+

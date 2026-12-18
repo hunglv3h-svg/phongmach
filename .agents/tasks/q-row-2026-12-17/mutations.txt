@@ -35,3 +35,9 @@ AssertionError: expected <li class="queue-row waiting" …(5)>…(4)</li> to be 
      × tạo bệnh nhân, cấp số, mở hồ sơ, ký: máy chủ trả 5xx thì kết quả trên máy có `serverError` 8ms
 ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 5 ⎯⎯⎯⎯⎯⎯⎯
       Tests  5 failed | 27 passed (32)
+
+=== Đột biến 5 (sau review #51, trên 40dedfc): mergeQueue không khớp mục cấp số đã đóng với dòng máy chủ theo clientUuid
+       × mục cấp số kẹt đã được đóng (resolved) mà máy chủ thật ra có lượt khám: một dòng của máy chủ, không thêm dòng tạm cùng clientUuid 9ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 22 passed (23)
+Trả mã về: xanh (xem lần chạy typecheck/test sau bản sửa).

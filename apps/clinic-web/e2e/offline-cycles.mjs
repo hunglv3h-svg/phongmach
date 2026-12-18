@@ -248,13 +248,13 @@ async function openVisit(c) {
   await rows.first().waitFor();
   // Mỗi lượt khám đúng MỘT dòng. Sau một lần mất phản hồi ở "cấp số", máy chủ đã có lượt khám còn mục cấp số trên máy chưa gửi lại:
   // hàng chờ phải nhận ra hai thứ là một (khớp theo clientUuid, xem mergeQueue). Hai dòng cho cùng một bệnh nhân là LỖI: ghi lại để
-  // một bước kiểm cuối bài báo đỏ, rồi vẫn bấm nút mà bác sĩ đang khám dở sẽ bấm ("Tiếp tục khám" nếu có, không thì "Gọi vào khám")
+  // một bước kiểm cuối bài báo đỏ, rồi vẫn bấm nút của dòng đầu ("Tiếp tục khám" nếu đang khám, "Gọi vào khám" nếu đang chờ)
   // để chu kỳ chạy hết và phần đếm trên máy chủ vẫn có nghĩa.
   queueLooks.push({ cycle: c.index, at: ACTIONS[c.run.at], rows: await rows.count() });
   // Bấm thẳng một lần như các bước khác: dòng của một lượt khám giữ nguyên phần tử DOM qua các lần thăm dò và khi id tạm đổi sang
   // id máy chủ (Q-ROW, dòng khóa theo clientUuid của lần cấp số).
-  const resume = rows.getByTestId('continue');
-  await ((await resume.count()) ? resume : rows.getByTestId('call')).first().click();
+  // Một locator cho cả hai nút: dòng đổi từ "đang chờ" sang "đang khám" giữa lúc tìm và lúc bấm thì Playwright tự tìm lại.
+  await rows.getByTestId('continue').or(rows.getByTestId('call')).first().click();
   await page().getByTestId('visit').waitFor();
 }
 const onVisit = async () => (await page().getByTestId('visit').count()) > 0;
