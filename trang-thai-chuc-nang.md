@@ -68,8 +68,8 @@ không có nghĩa "chức năng chạy thật, có kiểm thử"; nghĩa đó ch
 | Q-ROW | Chữa gốc chuyện dòng hàng chờ bị dựng lại liên tục | ✅ DONE 18/12/2026 (`dc73215`): dòng hàng chờ khóa theo `clientUuid` của lần cấp số | #51 | Việc 5 |
 | T-IDEM-2a | Phần nhỏ còn lại sau PR #14 (429, "Mất mạng" khi 5xx, log) | ✅ DONE 13/12/2026 (`d79d14e`, vào cùng #30) | #31 qua #30 | Việc 5 |
 | T-IDEM-2b | Bộ quét lượt khám đã đóng mà thiếu bản ghi | ✅ DONE 18/12/2026 (`41a6b2b`): route quét chỉ owner, chỉ báo | #52 | Việc 5 |
-| T-EGR | Kiểm soát kết nối ra ngoài (egress), phần BFF | ✅ Xanh (CI #53, 17/12/2026), chờ merge: `EGRESS_ALLOW`, chặn mặc định | #53 | Việc 5 |
-| T-EGR-2 | Kiểm soát kết nối ra ngoài, phần Medplum (proxy egress ở Compose, F2, F7) | ⏳ | — | Việc 5 |
+| T-EGR | Kiểm soát kết nối ra ngoài (egress), phần BFF | ✅ DONE 18/12/2026 (`5ac50fb`): `EGRESS_ALLOW`, chặn mặc định | #53 | Việc 5 |
+| T-EGR-2 | Kiểm soát kết nối ra ngoài, phần Medplum (proxy egress ở Compose, F2, F7) | ✅ Xanh cục bộ 18/12/2026, chờ CI và merge: mạng internal + proxy squid, allowlist chỉ HIBP, chặn kiểm tra phiên bản | #54 | Việc 5 |
 | T-TEN | Cấp phòng khám đầy đủ | ✅ DONE 07/12/2026 (`9b86ed0`) | #32 | |
 | T-SEC0 | Vô hiệu tài khoản mặc định, quản lý bí mật | ✅ DONE 07/12/2026 (`cd12c7f`) | #33 | Stack Medplum dev dùng chung đã đổi siêu quản trị bằng `secure-admin.mjs` ngày 11/12/2026 (`check-security.mjs` 3/3) |
 
