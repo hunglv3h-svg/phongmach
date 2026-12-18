@@ -299,6 +299,15 @@ export function registerClinicalRoutes(api: FastifyInstance, ctx: RouteContext):
     return result.context;
   });
 
+  // T-IDEM-2b: lượt khám đã đóng mà thiếu bản ghi (lỗi ghi dở trước PR #14). Chỉ chủ phòng khám; chỉ đọc và báo, không ghi bù dữ
+  // liệu lâm sàng. Nhật ký truy cập ghi số lượt thiếu, không id bệnh nhân. Khai báo trước ':id' để "scan-closed" không bị hiểu là id.
+  api.get('/api/visits/scan-closed', { preHandler: ctx.guard('visit-scan', 'owner') }, async (req) => {
+    const { limit } = reconcileQuery.parse(req.query);
+    const result = await (await ctx.store(req)).scanClosedVisits(limit);
+    await ctx.record(req, 'visit-scan', { resultCount: result.gaps.length });
+    return result;
+  });
+
   api.get('/api/visits/:id', { preHandler: ctx.guard('visit-read', ...CLINICAL_ROLES) }, async (req, reply) => {
     const { id } = idParams.parse(req.params);
     const context = await (await ctx.store(req)).readVisit(id);

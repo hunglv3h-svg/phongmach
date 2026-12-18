@@ -267,6 +267,10 @@ export class FakeStore implements ClinicStore {
     return { visits: this.finished, truncated: false };
   }
 
+  async scanClosedVisits() {
+    return { scanned: 0, gaps: [] };
+  }
+
   async dueSends() {
     if (this.dueError) throw this.dueError;
     return this.jobs;
