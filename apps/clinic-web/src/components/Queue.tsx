@@ -70,7 +70,9 @@ export function Queue({ auth, onOpenVisit }: { auth: AuthState; onOpenVisit: (op
     const age = ageText(i.birthDate);
     const local = i.local;
     return (
-      <li key={i.id} className={`queue-row ${i.status}`} data-testid="queue-row" data-status={i.status} data-number={i.number} data-tentative={String(!!local?.tentative)} data-pending={String(!!local?.pending)}>
+      // Khóa theo clientUuid của lần cấp số (Q-ROW): mục cấp số trên máy mang id tạm, máy chủ nhận thì id đổi sang id máy chủ; khóa theo
+      // id thì React tháo dòng và dựng dòng mới đúng lúc người dùng bấm. Lượt khám không có clientUuid (máy chủ bản cũ) khóa theo id.
+      <li key={i.clientUuid?.toLowerCase() ?? i.id} className={`queue-row ${i.status}`} data-testid="queue-row" data-status={i.status} data-number={i.number} data-tentative={String(!!local?.tentative)} data-pending={String(!!local?.pending)}>
         <span className="queue-number" aria-label={`Số ${i.number}${local?.tentative ? ' (tạm)' : ''}`}>
           {pad3(i.number)}
           {local?.tentative && <span className="tentative"> (tạm)</span>}

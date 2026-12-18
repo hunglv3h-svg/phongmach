@@ -1,0 +1,12 @@
+$ node infra/e2e-cycles.mjs
+$ tsx scripts/e2e-clinic.ts
+fetch failed
+[ELIFECYCLE] Command failed with exit code 1.
+Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL
+
+  × "pnpm recursive run" failed in D:\My Documents
+  │ D\UNIGIS\PM\phongmach\.claude\worktrees\phongmach-clinic-fixes-
+  │ 4cb938\services\bff
+
+✗ tạo phòng khám thử lỗi (mã 1)
+[ELIFECYCLE] Command failed with exit code 1.
