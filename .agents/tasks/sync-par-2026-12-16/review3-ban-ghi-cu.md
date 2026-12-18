@@ -53,3 +53,30 @@ Lần tìm có thể thấy bản ghi của chính lần ghi này (chạy chồn
 - Typecheck và `pnpm test` xanh (`typecheck.txt`, `test.txt`).
 - Bài tích hợp `clinical.test.ts` trên Medplum riêng 8403: 28/28 (`review3-integration.txt`).
 - `e2e:burst` trên 8403 (bản build mới): đồng bộ 15,0 giây, 14/14, 0 mất, 0 trùng, 0 phản hồi 503/429 (`review3-burst.txt`); trước đó 10,0–15,2 giây.
+
+## Review lần 4 (commit 722a837), 18/12/2026
+
+Ba điểm, đã sửa:
+
+1. **Lần tìm bỏ sót bản ghi của lần ký trước còn đang ghi.** Lần tìm chạy trước lời ghi đầu, nên khi hai lời `complete` của cùng lượt khám chồng lên nhau, bản ghi mà lần trước ghi sau lúc tìm không bị phát hiện.
+   - Sửa: lần tìm chạy **sau mọi lời ghi của lần này, song song với lời đóng**. Nó thấy đủ những gì `loadVisits` trước PR thấy, mà vẫn không thêm thời gian chờ.
+   - Còn lại đúng khe hở mà lời đọc lại trước PR cũng có: bản ghi ghi xong sau lúc tìm.
+2. **Thiếu bài cho trường hợp lần tìm thấy chính các bản ghi vừa ghi.** Medplum giả nay có kho bản ghi: lô ghi thêm vào kho, lần tìm trả mọi bản ghi gắn lượt khám, kể cả bản vừa ghi. Bài đường nhanh khẳng định không gọi `visitsFrom`.
+3. **Tải Medplum.** Lần tìm nay kèm bệnh nhân (`_include Encounter:patient`, cùng truy vấn với `loadVisits`, hàm `visitQuery`):
+   - Bỏ được lời đọc bệnh nhân riêng.
+   - Khi có bản ghi khác hoặc phản hồi thiếu bản ghi, phản hồi dựng thẳng từ kết quả tìm (`visitsFrom`, lượt khám thay bằng bản đã đóng), không chạy truy vấn nặng thứ hai.
+   - Chỉ khi lần tìm lỗi (kể cả 429) mới đọc lại bằng `loadVisits`, như trước PR.
+
+Mỗi lần ký vẫn có một truy vấn `_revinclude`, như trước PR, nhưng chạy song song với lời đóng chứ không chạy sau.
+
+Kiểm:
+- `complete-response.test.ts` 5/5, gồm bài "hai lời ký chồng nhau" (`late`).
+- Đột biến 8/8 đỏ (`mutations-review.txt`):
+  - "tìm TRƯỚC lời ghi đầu như 722a837" làm đỏ đúng bài chồng nhau (`expected ['J02.9'] to deeply equal ['J02.9','R50.9']`);
+  - "chỉ dựng khi không có bản ghi đi kèm nào" đỏ;
+  - các ca cũ về lời đọc bệnh nhân riêng đã bỏ, vì mã đó không còn.
+- Typecheck và `pnpm test` xanh.
+- Tích hợp `clinical.test.ts` 29/29 trên 8403 (`review4-integration.txt`).
+- `e2e:burst` trên 8403: đồng bộ 10,2 giây, 14/14, 0 mất, 0 trùng, 0 phản hồi 503/429 (`review4-burst.txt`).
+
+Lỗi có từ trước, chưa sửa (chờ chủ dự án quyết): sau ghi dở, sửa thuốc hay sinh hiệu rồi ký lại thì nội dung sửa không được lưu. Lý do là định danh `mr:${i}` và `obs:${code}` khớp bản cũ.

@@ -1,8 +1,8 @@
 ĐỎ  | hẹn lượt kế theo giờ cuối lượt (bỏ lỡ mục thử lại hết hạn giữa lượt song song) | Tests  1 failed | 54 skipped (55) ; ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
-ĐỎ  | đọc bệnh nhân lỗi vẫn dựng phản hồi (đơn thiếu tên) | Tests  1 failed | 4 passed (5) ; ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
-ĐỎ  | gắn xử lý lỗi đọc bệnh nhân muộn (như mã cũ) | Tests  1 failed | 4 passed (5) ; ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯ ; 98|       process.off('unhandledRejection', onUnhandled);
 ĐỎ  | bỏ xếp chẩn đoán (thứ tự Condition của Medplum) | Tests  2 failed | 37 passed (39) ; ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
 ĐỎ  | chỉ xếp theo mã, bỏ thứ tự bác sĩ nhập (review lần 2: tờ in sau khi ký khác in lại) | Tests  2 failed | 37 passed (39) ; ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
 ĐỎ  | in lại đơn đọc chẩn đoán theo thứ tự Medplum trả | Tests  1 failed | 4 passed (5) ; ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
-ĐỎ  | bỏ kiểm bản ghi cũ (review độc lập: ký lại sau ghi dở, phản hồi thiếu R50.9) | Tests  2 failed | 3 passed (5) ; ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
-ĐỎ  | tìm bản ghi cũ lỗi thì coi như không có | Tests  1 failed | 4 passed (5) ; ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ĐỎ  | tìm TRƯỚC lời ghi đầu như 722a837 (review lần 4: bỏ sót bản ghi của lần ký trước ghi chồng) | Tests  4 failed | 1 passed (5) ; ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 4 ⎯⎯⎯⎯⎯⎯⎯
+ĐỎ  | bỏ kiểm bản ghi khác gắn lượt khám (review lần 3: phản hồi thiếu R50.9) | Tests  2 failed | 3 passed (5) ; ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 2 ⎯⎯⎯⎯⎯⎯⎯
+ĐỎ  | chỉ dựng khi không có bản ghi đi kèm nào (review lần 4: lần tìm thấy chính bản vừa ghi thì mất đường nhanh) | Tests  1 failed | 4 passed (5) ; ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+ĐỎ  | lần tìm lỗi thì coi như không có bản ghi khác | Tests  1 failed | 4 passed (5) ; ⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯

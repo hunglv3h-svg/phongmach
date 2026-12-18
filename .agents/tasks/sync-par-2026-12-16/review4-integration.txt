@@ -1,0 +1,10 @@
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/quizzical-dirac-9602a1/services/bff
+
+
+ Test Files  1 passed (1)
+      Tests  29 passed (29)
+   Start at  07:44:08
+   Duration  15.55s (tests 92%, import 5%, transform 3%)
+
+exit=0

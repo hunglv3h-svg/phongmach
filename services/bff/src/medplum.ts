@@ -68,6 +68,14 @@ const PRESCRIPTION_LIST = `${SYSTEMS.task}|prescription`;
 
 const REVINCLUDES = ['Condition:encounter', 'Observation:encounter', 'ClinicalImpression:encounter', 'MedicationRequest:encounter', 'List:encounter'] as const;
 
+/** Tìm lượt khám kèm mọi bản ghi gắn với nó và bệnh nhân (`loadVisits`, phản hồi của `completeVisit`). */
+function visitQuery(query: Record<string, string>): URLSearchParams {
+  const params = new URLSearchParams(Object.entries(query));
+  for (const r of REVINCLUDES) params.append('_revinclude', r);
+  params.append('_include', 'Encounter:patient');
+  return params;
+}
+
 const isPreconditionFailed = (err: unknown): boolean => err instanceof OperationOutcomeError && err.outcome.id === 'precondition-failed';
 const refId = (ref: string | undefined, type: string): string | undefined => (ref?.startsWith(`${type}/`) ? ref.slice(type.length + 1) : undefined);
 /** id trong `location` của một mục phản hồi (`Loại/id`, có thể kèm `/_history/...`). */
@@ -463,14 +471,6 @@ export class MedplumClinicStore implements ClinicStore {
     });
     // Ghi theo từng bước, bước sau chỉ chạy khi MỌI mục của bước trước đã được ghi (xem planCompletion; F11, F13).
     // Dừng giữa chừng thì lượt khám CHƯA đóng: gửi lại cùng clientUuid chạy lại từ đầu, mục đã có trả 200, không sinh bản trùng.
-    // Bản ghi đã gắn lượt khám từ một lần ký trước (ghi dở rồi bác sĩ sửa và ký lại, hay ký lại từ máy khác với clientUuid khác)
-    // không có trong phản hồi của lần ghi này. Tìm song song với lời ghi đầu (không thêm thời gian chờ); lỗi thì coi như không biết.
-    const linkedQuery = new URLSearchParams({ _id: enc.id! });
-    for (const r of REVINCLUDES) linkedQuery.append('_revinclude', r);
-    const linked = this.medplum.search('Encounter', linkedQuery).then(
-      (b) => (b.entry ?? []).filter((e) => e.search?.mode === 'include').map((e) => `${e.resource?.resourceType}/${e.resource?.id}`),
-      () => undefined
-    );
     const records = await this.writeAll(plan.records);
     if (records.failed.length) return { kind: 'incomplete', failed: records.failed };
     let written = plan.records.entry?.length ?? 0;
@@ -488,9 +488,12 @@ export class MedplumClinicStore implements ClinicStore {
       written += signed.response.entry?.length ?? 0;
     }
     // Điểm chốt: chỉ tới đây mới đóng lượt khám. Có người sửa chen ngang (412) thì báo ghi dở như trước, chạy lại sẽ hội tụ.
-    // Đọc tên bệnh nhân song song với lời đóng (chỉ để dựng phản hồi, không ảnh hưởng điểm chốt).
-    // Gắn xử lý lỗi ngay (không để lời hứa bị từ chối mà chưa ai bắt trong lúc chờ lời đóng): lỗi thì `undefined`, 404 thì `{ p: undefined }`.
-    const patientRead = this.readOrUndefined('Patient', patientId).then((p) => ({ p }), () => undefined);
+    // SYNC-PAR: tìm lượt khám kèm bản ghi và bệnh nhân (như `loadVisits`) SONG SONG với lời đóng, sau mọi lời ghi của lần này, nên thấy
+    // đủ bản ghi như lần đọc lại trước PR mà không thêm thời gian chờ. Gắn xử lý lỗi ngay: lỗi thì `undefined` (đọc lại sau khi đóng).
+    const found = this.medplum.search('Encounter', visitQuery({ _id: enc.id! })).then(
+      (b) => b,
+      () => undefined
+    );
     let closed: Encounter;
     try {
       closed = await this.medplum.updateResource(plan.closed, ifMatch(enc));
@@ -498,17 +501,18 @@ export class MedplumClinicStore implements ClinicStore {
       if (isPreconditionFailed(err)) return { kind: 'incomplete', failed: [{ index: written, status: '412' }] };
       throw err;
     }
-    // SYNC-PAR: dựng phản hồi từ chính các bản ghi vừa ghi (Medplum trả chúng trong phản hồi của từng lời ghi), không tìm lại
-    // lượt khám kèm 6 `_revinclude` và tìm Task (khoảng 9% thời gian của `complete`). Thiếu bản ghi nào thì đọc lại như trước.
-    // Đọc bệnh nhân lỗi (khác 404) thì không dựng từ phản hồi (đơn sẽ thiếu tên): đọc lại như trước, lỗi thì máy khách gửi lại.
-    // Có bản ghi gắn lượt khám ngoài các bản vừa ghi (hoặc không tìm được): đọc lại như trước, để phản hồi khớp tờ in lại.
-    const patient = await patientRead;
+    const bundle = await found;
+    if (!bundle) return { kind: 'ok', visit: (await this.loadVisits({ _id: enc.id! }))[0]!, replayed: false };
+    // Chỉ có bản ghi của lần này: dựng từ phản hồi của các lời ghi (không tìm Task). Có bản ghi khác gắn lượt khám (lần ký trước ghi dở
+    // rồi sửa và ký lại, hay ký lại từ máy khác với clientUuid khác) hoặc phản hồi thiếu bản ghi: dựng từ kết quả tìm, khớp tờ in lại.
     const writtenEntries = [...(records.response.entry ?? []), ...(signedResponse?.entry ?? [])];
-    const ours = new Set([...writtenEntries.map((e) => e.resource), savedList].map((r) => `${r?.resourceType}/${r?.id}`));
-    const earlier = await linked;
-    const onlyOurs = earlier !== undefined && earlier.every((ref) => ours.has(ref));
-    const visit = onlyOurs && patient ? completedVisit(closed, writtenEntries, savedList, patient.p) : undefined;
-    return { kind: 'ok', visit: visit ?? (await this.loadVisits({ _id: enc.id! }))[0]!, replayed: false };
+    const key = (r: Resource | undefined) => `${r?.resourceType}/${r?.id}`;
+    const ours = new Set([...writtenEntries.map((e) => e.resource), savedList].map(key));
+    const linked = (bundle.entry ?? []).map((e) => e.resource as (Resource & { encounter?: { reference?: string } }) | undefined).filter((r) => refId(r?.encounter?.reference, 'Encounter') === enc.id);
+    const patient = entries<Patient>(bundle, 'Patient')[0];
+    const visit = linked.every((r) => ours.has(key(r))) ? completedVisit(closed, writtenEntries, savedList, patient) : undefined;
+    const withClosed: Bundle = { ...bundle, entry: (bundle.entry ?? []).map((e) => (e.resource?.resourceType === 'Encounter' && e.resource.id === enc.id ? { ...e, resource: closed } : e)) };
+    return { kind: 'ok', visit: visit ?? (await this.visitsFrom(withClosed))[0]!, replayed: false };
   }
 
   // ------------------------------------------------------------------------------------- dị ứng và tiền sử
@@ -798,10 +802,11 @@ export class MedplumClinicStore implements ClinicStore {
 
   /** Tìm lượt khám kèm mọi thứ liên quan trong MỘT truy vấn (`_revinclude`), rồi ghép lại theo lượt khám. */
   private async loadVisits(query: Record<string, string>): Promise<VisitSummary[]> {
-    const params = new URLSearchParams(Object.entries(query));
-    for (const r of REVINCLUDES) params.append('_revinclude', r);
-    params.append('_include', 'Encounter:patient');
-    const bundle = await this.medplum.search('Encounter', params);
+    return this.visitsFrom(await this.medplum.search('Encounter', visitQuery(query)));
+  }
+
+  /** Lượt khám (kèm bản ghi, bệnh nhân, việc gửi cổng) từ kết quả tìm `visitQuery`. */
+  private async visitsFrom(bundle: Bundle): Promise<VisitSummary[]> {
     const encounters = entries<Encounter>(bundle, 'Encounter');
     const patients = entries<Patient>(bundle, 'Patient');
     const byEnc = <T extends Resource & { encounter?: { reference?: string } }>(type: T['resourceType']) => {
