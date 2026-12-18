@@ -1,0 +1,33 @@
+# T-IDEM-2b: đột biến bộ quét (mỗi lần gỡ một phép kiểm trong scanClosedVisits, chạy bài tích hợp trên Medplum riêng 8503, trả mã về)
+=== Đột biến 1: bỏ kiểm chẩn đoán
+1
+     × mỗi lượt khám thiếu đúng một loại bản ghi được báo đúng loại; lượt đầy đủ (có và không có đơn) không bị báo; chỉ chủ phòng khám 3165ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 28 skipped (29)
+=== Đột biến 2: bỏ kiểm đơn (List) khi có thuốc
+1
+     × mỗi lượt khám thiếu đúng một loại bản ghi được báo đúng loại; lượt đầy đủ (có và không có đơn) không bị báo; chỉ chủ phòng khám 3090ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 28 skipped (29)
+=== Đột biến 3: bỏ kiểm thuốc trong đơn
+1
+     × mỗi lượt khám thiếu đúng một loại bản ghi được báo đúng loại; lượt đầy đủ (có và không có đơn) không bị báo; chỉ chủ phòng khám 2930ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 28 skipped (29)
+=== Đột biến 4: bỏ kiểm chữ ký (Provenance)
+1
+     × mỗi lượt khám thiếu đúng một loại bản ghi được báo đúng loại; lượt đầy đủ (có và không có đơn) không bị báo; chỉ chủ phòng khám 3066ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 28 skipped (29)
+=== Đột biến 5: bỏ kiểm việc gửi cổng (Task)
+1
+     × mỗi lượt khám thiếu đúng một loại bản ghi được báo đúng loại; lượt đầy đủ (có và không có đơn) không bị báo; chỉ chủ phòng khám 3098ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 28 skipped (29)
+=== Sau khi trả mã về
+      Tests  1 passed | 28 skipped (29)
+=== Đột biến 6: route quét mở cho cả bác sĩ (guard CLINICAL_ROLES thay cho 'owner')
+1
+     × mỗi lượt khám thiếu đúng một loại bản ghi được báo đúng loại; lượt đầy đủ (có và không có đơn) không bị báo; chỉ chủ phòng khám 2915ms
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+      Tests  1 failed | 28 skipped (29)

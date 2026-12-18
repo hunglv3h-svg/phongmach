@@ -1534,7 +1534,7 @@ Cập nhật 16/12/2026, đối chiếu bằng `gh pr list --state all` và `git
 | T-STOCK | Kho thuốc và vật tư | M1-S1 → S2 | Q19, Q24, T-PRICE | 🚧 | | |
 | T-CASH | Thu tiền tại quầy, sổ thu ngày | M1-S2 | Q22, Q24, T-PRICE | 🚧 | | |
 | T-ORDER | Chỉ định, phiếu chỉ định, thực hiện, sổ thủ thuật | M1-S2 → S3 | T-PRICE, T-STOCK | 🚧 | | |
-| T-IDEM-2b | Bộ quét lượt khám đã đóng mà thiếu bản ghi | M1-S2 | — | ⏳ | | |
+| T-IDEM-2b | Bộ quét lượt khám đã đóng mà thiếu bản ghi | M1-S2 | — | ✅ Xanh, chờ merge: `GET /api/visits/scan-closed` (chỉ owner, chỉ báo) báo lượt khám đã đóng thiếu chẩn đoán, đơn, thuốc trong đơn, chữ ký hoặc việc gửi cổng. Bài tích hợp 7 lượt khám + 6 đột biến đỏ; CI #52 xanh 17/12/2026 (`.agents/tasks/t-idem-2b-2026-12-17/verification.md`) | #52 | |
 | T-QUOTA-2 | Hạn mức: phần M1 | M1-S2 | — | ⏳ | | |
 | T-RX | Bộ nối thật cổng đơn thuốc quốc gia | M1-S2 → S3 | Tài liệu API + sandbox cổng (TL34 Q1), Q3 | 🚧 | | |
 | T-SIGN | Ký số từ xa thật | M1-S2 → S3 | Tài khoản sandbox ký số, Q5 | 🚧 | | |

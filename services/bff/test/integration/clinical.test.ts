@@ -581,3 +581,55 @@ describe('đối soát: đơn đã ký thiếu trạng thái gửi (A2, F11)', (
     expect(await count('Task', taskQuery(rx.code))).toBe(1);
   });
 });
+
+describe('quét lượt khám đã đóng mà thiếu bản ghi (T-IDEM-2b)', () => {
+  /** Lượt khám hoàn tất đủ qua API (có đơn 2 thuốc hoặc không đơn), trả id Encounter và id đơn (List). */
+  async function closed(name: string, withRx = true) {
+    clock = new Date();
+    const visit = await enqueue(await newPatient(name));
+    expect((await call('POST', `/api/visits/${visit.id}/open`, 'a-doctor')).statusCode).toBe(200);
+    const res = await complete(visit.id, 'a-doctor', completionBody(randomUUID(), withRx ? {} : { prescription: undefined }));
+    expect(res.statusCode).toBe(201);
+    return { encounterId: visit.id, listId: (res.json().prescription as { id: string } | undefined)?.id };
+  }
+  const deleteAll = async (type: 'Condition' | 'MedicationRequest' | 'List' | 'Provenance' | 'Task', query: Record<string, string>, keep = 0) => {
+    const found = await adminA.searchResources(type, { ...query, _count: '100' });
+    expect(found.length).toBeGreaterThan(keep);
+    for (const r of found.slice(keep)) await adminA.deleteResource(type, r.id!);
+  };
+
+  it('mỗi lượt khám thiếu đúng một loại bản ghi được báo đúng loại; lượt đầy đủ (có và không có đơn) không bị báo; chỉ chủ phòng khám', async () => {
+    const fullRx = await closed('Đủ Văn Đơn');
+    const fullNoRx = await closed('Đủ Văn Không', false);
+    const noDx = await closed('Thiếu Văn Chẩn');
+    await deleteAll('Condition', { encounter: `Encounter/${noDx.encounterId}` });
+    const noList = await closed('Thiếu Văn Đơn');
+    await adminA.deleteResource('List', noList.listId!);
+    const noLine = await closed('Thiếu Văn Thuốc');
+    await deleteAll('MedicationRequest', { encounter: `Encounter/${noLine.encounterId}` }, 1);
+    const noSig = await closed('Thiếu Văn Ký');
+    await deleteAll('Provenance', { target: `List/${noSig.listId}` });
+    const noTask = await closed('Thiếu Văn Gửi');
+    await deleteAll('Task', { focus: `List/${noTask.listId}`, code: 'urn:phongmach:task|send-prescription' });
+
+    expect((await call('GET', '/api/visits/scan-closed', 'a-doctor')).statusCode).toBe(403);
+    const res = await call('GET', '/api/visits/scan-closed?limit=50', 'a-owner');
+    expect(res.statusCode).toBe(200);
+    const { scanned, gaps } = res.json() as { scanned: number; gaps: Array<{ encounterId: string; missing: string[] }> };
+    expect(scanned).toBeGreaterThanOrEqual(7);
+    const of = (v: { encounterId: string }) => gaps.find((g) => g.encounterId === v.encounterId)?.missing;
+    expect([of(fullRx), of(fullNoRx), of(noDx), of(noList), of(noLine), of(noSig), of(noTask)]).toEqual([
+      undefined,
+      undefined,
+      ['diagnosis'],
+      ['prescription-list'],
+      ['prescription-lines'],
+      ['signature'],
+      ['send-task'],
+    ]);
+    // Nhật ký truy cập: một dòng, chỉ số lượt thiếu, không id bệnh nhân hay lượt khám.
+    const entry = audit.entries.filter((e) => e.action === 'visit-scan').at(-1);
+    expect(entry).toMatchObject({ resultCount: gaps.length });
+    expect(JSON.stringify(entry)).not.toContain(noDx.encounterId);
+  });
+});

@@ -67,7 +67,7 @@ không có nghĩa "chức năng chạy thật, có kiểm thử"; nghĩa đó ch
 | GO-1311 | Họp đi/không đi 13/11, gói bằng chứng T1–T10 | 👤 | — | Việc 3: gói bằng chứng lập 16/12/2026 ở `.agents/tasks/goi-bang-chung-go-1311.md`; kho không có biên bản họp |
 | Q-ROW | Chữa gốc chuyện dòng hàng chờ bị dựng lại liên tục | ⏳ Hết chặn (PR #30 vào `main` 13/12) | — | Việc 5 |
 | T-IDEM-2a | Phần nhỏ còn lại sau PR #14 (429, "Mất mạng" khi 5xx, log) | ✅ DONE 13/12/2026 (`d79d14e`, vào cùng #30) | #31 qua #30 | Việc 5 |
-| T-IDEM-2b | Bộ quét lượt khám đã đóng mà thiếu bản ghi | ⏳ | — | Việc 5 |
+| T-IDEM-2b | Bộ quét lượt khám đã đóng mà thiếu bản ghi | ✅ Xanh (CI #52, 17/12/2026), chờ merge: route quét chỉ owner, chỉ báo | #52 | Việc 5 |
 | T-EGR | Kiểm soát kết nối ra ngoài (egress), phần BFF | ✅ Xanh (CI #53, 17/12/2026), chờ merge: `EGRESS_ALLOW`, chặn mặc định | #53 | Việc 5 |
 | T-EGR-2 | Kiểm soát kết nối ra ngoài, phần Medplum (proxy egress ở Compose, F2, F7) | ⏳ | — | Việc 5 |
 | T-TEN | Cấp phòng khám đầy đủ | ✅ DONE 07/12/2026 (`9b86ed0`) | #32 | |
