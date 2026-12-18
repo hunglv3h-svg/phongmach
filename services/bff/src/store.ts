@@ -112,6 +112,21 @@ export interface ReconcileResult {
   requeued: string[];
 }
 
+/**
+ * Thành phần lẽ ra phải có của một lượt khám đã đóng (T-IDEM-2b), theo các bước ghi của `planCompletion`:
+ * `diagnosis` không có Condition nào (hoàn tất bắt buộc ít nhất một chẩn đoán); `prescription-list` có thuốc mà không có đơn
+ * (List); `prescription-lines` đơn trỏ tới thuốc không còn; `signature` đơn không có Provenance (chữ ký mô phỏng);
+ * `send-task` đơn không có việc gửi cổng (đối soát A2 tạo lại được).
+ */
+export type ClosedVisitPart = 'diagnosis' | 'prescription-list' | 'prescription-lines' | 'signature' | 'send-task';
+
+/** Kết quả quét lượt khám đã đóng mà thiếu bản ghi. Chỉ id, không dữ liệu bệnh nhân. Chỉ báo, không ghi bù. */
+export interface ClosedVisitScan {
+  /** Số lượt khám `finished` đã quét (mới nhất trước). */
+  scanned: number;
+  gaps: Array<{ encounterId: string; missing: ClosedVisitPart[] }>;
+}
+
 /** Hộp thư đi của MỘT phòng khám. */
 export interface OutboxStore {
   /** Việc đến hạn gửi, chỉ của các lượt khám đã đóng (điểm chốt của việc hoàn tất). */
@@ -194,6 +209,8 @@ export interface ClinicStore extends OutboxStore {
   retryPrescription(id: string, now: Date): Promise<'ok' | 'not-found' | 'not-retryable'>;
 
   finishedVisits(fromDay: string, limit: number): Promise<{ visits: FinishedVisit[]; truncated: boolean }>;
+  /** Quét `limit` lượt khám đã đóng mới nhất, báo lượt thiếu bản ghi (T-IDEM-2b). Chỉ đọc. */
+  scanClosedVisits(limit: number): Promise<ClosedVisitScan>;
 }
 
 /** Trả về kho của phòng khám theo `slug`. `slug` luôn lấy từ phiên đã xác thực, không từ tham số của yêu cầu. */

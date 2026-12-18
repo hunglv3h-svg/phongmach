@@ -30,6 +30,7 @@ export type AuditAction =
   | 'prescription-print'
   | 'prescription-retry'
   | 'prescription-reconcile'
+  | 'visit-scan'
   | 'gateway-send'
   | 'gateway-sim'
   | 'metrics-read';
