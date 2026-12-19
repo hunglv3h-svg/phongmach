@@ -1548,7 +1548,7 @@ Cập nhật 16/12/2026, đối chiếu bằng `gh pr list --state all` và `git
 | T-AUD | Nhật ký truy cập bất biến ngoài Medplum | M1-S5 | Q13 | 🚧 | | |
 | OFF-PIN | Mã PIN cho kho trên máy | M1-S5 | — | ⏳ | | |
 | T-PHARM | Đơn có giá cho khách (quầy thuốc) | M1-S5 | Q19, T-STOCK | 🚧 | | |
-| T-APPT | Lịch hẹn và danh sách đến hẹn | M1-S5 | — | 🔍 Chờ duyệt: FHIR Appointment, gợi ý ngày từ `followUpDays`, đặt/đổi/hủy, danh sách theo ngày + "đã nhắc" (nhắc tay); BFF tự gắn ưu tiên `appointment` khi cấp số theo ngày Việt Nam của giờ đến, mỗi lịch một lượt (`Encounter.appointment`); trùng giờ vẫn đặt, hiện số người cùng giờ. Phòng khám có sẵn chạy lại `pnpm tenant create` để có quyền `Appointment` (`.agents/tasks/t-appt-2026-12-19/verification.md`) | #PRNUM | |
+| T-APPT | Lịch hẹn và danh sách đến hẹn | M1-S5 | — | 🔍 Chờ duyệt: FHIR Appointment, gợi ý ngày từ `followUpDays`, đặt/đổi/hủy, danh sách theo ngày + "đã nhắc" (nhắc tay); BFF tự gắn ưu tiên `appointment` khi cấp số theo ngày Việt Nam của giờ đến, mỗi lịch một lượt (`Encounter.appointment`); trùng giờ vẫn đặt, hiện số người cùng giờ. Phòng khám có sẵn chạy lại `pnpm tenant create` để có quyền `Appointment` (`.agents/tasks/t-appt-2026-12-19/verification.md`) | #56 | |
 | T-BOOK | Sổ khám theo ngày và doanh thu | M1-S5 | T-CASH | 🚧 | | |
 | T-PAY | Thanh toán QR tự xác nhận | M1-S6 | T-CASH, tài khoản payOS/Casso | 🚧 | | |
 | T-ZALO | Gửi ZNS thật (đơn thuốc, nhắc hẹn) | M1-S6 | T-CONSENT, Zalo OA + mẫu ZNS, pháp chế (5.9 l) | 🚧 | | |

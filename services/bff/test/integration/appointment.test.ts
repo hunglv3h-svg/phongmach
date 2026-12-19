@@ -27,8 +27,8 @@ const tokens: Record<string, string> = {};
 
 const call = (method: 'GET' | 'POST' | 'PATCH', url: string, who = 'a-assistant', payload?: object) =>
   app.inject({ method, url, headers: { authorization: `Bearer ${tokens[who]}` }, ...(payload ? { payload } : {}) });
-const newPatient = async (given: string): Promise<string> =>
-  (await call('POST', '/api/patients', 'a-assistant', { clientUuid: randomUUID(), fullName: `Lê${RUN} ${given}`, phone: '0912345678', birthDate: '1990-01-01' })).json().patient.id;
+const newPatient = async (given: string, extra: object = {}): Promise<string> =>
+  (await call('POST', '/api/patients', 'a-assistant', { clientUuid: randomUUID(), fullName: `Lê${RUN} ${given}`, phone: '0912345678', birthDate: '1990-01-01', ...extra })).json().patient.id;
 const book = (patientId: string, day: string, time: string, clientUuid: string = randomUUID()) => call('POST', '/api/appointments', 'a-assistant', { clientUuid, patientId, day, time });
 const list = async (day: string, who = 'a-assistant'): Promise<AppointmentView[]> => (await call('GET', `/api/appointments?day=${day}`, who)).json().items;
 const checkIn = async (patientId: string, extra: object = {}): Promise<QueueItem> => {
@@ -59,7 +59,7 @@ afterAll(() => app?.close());
 
 describe('lịch hẹn trên Medplum thật', () => {
   it('kê đơn tái khám 7 ngày → gợi ý → đặt → tới ngày hiện trong danh sách → cấp số tự gắn ưu tiên, một lần', async () => {
-    const patientId = await newPatient('Tái Khám');
+    const patientId = await newPatient('Tái Khám', { cccd: '000190000123' });
     const visit = await checkIn(patientId);
     expect(visit.priority).toBe('normal');
     expect((await call('POST', `/api/visits/${visit.id}/open`, 'a-doctor')).statusCode).toBe(200);
@@ -67,9 +67,9 @@ describe('lịch hẹn trên Medplum thật', () => {
       clientUuid: randomUUID(),
       exam: { symptoms: 'Đau họng', vitals: {} },
       diagnoses: ['J02.9'],
-      prescription: { lines: [{ drug: drugCode('Paracetamol 500 mg'), perDose: 1, quantity: 10 }], followUpDays: 7, acknowledgements: [{ key: 'no-cccd', reason: 'Bệnh nhân quên mang thẻ' }] },
+      prescription: { lines: [{ drug: drugCode('Paracetamol 500 mg'), perDose: 1, quantity: 10 }], followUpDays: 7, acknowledgements: [] },
     });
-    expect([signed.statusCode, signed.statusCode === 200 ? '' : signed.body]).toEqual([200, '']);
+    expect([signed.statusCode, signed.statusCode === 201 ? '' : signed.body]).toEqual([201, '']);
 
     const due = addDays(TODAY, 7);
     const mine = async () => (await call('GET', `/api/patients/${patientId}/appointments`)).json();
