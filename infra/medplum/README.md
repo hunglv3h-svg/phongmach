@@ -84,7 +84,8 @@ Thử nghiệm hiệu năng và vòng đời phòng khám: xem [`experiments/`](
   (quan sát trong mã nguồn server 5.2.0: `newuser`, `setpassword`, `changepassword`; thử thật với `newuser`). Mạng không ra được host đó thì các thao tác
   này lỗi `fetch failed`. Bản cấu hình ở đây tắt tự đăng ký (`registerEnabled: false`). Host này nằm trong allowlist egress
   (mục "Kiểm soát egress" ở trên).
-- Hạn mức mặc định: đăng nhập 5 lần/phút; FHIR 50.000 điểm/phút/người dùng (đọc = 1, tìm = 20, ghi = 100,
+- Hạn mức mặc định, đếm theo IP: đăng nhập (`/auth/login`) 5 lần/phút; lấy token (`/oauth2/*`, BFF dùng) 160 lần/phút
+  (`defaultAuthRateLimit`). FHIR 50.000 điểm/phút/người dùng (đọc = 1, tìm = 20, ghi = 100,
   tức khoảng 500 lần ghi/phút), mỗi project gấp 10 lần. Nhập dữ liệu hàng loạt sẽ chạm hạn mức; `batch` vẫn trả
   HTTP 200 còn từng phần tử bên trong trả 429, nên phải kiểm tra từng phần tử.
 - **Nâng hạn mức FHIR theo project (T-QUOTA).** Hạn mức FHIR của một project nâng được qua mảng
@@ -96,6 +97,9 @@ Thử nghiệm hiệu năng và vòng đời phòng khám: xem [`experiments/`](
   mỗi-user cũ nên là nút thắt — phải nâng cả hai. Đây là bump **theo-project có chủ đích**, KHÔNG tắt hạn mức toàn
   cục; luồng đo hiệu năng riêng vẫn dùng `setup.mjs --no-rate-limits` (xem [`experiments/`](experiments/README.md)).
   *Nội dung về cơ chế hạn mức Medplum đã diễn giải lại cho tuân thủ giấy phép.*
+- **Tài khoản nhập dữ liệu (T-QUOTA-2).** Hạn mức riêng cho một tài khoản đặt ở `UserConfiguration.option` id `fhirQuota`, gắn vào
+  `ProjectMembership.userConfiguration`; nó thắng `userFhirQuota` nhưng vẫn chịu `totalFhirQuota` của project, nên phải cộng thêm
+  vào trần tổng. `pnpm tenant import-account <slug>` làm cả hai.
 - `saveAuditEvents: true` được bật. Đọc và ghi sinh `AuditEvent` được lưu; **tìm kiếm thì không**.
 - `Project/{id}/$expunge` xóa dữ liệu của project (kể cả `AuditEvent`) nhưng **không xóa `Binary`** (ảnh, PDF) lẫn file trên đĩa.
   Export cấp project (`$export`) không có `Binary` hay `AuditEvent` và có file `ClientApplication` chứa `secret`.
@@ -115,6 +119,6 @@ Mã thoát 1 nếu có mục `FAIL`; `WARN` không làm hỏng kết quả.
 ## Trước khi đưa lên production (chưa làm)
 
 Kho bí mật thật cho cấu hình Medplum (khóa ký JWT, mật khẩu CSDL đang nằm trong `config/medplum.config.json`, không
-commit nhưng là tệp rõ; T-IAC); TLS và reverse proxy (phải chuyển tiếp IP thật của client, vì hạn mức đăng nhập tính theo IP);
+commit nhưng là tệp rõ; T-IAC); TLS và reverse proxy (không cần chuyển tiếp IP thật của nhân viên cho Medplum: chỉ BFF gọi Medplum, xem T-QUOTA-2);
 Postgres có sao lưu liên tục (WAL/PITR) và bản sao; Redis bền vững; kiểm soát egress trên hạ tầng thật (bản Compose đã có, T-EGR-2; trên cloud để T-IAC); giám sát và cảnh báo; chạy nhiều bản server sau bộ cân bằng tải. Không hạng mục nào ở đây đã
 được kiểm chứng.

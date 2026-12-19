@@ -4,6 +4,7 @@
 //   pnpm tenant suspend <slug>                    tạm khóa: BFF từ chối mọi yêu cầu của phòng khám, kể cả phiên đang mở
 //   pnpm tenant reopen <slug>                     mở lại
 //   pnpm tenant list                              liệt kê (không in bí mật)
+//   pnpm tenant import-account <slug>             tạo hoặc dựng lại tài khoản nhập dữ liệu hạn mức cao của phòng khám, chỉ cho T-MIG (T-QUOTA-2)
 //   pnpm tenant delete <slug>                     chưa làm: thuộc T-OFFB
 //
 // Biến môi trường:
@@ -12,17 +13,20 @@
 //                  nhập đầu. Không đặt (chế độ demo): chủ phòng khám là người dùng demo trong sổ.
 //   OWNER_LOGIN    mã đăng nhập (số điện thoại) của chủ phòng khám; bắt buộc khi có STAFF_FILE.
 //   OWNER_NAME     tên chủ phòng khám, mặc định "Chủ <tên phòng khám>".
-//   MEDPLUM_URL, MEDPLUM_ADMIN_EMAIL, MEDPLUM_ADMIN_PASSWORD   chỉ `create` cần (Medplum chỉ cho siêu quản trị tạo Project).
+//   IMPORT_ACCOUNTS_FILE   nơi `import-account` ghi tài khoản nhập liệu, mặc định services/bff/.data/import-accounts.json (chứa bí mật,
+//                  không commit). Tách khỏi TENANTS_FILE vì BFF không được dùng tài khoản này. Mất tệp thì chạy lại lệnh.
+//   MEDPLUM_URL, MEDPLUM_ADMIN_EMAIL, MEDPLUM_ADMIN_PASSWORD   chỉ `create` và `import-account` cần (Medplum chỉ cho siêu quản trị tạo Project).
 //                  Không đặt tài khoản thì đọc .env của stack (infra/medplum/admin-credentials.mjs, T-SEC0).
 import { randomBytes } from 'node:crypto';
-import { existsSync } from 'node:fs';
+import { existsSync, mkdirSync, readFileSync } from 'node:fs';
+import { dirname } from 'node:path';
 import { fileURLToPath, pathToFileURL } from 'node:url';
 import { parseArgs } from 'node:util';
 import type { MedplumClient } from '@medplum/core';
 import { hashPassword } from '../src/identity/crypto.js';
 import { readStaffFile, upsertStaffFile } from '../src/identity/index.js';
 import { loadTenantsFile, parseTenantsFile, writeFileAtomic, type DemoUser, type Tenant, type TenantsFile } from '../src/tenants.js';
-import { adminClient, provisionTenant } from './medplum-admin.js';
+import { IMPORT_FHIR_QUOTA, adminClient, provisionImportAccount, provisionTenant, type ImportAccount } from './medplum-admin.js';
 
 export interface TenantFiles {
   tenantsFile: string;
@@ -100,6 +104,17 @@ export async function createTenant(admin: MedplumClient, files: TenantFiles, spe
   return { tenant, created: !existing, ownerId: ownerId(spec.slug), ownerPassword };
 }
 
+/** Tạo hoặc dựng lại tài khoản nhập dữ liệu (T-MIG) của một phòng khám có trong sổ, rồi ghi vào tệp tài khoản nhập liệu. */
+export async function createImportAccount(admin: MedplumClient, files: TenantFiles, importFile: string, slug: string): Promise<ImportAccount> {
+  const tenant = readRegistry(files.tenantsFile).tenants.find((t) => t.slug === slug);
+  if (!tenant) throw new Error(`Không có phòng khám ${slug} trong ${files.tenantsFile}`);
+  const account = await provisionImportAccount(admin, tenant);
+  const all = existsSync(importFile) ? (JSON.parse(readFileSync(importFile, 'utf8')) as Record<string, ImportAccount>) : {};
+  mkdirSync(dirname(importFile), { recursive: true });
+  writeFileAtomic(importFile, JSON.stringify({ ...all, [slug]: account }, null, 2));
+  return account;
+}
+
 /** Tạm khóa / mở lại: chỉ sửa sổ phòng khám, không gọi Medplum, không cần siêu quản trị. Trả false nếu đã ở trạng thái đó. */
 export function setTenantStatus(files: TenantFiles, slug: string, status: Tenant['status']): boolean {
   const registry = readRegistry(files.tenantsFile);
@@ -126,13 +141,19 @@ async function main() {
     for (const t of readRegistry(files.tenantsFile).tenants) console.log(`${t.slug.padEnd(24)} ${t.status.padEnd(10)} ${t.name}`);
     return;
   }
-  if (!slug) throw new Error('Cách dùng: pnpm tenant create <slug> <Tên phòng khám> | suspend <slug> | reopen <slug> | list | delete <slug>');
+  if (!slug) throw new Error('Cách dùng: pnpm tenant create <slug> <Tên phòng khám> | import-account <slug> | suspend <slug> | reopen <slug> | list | delete <slug>');
   switch (command) {
     case 'create': {
       // Tên ghép từ mọi tham số còn lại: tham số có dấu cách có thể bị tách khi đi qua pnpm trên Windows.
       const r = await createTenant(await adminClient(), files, { slug, name: words.join(' ') }, { loginId: process.env['OWNER_LOGIN'], name: process.env['OWNER_NAME'] });
       console.log(`${r.created ? 'Đã tạo' : 'Đã cập nhật'} phòng khám ${slug} (Project ${r.tenant.projectId}, trạng thái ${r.tenant.status}). Sổ: ${files.tenantsFile}`);
       if (r.ownerPassword) console.log(`Chủ phòng khám ${r.ownerId}: mật khẩu ban đầu ${r.ownerPassword} (chỉ in một lần; lần đăng nhập đầu phải đăng ký MFA).`);
+      return;
+    }
+    case 'import-account': {
+      const importFile = process.env['IMPORT_ACCOUNTS_FILE'] ?? fileURLToPath(new URL('../.data/import-accounts.json', import.meta.url));
+      const account = await createImportAccount(await adminClient(), files, importFile, slug);
+      console.log(`Tài khoản nhập liệu của ${slug}: ${account.clientId}, hạn mức ${IMPORT_FHIR_QUOTA} điểm/phút. Bí mật ghi ở ${importFile}`);
       return;
     }
     case 'suspend':
