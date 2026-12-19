@@ -1,6 +1,8 @@
 """Chờ đến khi Windows còn đủ bộ nhớ cam kết rồi mới chạy việc nặng: python mem.py <GB cần> <số phút chờ tối đa>."""
 import ctypes, sys, time
 
+sys.stdout.reconfigure(encoding="utf-8")
+
 
 class Mem(ctypes.Structure):
     _fields_ = [("length", ctypes.c_ulong), ("load", ctypes.c_ulong)] + [(n, ctypes.c_ulonglong) for n in ("tp", "ap", "tc", "ac", "tv", "av", "ext")]

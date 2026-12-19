@@ -34,6 +34,7 @@ import {
   toVisitSummary,
   vnDay,
   vnDayRange,
+  vnTime,
   withdrawAllergy,
   withdrawHistoryItem,
   wasCompletedBy,
@@ -261,6 +262,90 @@ export class MedplumClinicStore implements ClinicStore {
     return toPatientSummary(saved);
   }
 
+  // ------------------------------------------------------------------------------------------------- lịch hẹn
+
+  async createAppointment(input: NewAppointmentInput): Promise<{ appointment: AppointmentView; created: boolean } | undefined> {
+    const patient = await this.readOrUndefined('Patient', input.patientId);
+    if (!patient) return undefined;
+    const query = clientUuidQuery(input.clientUuid.toLowerCase());
+    const existing = await this.medplum.searchOne('Appointment', query);
+    const saved = existing ?? (await this.retry('appointment', () => this.medplum.createResourceIfNoneExist(buildAppointment(input), query)));
+    const [appointment] = await this.appointmentViews([saved], [patient]);
+    if (!appointment) throw new Error('Lịch hẹn thiếu trường bắt buộc');
+    return { appointment, created: !existing };
+  }
+
+  async listAppointments(day: string): Promise<AppointmentView[]> {
+    const bundle = await this.medplum.search('Appointment', this.dayQuery(day, 'date', { status: 'booked', _include: 'Appointment:patient', _count: String(APPOINTMENT_MAX) }));
+    return this.appointmentViews(entries<Appointment>(bundle, 'Appointment'), entries<Patient>(bundle, 'Patient'));
+  }
+
+  async patientAppointments(patientId: string, today: string): Promise<PatientAppointments> {
+    const [bundle, lists] = await Promise.all([
+      this.medplum.search('Appointment', { patient: `Patient/${patientId}`, status: 'booked', date: `ge${vnDayRange(today).start}`, _include: 'Appointment:patient', _count: String(APPOINTMENT_MAX) }),
+      this.medplum.searchResources('List', { patient: `Patient/${patientId}`, code: PRESCRIPTION_LIST, _sort: '-date', _count: '1' }),
+    ]);
+    const upcoming = await this.appointmentViews(entries<Appointment>(bundle, 'Appointment'), entries<Patient>(bundle, 'Patient'));
+    const latest = lists[0];
+    const days = latest?.extension?.find((x) => x.url === EXTENSIONS.followUpDays)?.valueInteger;
+    const suggestedDay = latest?.date && upcoming.every((a) => a.visit) ? suggestFollowUpDay(latest.date, days, today) : undefined;
+    return { upcoming, ...(suggestedDay ? { suggestedDay } : {}) };
+  }
+
+  async countAppointmentsAt(slot: AppointmentSlot, exceptId?: string): Promise<number> {
+    const found = await this.medplum.searchResources('Appointment', this.dayQuery(slot.day, 'date', { status: 'booked', _count: String(APPOINTMENT_MAX) }));
+    return found.filter((a) => a.id !== exceptId && vnTime(new Date(a.start!)) === slot.time).length;
+  }
+
+  async changeAppointment(id: string, change: AppointmentChange): Promise<'ok' | 'not-found' | 'closed' | 'conflict'> {
+    const current = await this.readOrUndefined('Appointment', id);
+    if (!current) return 'not-found';
+    // Bấm Hủy hai lần, hay gửi lại vì mất phản hồi: kết quả đã đúng.
+    if (current.status === 'cancelled') return change.kind === 'cancel' ? 'ok' : 'closed';
+    if (appointmentVisit(id, await this.visitsUsing([id]))) return 'closed';
+    try {
+      await this.medplum.updateResource(changeAppointment(current, change), ifMatch(current));
+      return 'ok';
+    } catch (err) {
+      if (isPreconditionFailed(err)) return 'conflict';
+      throw err;
+    }
+  }
+
+  /** Lịch hẹn của bệnh nhân trong ngày mà chưa lượt khám nào dùng, sớm nhất trước. */
+  private async unusedAppointment(patientId: string, day: string): Promise<string | undefined> {
+    let found: Appointment[];
+    try {
+      found = await this.medplum.searchResources('Appointment', this.dayQuery(day, 'date', { patient: `Patient/${patientId}`, status: 'booked', _sort: 'date' }));
+    } catch (err) {
+      // Phòng khám cấp trước T-APPT mà chưa chạy lại `pnpm tenant create`: chính sách chưa có Appointment nên cũng chưa đặt được lịch nào.
+      // Không có lịch để mất, và không được chặn việc cấp số.
+      if (isForbidden(err)) return undefined;
+      throw err;
+    }
+    if (!found.length) return undefined;
+    const visits = await this.visitsUsing(found.map((a) => a.id!));
+    return found.find((a) => !appointmentVisit(a.id!, visits))?.id;
+  }
+
+  private async visitsUsing(appointmentIds: string[]): Promise<Encounter[]> {
+    const out: Encounter[] = [];
+    for (let i = 0; i < appointmentIds.length; i += PREFETCH_CHUNK) {
+      const chunk = appointmentIds.slice(i, i + PREFETCH_CHUNK);
+      out.push(...(await this.medplum.searchResources('Encounter', { appointment: chunk.map((id) => `Appointment/${id}`).join(','), _count: '1000' })));
+    }
+    return out;
+  }
+
+  private async appointmentViews(found: Appointment[], patients: Patient[]): Promise<AppointmentView[]> {
+    const byId = new Map(patients.map((p) => [p.id!, p]));
+    const visits = await this.visitsUsing(found.map((a) => a.id!));
+    return found
+      .map((a) => toAppointmentView(a, byId.get(appointmentPatientId(a) ?? ''), visits))
+      .filter((v): v is AppointmentView => v !== undefined)
+      .sort((a, b) => `${a.day}${a.time}${a.id}`.localeCompare(`${b.day}${b.time}${b.id}`));
+  }
+
   // --------------------------------------------------------------------------------------------------- hàng chờ
 
   async checkIn(input: CheckInInput, now: Date, options: CheckInOptions = {}): Promise<{ item: QueueItem; created: boolean } | undefined> {
@@ -323,89 +408,6 @@ export class MedplumClinicStore implements ClinicStore {
       }
     }
     return patients.map((p) => ({ patient: toPatientSummary(p), allergies: allergies.get(p.id!) ?? [] }));
-  }
-
-  // ------------------------------------------------------------------------------------------------- lịch hẹn
-
-  async createAppointment(input: NewAppointmentInput): Promise<{ appointment: AppointmentView; created: boolean } | undefined> {
-    const patient = await this.readOrUndefined('Patient', input.patientId);
-    if (!patient) return undefined;
-    const query = clientUuidQuery(input.clientUuid.toLowerCase());
-    const existing = await this.medplum.searchOne('Appointment', query);
-    const saved = existing ?? (await this.retry('appointment', () => this.medplum.createResourceIfNoneExist(buildAppointment(input), query)));
-    const [appointment] = await this.appointmentViews([saved], [patient]);
-    if (!appointment) throw new Error('Lịch hẹn thiếu trường bắt buộc');
-    return { appointment, created: !existing };
-  }
-
-  async listAppointments(day: string): Promise<AppointmentView[]> {
-    const bundle = await this.medplum.search('Appointment', this.dayQuery(day, 'date', { status: 'booked', _include: 'Appointment:patient', _count: String(APPOINTMENT_MAX) }));
-    return this.appointmentViews(entries<Appointment>(bundle, 'Appointment'), entries<Patient>(bundle, 'Patient'));
-  }
-
-  async patientAppointments(patientId: string, today: string): Promise<PatientAppointments> {
-    const [bundle, lists] = await Promise.all([
-      this.medplum.search('Appointment', { patient: `Patient/${patientId}`, status: 'booked', date: `ge${vnDayRange(today).start}`, _include: 'Appointment:patient', _count: String(APPOINTMENT_MAX) }),
-      this.medplum.searchResources('List', { patient: `Patient/${patientId}`, code: PRESCRIPTION_LIST, _sort: '-date', _count: '1' }),
-    ]);
-    const upcoming = await this.appointmentViews(entries<Appointment>(bundle, 'Appointment'), entries<Patient>(bundle, 'Patient'));
-    const latest = lists[0];
-    const days = latest?.extension?.find((x) => x.url === EXTENSIONS.followUpDays)?.valueInteger;
-    const suggestedDay = latest?.date && upcoming.every((a) => a.visit) ? suggestFollowUpDay(latest.date, days, today) : undefined;
-    return { upcoming, ...(suggestedDay ? { suggestedDay } : {}) };
-  }
-
-  async countAppointmentsAt(slot: AppointmentSlot, exceptId?: string): Promise<number> {
-    return (await this.listAppointments(slot.day)).filter((a) => a.time === slot.time && a.id !== exceptId).length;
-  }
-
-  async changeAppointment(id: string, change: AppointmentChange): Promise<'ok' | 'not-found' | 'closed' | 'conflict'> {
-    const current = await this.readOrUndefined('Appointment', id);
-    if (!current) return 'not-found';
-    // Bấm Hủy hai lần, hay gửi lại vì mất phản hồi: kết quả đã đúng.
-    if (current.status === 'cancelled') return change.kind === 'cancel' ? 'ok' : 'closed';
-    if (appointmentVisit(id, await this.visitsUsing([id]))) return 'closed';
-    try {
-      await this.medplum.updateResource(changeAppointment(current, change), ifMatch(current));
-      return 'ok';
-    } catch (err) {
-      if (isPreconditionFailed(err)) return 'conflict';
-      throw err;
-    }
-  }
-
-  /** Lịch hẹn của bệnh nhân trong ngày mà chưa lượt khám nào dùng, sớm nhất trước. */
-  private async unusedAppointment(patientId: string, day: string): Promise<string | undefined> {
-    let found: Appointment[];
-    try {
-      found = await this.medplum.searchResources('Appointment', this.dayQuery(day, 'date', { patient: `Patient/${patientId}`, status: 'booked', _sort: 'date' }));
-    } catch (err) {
-      // Phòng khám cấp trước T-APPT mà chưa chạy lại `pnpm tenant create`: chính sách chưa có Appointment nên cũng chưa đặt được lịch nào.
-      // Không có lịch để mất, và không được chặn việc cấp số.
-      if (isForbidden(err)) return undefined;
-      throw err;
-    }
-    if (!found.length) return undefined;
-    const visits = await this.visitsUsing(found.map((a) => a.id!));
-    return found.find((a) => !appointmentVisit(a.id!, visits))?.id;
-  }
-
-  private async visitsUsing(appointmentIds: string[]): Promise<Encounter[]> {
-    const out: Encounter[] = [];
-    for (let i = 0; i < appointmentIds.length; i += PREFETCH_CHUNK) {
-      const chunk = appointmentIds.slice(i, i + PREFETCH_CHUNK);
-      out.push(...(await this.medplum.searchResources('Encounter', { appointment: chunk.map((id) => `Appointment/${id}`).join(','), _count: '1000' })));
-    }
-    return out;
-  }
-
-  private async appointmentViews(found: Appointment[], patients: Patient[]): Promise<AppointmentView[]> {
-    const byId = new Map(patients.map((p) => [p.id!, p]));
-    const visits = await this.visitsUsing(found.map((a) => a.id!));
-    return found
-      .map((a) => toAppointmentView(a, byId.get(appointmentPatientId(a) ?? ''), visits))
-      .filter((v): v is AppointmentView => v !== undefined)
-      .sort((a, b) => `${a.day}${a.time}${a.id}`.localeCompare(`${b.day}${b.time}${b.id}`));
   }
 
   async cancelVisit(encounterId: string): Promise<'ok' | 'not-found' | 'not-waiting'> {
