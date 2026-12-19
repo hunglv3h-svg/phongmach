@@ -79,6 +79,8 @@ const config = {
   saveAuditEvents: true,
   // Không cho tự đăng ký project mới: phòng khám được tạo bởi lớp cung cấp (provisioning) của UNIGIS.
   registerEnabled: false,
+  // Không gửi email: thiếu smtp thì Medplum mặc định dùng AWS SES (gọi ra ngoài, T-EGR-2). 'none' chỉ ghi cảnh báo.
+  emailProvider: 'none',
   logLevel: 'INFO',
   ...(noRateLimits ? { rateLimitsEnabled: false } : {}),
 };

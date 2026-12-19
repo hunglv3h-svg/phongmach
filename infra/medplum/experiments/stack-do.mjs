@@ -24,7 +24,10 @@ const SETUP = join(HERE, '..', 'setup.mjs');
 const URL_ = `http://localhost:${PORT}`;
 
 const compose = (...args) => {
-  const r = spawnSync('docker', ['compose', '-p', PROJECT, '--project-directory', STACK_DIR, '-f', COMPOSE_FILE, ...args], { stdio: 'inherit' });
+  const r = spawnSync('docker', ['compose', '-p', PROJECT, '--project-directory', STACK_DIR, '-f', COMPOSE_FILE, ...args], {
+    stdio: 'inherit',
+    env: { ...process.env, MEDPLUM_EGRESS_DIR: join(HERE, '..', 'egress') },
+  });
   if (r.status !== 0) {
     console.error(`✗ docker compose ${args.join(' ')} lỗi (mã ${r.status})`);
     process.exit(1);

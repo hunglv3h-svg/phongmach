@@ -1,0 +1,60 @@
+# HEAD=5ac50fbcb4b8e04b0477d6969e7f156204ed8481 E2E_URL=http://127.0.0.1:5690 MEDPLUM_URL=http://localhost:8603 START=2026-12-18T10:12:45
+$ pnpm --filter @phongmach/clinic-web e2e && pnpm --filter @phongmach/clinic-web e2e:visit && pnpm --filter @phongmach/clinic-web e2e:offline && pnpm --filter @phongmach/clinic-web e2e:conflict
+$ node e2e/smoke.mjs
+✓  1. đăng nhập demo: hiện biểu ngữ "bản trình diễn" và hai phòng khám
+✓  2. phụ tá đăng nhập, không thấy mục "Nhật ký truy cập"
+✓  3. gõ "nguyen van an" ra cả "Nguyễn Văn An" và "Nguyễn Văn Ân" (612 ms kể cả 13 phím gõ cách 20 ms)
+✓  4. gõ "5678" hiểu là 4 số cuối; 4 kết quả, số kết thúc bằng 5678 xếp trước
+✓  5. chuột nằm yên trên hàng 3, ArrowDown + Enter vẫn mở đúng hàng 2; CCCD đã che
+✓  6. bấm Enter khi kết quả mới chưa về: không mở nhầm hồ sơ cũ; kết quả cũ bị mờ và vô hiệu hóa
+✓  7. số điện thoại sai bị chặn ngay trên máy, có thông báo tiếng Việt
+✓  8. tạo bệnh nhân mới (bấm đúp), mở hồ sơ ngay
+✓  9. tìm bằng tên không dấu thấy đúng 1 bệnh nhân vừa tạo (không trùng)
+✓ 10. chủ phòng khám xem nhật ký: có đăng nhập, tìm, mở hồ sơ, tạo; không lộ nội dung tìm kiếm
+✓ 11. phòng khám Nhi tìm tên và số điện thoại của bệnh nhân bên Nội: 0 kết quả
+✓ 12. máy tính bảng dọc 768×1024: không cuộn ngang
+✓ 13. không có lỗi nào trong console của trình duyệt
+
+Đạt 13/13. Ảnh chụp: D:\My Documents D\UNIGIS\PM\phongmach\.claude\worktrees\google-drive-powershell-install-2b904b\apps\clinic-web\e2e\screenshots\
+$ node e2e/visit.mjs
+✓  1. phụ tá tìm "nguyen van an", thấy dị ứng Penicillin đã ghi, cấp số 010
+✓  2. hàng chờ: số 011 (đã hẹn) đứng trước số 010 (thường); phụ tá không có nút gọi vào khám
+✓  3. hủy lượt: bấm "Hủy" mở hộp thoại xác nhận và CHƯA hủy; "Giữ lại" không hủy; xác nhận mới thực sự hủy
+✓  4. màn hình chờ chỉ hiện số thứ tự và chữ cái đầu (N.V.A), không có họ tên
+✓  5. bác sĩ gọi vào khám: đồng hồ chạy, thấy dị ứng, tiền sử, các lượt khám cũ; lý do khám điền sẵn
+✓  6. gõ tắt "viem hong" chọn bằng bàn phím ra J02.9; sinh hiệu sai (chữ) bị đánh dấu, dấu phẩy "38,5" được hiểu
+✓  7. bản nháp lưu trong IndexedDB đã mã hóa: đọc thẳng kho không thấy triệu chứng, chẩn đoán, tên; sessionStorage không còn bản nháp
+✓  8. tải lại trang giữa chừng: "Tiếp tục khám" khôi phục bản nháp (triệu chứng, chẩn đoán)
+✓  9. đơn mẫu viêm họng: cảnh báo dị ứng penicillin và trùng paracetamol; nút "Ký & In" bị khóa cho đến khi xác nhận
+✓ 10. nhập lý do vẫn kê (lý do 2 ký tự không đủ) thì mở khóa "Ký & In"
+✓ 11. ký & in (bấm đúp): đúng 1 lượt khám mới, mã đơn PM-261218-DMJXST, phiên khám 3 giây, lý do xác nhận được lưu
+✓ 12. in A5: có mã QR (SVG), mã đơn, nhãn mô phỏng; xuất PDF đúng 1 trang khổ A5
+✓ 13. "Gửi đơn qua Zalo" (mô phỏng): nhãn "không có tin nhắn nào được gửi", số 091****678, không thuốc hay chẩn đoán; không phát sinh yêu cầu mạng nào (0 yêu cầu trong lúc mở, đều là việc nền)
+✓ 14. mất mạng, "In lại đơn": in từ dữ liệu trên máy, giống từng ký tự bản BFF (trừ dòng liên thông), PDF đúng 1 trang A5
+✓ 15. liên thông: đơn tự chuyển "Đã ký" → "Đã gửi" kèm mã quốc gia (cổng mô phỏng)
+✓ 16. mở "Liên thông": bảng điều khiển có nhãn MÔ PHỎNG; chèn lỗi "Mất kết nối cổng"
+✓ 17. "Kê lại đơn này" một nút: điền thuốc (cetirizin 14 ngày), chẩn đoán J30.4; không cảnh báo; ký được ngay
+✓ 18. cổng mất kết nối: đơn đã ký vẫn lưu, hiện "Chờ gửi lại" kèm lý do (không mất đơn)
+✓ 19. "Đơn chưa gửi được" liệt kê đơn; bật lại cổng thì đơn TỰ gửi được (không bấm gì), danh sách trống
+✓ 20. bác sĩ đăng xuất: kho trên máy (bản nháp và khóa) bị xóa
+✓ 21. chủ phòng khám xem thời gian khám theo bác sĩ (p50/p90 so với mục tiêu 60/120 giây)
+
+✗ Hỏng ở bước 22 
+ AssertionError [ERR_ASSERTION]: thiếu "Cho vào hàng chờ" trong nhật ký
+    at file:///D:/My%20Documents%20D/UNIGIS/PM/phongmach/.claude/worktrees/google-drive-powershell-install-2b904b/apps/clinic-web/e2e/visit.mjs:415:154 {
+  generatedMessage: false,
+  code: 'ERR_ASSERTION',
+  actual: false,
+  expected: true,
+  operator: '==',
+  diff: 'simple'
+}
+[ELIFECYCLE] Command failed with exit code 1.
+Error: ERR_PNPM_RECURSIVE_RUN_FIRST_FAIL
+
+  × "pnpm recursive run" failed in D:\My Documents
+  │ D\UNIGIS\PM\phongmach\.claude\worktrees\google-drive-powershell-install-
+  │ 2b904b\apps\clinic-web
+
+[ELIFECYCLE] Command failed with exit code 1.
+# E2E_EXIT=1 END=2026-12-18T10:13:19

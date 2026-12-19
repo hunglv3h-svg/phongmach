@@ -1,0 +1,7 @@
+# Review #54 lỗi 1: ngay sau khi Medplum gọi một host bị chặn (mỗi lần một host mới), docker logs (cách cũ) và access.log (cách mới) đã có dòng TCP_DENIED chưa
+example.org  docker_logs=2  access_log=2
+example.net  docker_logs=2  access_log=2
+iana.org  docker_logs=0  access_log=1
+wikipedia.org  docker_logs=1  access_log=2
+github.com  docker_logs=1  access_log=2
+mozilla.org  docker_logs=0  access_log=1

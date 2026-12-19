@@ -1,0 +1,99 @@
+### Đột biến 1: mạng mặc định không còn internal
+ Container phongmach-medplum-egr2-medplum-server-1 Started 
+ Container phongmach-medplum-egr2-medplum-ingress-1 Starting 
+ Container phongmach-medplum-egr2-medplum-ingress-1 Started 
+HEALTH=200 sau 10 s
+PASS  host được phép đi qua proxy (api.pwnedpasswords.com)  —  HTTP 200
+PASS  host ngoài danh sách bị chặn (example.com)  —  ERR Request was cancelled.
+PASS  host ngoài danh sách bị chặn (meta.medplum.com)  —  ERR Request was cancelled.
+FAIL  gọi thẳng không qua proxy bị chặn (api.pwnedpasswords.com)  —  HTTP 200
+FAIL  gọi thẳng không qua proxy bị chặn (example.com)  —  HTTP 200
+PASS  log proxy: TCP_DENIED example.com  —  access.log của squid
+PASS  log proxy: TCP_DENIED meta.medplum.com (kiểm tra phiên bản lúc Medplum khởi động)  —  access.log của squid
+PASS  log proxy: TCP_TUNNEL api.pwnedpasswords.com  —  access.log của squid
+
+2 mục không đạt
+CHECK_EXIT=1
+
+### Đột biến 2: squid http_access allow all
+ Container phongmach-medplum-egr2-medplum-server-1 Started 
+ Container phongmach-medplum-egr2-medplum-ingress-1 Starting 
+ Container phongmach-medplum-egr2-medplum-ingress-1 Started 
+HEALTH=200 sau 10 s
+PASS  host được phép đi qua proxy (api.pwnedpasswords.com)  —  HTTP 200
+FAIL  host ngoài danh sách bị chặn (example.com)  —  HTTP 200
+FAIL  host ngoài danh sách bị chặn (meta.medplum.com)  —  HTTP 200
+PASS  gọi thẳng không qua proxy bị chặn (api.pwnedpasswords.com)  —  ERR EAI_AGAIN getaddrinfo EAI_AGAIN api.pwnedpasswords.com
+PASS  gọi thẳng không qua proxy bị chặn (example.com)  —  ERR EAI_AGAIN getaddrinfo EAI_AGAIN example.com
+PASS  log proxy: TCP_DENIED example.com  —  access.log của squid
+PASS  log proxy: TCP_DENIED meta.medplum.com (kiểm tra phiên bản lúc Medplum khởi động)  —  access.log của squid
+PASS  log proxy: TCP_TUNNEL api.pwnedpasswords.com  —  access.log của squid
+
+2 mục không đạt
+CHECK_EXIT=1
+
+### Đột biến 3: bỏ NODE_USE_ENV_PROXY
+ Container phongmach-medplum-egr2-medplum-server-1 Started 
+ Container phongmach-medplum-egr2-medplum-ingress-1 Starting 
+ Container phongmach-medplum-egr2-medplum-ingress-1 Started 
+HEALTH=200 sau 10 s
+FAIL  host được phép đi qua proxy (api.pwnedpasswords.com)  —  ERR EAI_AGAIN getaddrinfo EAI_AGAIN api.pwnedpasswords.com
+PASS  host ngoài danh sách bị chặn (example.com)  —  ERR EAI_AGAIN getaddrinfo EAI_AGAIN example.com
+PASS  host ngoài danh sách bị chặn (meta.medplum.com)  —  ERR EAI_AGAIN getaddrinfo EAI_AGAIN meta.medplum.com
+PASS  gọi thẳng không qua proxy bị chặn (api.pwnedpasswords.com)  —  ERR EAI_AGAIN getaddrinfo EAI_AGAIN api.pwnedpasswords.com
+PASS  gọi thẳng không qua proxy bị chặn (example.com)  —  ERR EAI_AGAIN getaddrinfo EAI_AGAIN example.com
+PASS  log proxy: TCP_DENIED example.com  —  access.log của squid
+PASS  log proxy: TCP_DENIED meta.medplum.com (kiểm tra phiên bản lúc Medplum khởi động)  —  access.log của squid
+PASS  log proxy: TCP_TUNNEL api.pwnedpasswords.com  —  access.log của squid
+
+1 mục không đạt
+CHECK_EXIT=1
+mời người dùng thử: HTTP 200
+FAIL  setpassword, mật khẩu ngẫu nhiên: HTTP 500 
+FAIL  setpassword, mật khẩu đã lộ "password": HTTP 500 
+Error: ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL
+PROBE_EXIT=1
+
+### Đột biến 4: allowlist không có api.pwnedpasswords.com
+ Container phongmach-medplum-egr2-medplum-server-1 Started 
+ Container phongmach-medplum-egr2-medplum-ingress-1 Starting 
+ Container phongmach-medplum-egr2-medplum-ingress-1 Started 
+HEALTH=200 sau 10 s
+FAIL  host được phép đi qua proxy (api.pwnedpasswords.com)  —  ERR Request was cancelled.
+PASS  host ngoài danh sách bị chặn (example.com)  —  ERR Request was cancelled.
+PASS  host ngoài danh sách bị chặn (meta.medplum.com)  —  ERR Request was cancelled.
+PASS  gọi thẳng không qua proxy bị chặn (api.pwnedpasswords.com)  —  ERR EAI_AGAIN getaddrinfo EAI_AGAIN api.pwnedpasswords.com
+PASS  gọi thẳng không qua proxy bị chặn (example.com)  —  ERR EAI_AGAIN getaddrinfo EAI_AGAIN example.com
+PASS  log proxy: TCP_DENIED example.com  —  access.log của squid
+PASS  log proxy: TCP_DENIED meta.medplum.com (kiểm tra phiên bản lúc Medplum khởi động)  —  access.log của squid
+PASS  log proxy: TCP_TUNNEL api.pwnedpasswords.com  —  access.log của squid
+
+1 mục không đạt
+CHECK_EXIT=1
+mời người dùng thử: HTTP 200
+FAIL  setpassword, mật khẩu ngẫu nhiên: HTTP 500 
+FAIL  setpassword, mật khẩu đã lộ "password": HTTP 500 
+Error: ERR_PNPM_RECURSIVE_EXEC_FIRST_FAIL
+PROBE_EXIT=1
+
+### Bản đúng (khôi phục)
+ Container phongmach-medplum-egr2-medplum-server-1 Started 
+ Container phongmach-medplum-egr2-medplum-ingress-1 Starting 
+ Container phongmach-medplum-egr2-medplum-ingress-1 Started 
+HEALTH=200 sau 10 s
+PASS  host được phép đi qua proxy (api.pwnedpasswords.com)  —  HTTP 200
+PASS  host ngoài danh sách bị chặn (example.com)  —  ERR Request was cancelled.
+PASS  host ngoài danh sách bị chặn (meta.medplum.com)  —  ERR Request was cancelled.
+PASS  gọi thẳng không qua proxy bị chặn (api.pwnedpasswords.com)  —  ERR EAI_AGAIN getaddrinfo EAI_AGAIN api.pwnedpasswords.com
+PASS  gọi thẳng không qua proxy bị chặn (example.com)  —  ERR EAI_AGAIN getaddrinfo EAI_AGAIN example.com
+PASS  log proxy: TCP_DENIED example.com  —  access.log của squid
+PASS  log proxy: TCP_DENIED meta.medplum.com (kiểm tra phiên bản lúc Medplum khởi động)  —  access.log của squid
+PASS  log proxy: TCP_TUNNEL api.pwnedpasswords.com  —  access.log của squid
+
+Đạt: Medplum chỉ ra được host trong allowlist
+CHECK_EXIT=0
+mời người dùng thử: HTTP 200
+PASS  setpassword, mật khẩu ngẫu nhiên: HTTP 200 All OK
+PASS  setpassword, mật khẩu đã lộ "password": HTTP 400 Password found in breach database
+PROBE_EXIT=0
+

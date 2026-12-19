@@ -1,0 +1,33 @@
+# Review #54 lỗi 2: dựng NGUYÊN stack (project riêng phongmach-medplum-egr2m, cổng 8613) với --project-directory thiếu egress/ và KHÔNG đặt MEDPLUM_EGRESS_DIR
+
+### compose cũ (a9894c7): medplum-server không chờ proxy
+ Container phongmach-medplum-egr2m-egress-proxy-1 Created 
+ Container phongmach-medplum-egr2m-egress-proxy-1 Creating 
+ Container phongmach-medplum-egr2m-egress-proxy-1 Error (mount squid.conf: not a directory)
+ Container phongmach-medplum-egr2m-egress-proxy-1 Starting 
+ Container phongmach-medplum-egr2m-init-data-1 Skipped: condition "service_completed_successfully" of service "init-data" not reached: interrupted by the failure of Container phongmach-medplum-egr2m-egress-proxy-1 
+ Container phongmach-medplum-egr2m-medplum-ingress-1 not started: condition "service_completed_successfully" of service "init-data" not reached: interrupted by the failure of Container phongmach-medplum-egr2m-egress-proxy-1 
+ Container phongmach-medplum-egr2m-medplum-server-1 Created 
+ Container phongmach-medplum-egr2m-medplum-server-1 Creating 
+ Container phongmach-medplum-egr2m-medplum-server-1 not started: condition "service_completed_successfully" of service "init-data" not reached: interrupted by the failure of Container phongmach-medplum-egr2m-egress-proxy-1 
+ Container phongmach-medplum-egr2m-postgres-1 interrupted by the failure of Container phongmach-medplum-egr2m-egress-proxy-1 
+ Container phongmach-medplum-egr2m-redis-1 interrupted by the failure of Container phongmach-medplum-egr2m-egress-proxy-1 
+Error (mount squid.conf: not a directory)
+UP_EXIT=1
+Trạng thái: egress-proxy=created init-data=exited medplum-ingress=created medplum-server=created postgres=created redis=created 
+
+### compose sửa: medplum-server chờ egress-proxy healthy
+ Container phongmach-medplum-egr2m-egress-proxy-1 Created 
+ Container phongmach-medplum-egr2m-egress-proxy-1 Creating 
+ Container phongmach-medplum-egr2m-egress-proxy-1 Error (mount squid.conf: not a directory)
+ Container phongmach-medplum-egr2m-egress-proxy-1 Starting 
+ Container phongmach-medplum-egr2m-init-data-1 interrupted by the failure of Container phongmach-medplum-egr2m-egress-proxy-1 
+ Container phongmach-medplum-egr2m-medplum-ingress-1 not started: condition "service_healthy" of service "egress-proxy" not reached: interrupted by the failure of Container phongmach-medplum-egr2m-egress-proxy-1 
+ Container phongmach-medplum-egr2m-medplum-server-1 Created 
+ Container phongmach-medplum-egr2m-medplum-server-1 Creating 
+ Container phongmach-medplum-egr2m-medplum-server-1 not started: condition "service_healthy" of service "egress-proxy" not reached: interrupted by the failure of Container phongmach-medplum-egr2m-egress-proxy-1 
+ Container phongmach-medplum-egr2m-postgres-1 interrupted by the failure of Container phongmach-medplum-egr2m-egress-proxy-1 
+ Container phongmach-medplum-egr2m-redis-1 interrupted by the failure of Container phongmach-medplum-egr2m-egress-proxy-1 
+Error (mount squid.conf: not a directory)
+UP_EXIT=1
+Trạng thái: egress-proxy=created init-data=created medplum-ingress=created medplum-server=created postgres=created redis=created 

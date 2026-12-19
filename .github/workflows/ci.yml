@@ -67,6 +67,10 @@ jobs:
         run: |
           node infra/medplum/secure-admin.mjs --rotate
           node infra/medplum/check-security.mjs
+      # T-EGR-2: từ trong container Medplum, host ngoài allowlist bị proxy chặn, gọi thẳng không ra được (mạng internal),
+      # api.pwnedpasswords.com đi được; log squid có TCP_DENIED cho kiểm tra phiên bản lúc Medplum khởi động.
+      - name: Kiểm soát egress của Medplum (T-EGR-2)
+        run: node infra/medplum/check-egress.mjs
       - name: Nhật ký Medplum khi lỗi
         if: failure()
         run: docker compose -f infra/medplum/docker-compose.yml logs --tail 200 medplum-server

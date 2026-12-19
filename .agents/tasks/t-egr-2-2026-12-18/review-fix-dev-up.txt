@@ -1,0 +1,17 @@
+### Bản sửa (infra/dev-up.sh của nhánh)
+▶ cổng 5173 đang do tiến trình khác giữ (dự án khác?): không đụng tới, giao diện dùng cổng mới 5183 (đặt WEB_PORT để cố định)
+▶ Medplum đang chạy ở http://localhost:8103: dùng lại nguyên trạng, không sinh cấu hình mới, không docker compose up
+▶ kiểm tài khoản siêu quản trị Medplum
+✗ infra/medplum/secure-admin.mjs lỗi (xem thông báo ở trên)
+docker đã gọi: info;
+PASS  dev-up dùng lại stack đang healthy, không docker compose
+EXIT=0
+
+### Đột biến: dev-up.sh của origin/main
+▶ cổng 5173 đang do tiến trình khác giữ (dự án khác?): không đụng tới, giao diện dùng cổng mới 5183 (đặt WEB_PORT để cố định)
+▶ docker compose up (lần đầu mất khoảng 1 phút để chạy migration)
+▶ kiểm tài khoản siêu quản trị Medplum
+✗ infra/medplum/secure-admin.mjs lỗi (xem thông báo ở trên)
+docker đã gọi: info;compose -f infra/medplum/docker-compose.yml up -d;
+FAIL  dev-up chạy docker compose trên stack đang healthy
+EXIT=1

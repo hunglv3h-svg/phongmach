@@ -9,8 +9,9 @@ Cần Docker (có `docker compose`), Node >= 18 và `openssl`.
 
 ```bash
 node infra/medplum/setup.mjs                                   # sinh .env + config/medplum.config.json (không commit)
-docker compose -f infra/medplum/docker-compose.yml up -d       # postgres 16, redis 7, medplum-server 5.2.0
+docker compose -f infra/medplum/docker-compose.yml up -d       # postgres 16, redis 7, medplum-server 5.2.0, proxy egress, cổng vào
 node infra/medplum/check-security.mjs                          # smoke test bảo mật (tài khoản mặc định, tự đăng ký)
+node infra/medplum/check-egress.mjs                            # Medplum chỉ ra được host trong egress/allowlist.txt
 node infra/medplum/smoke-test.mjs                              # kiểm tra đầy đủ
 ```
 
@@ -18,6 +19,32 @@ Lần khởi động đầu mất khoảng 1 phút (chạy ~100 migration). Serv
 (`/healthcheck`, `/fhir/R4/metadata`).
 
 Dừng và xóa dữ liệu: `docker compose -f infra/medplum/docker-compose.yml down -v`.
+
+## Kiểm soát egress (T-EGR-2)
+
+Mạng mặc định của project compose là `internal: true`: postgres, redis và medplum-server không ra được Internet, kể cả
+gọi thẳng theo IP. Chỉ hai container có thêm mạng `outside`:
+
+- `egress-proxy` (squid, [`egress/squid.conf`](egress/squid.conf)): chặn mặc định, chỉ cho `CONNECT` cổng 443 tới host trong
+  [`egress/allowlist.txt`](egress/allowlist.txt). Medplum đi qua nó nhờ `NODE_USE_ENV_PROXY=1` + `HTTPS_PROXY` (Node 24 của
+  image). Log: `docker compose -f infra/medplum/docker-compose.yml logs egress-proxy` (`TCP_DENIED` = bị chặn).
+- `medplum-ingress` (socat): Docker không mở cổng cho container chỉ nằm trên mạng internal, nên cổng `MEDPLUM_PORT` (8103)
+  trên máy đi qua container này, chuyển nguyên TCP vào Medplum. Địa chỉ cho BFF, demo, CI không đổi.
+
+Host Medplum 5.2.0 tự gọi (đọc mã trong image) và cách xử lý:
+
+| Host | Khi nào | Xử lý |
+|---|---|---|
+| `api.pwnedpasswords.com` (HIBP, F2) | đặt / đổi mật khẩu, tạo user; không tắt được | **Cho phép**. Chỉ gửi 5 ký tự đầu của SHA-1. Chặn thì các thao tác đó lỗi 500 `fetch failed` |
+| `meta.medplum.com/releases` (kiểm tra phiên bản, F7) | mỗi lần khởi động; gửi kèm `baseUrl` của server; không tắt được | **Chặn**. Server chỉ ghi `Failed to check for newer version` rồi chạy tiếp |
+| AWS SES | gửi email khi không có `smtp` (mặc định `emailProvider: awsses`) | **Chặn**; `setup.mjs` đặt `emailProvider: 'none'` (stack dựng trước đó: thêm tay vào `config/medplum.config.json`) |
+| reCAPTCHA, đăng nhập Google, OpenAI, AWS Lambda/S3 | chỉ khi cấu hình | Chặn (đang tắt) |
+| URL người dùng đặt: Subscription rest-hook, IdP ngoài, `jwksUri` | khi có tài nguyên trỏ ra ngoài | Chặn hẳn: Medplum gọi bằng dispatcher riêng, không qua proxy, nên mạng internal chặn. Cần IdP ngoài (T-IDP) thì phải mở theo cách khác |
+
+Thêm host = sửa `allowlist.txt` kèm lý do, rồi `docker compose ... restart egress-proxy`. Seed demo không cần Internet ngoài HIBP.
+Stack dựng với `--project-directory` khác (stack riêng, `experiments/stack-do.mjs`): đặt `MEDPLUM_EGRESS_DIR` là đường dẫn tuyệt
+đối tới `infra/medplum/egress`. Stack đang chạy từ bản cũ nhận cấu hình mới khi chạy lại `docker compose ... up -d` (tạo lại
+container và mạng, giữ volume).
 
 Thử nghiệm hiệu năng và vòng đời phòng khám: xem [`experiments/`](experiments/README.md) (cần `setup.mjs --no-rate-limits`).
 
@@ -55,7 +82,8 @@ Thử nghiệm hiệu năng và vòng đời phòng khám: xem [`experiments/`](
   mà chạy lại với cùng `--out` thì script tự thử cả tài khoản trong tệp đó.
 - **Medplum gọi `api.pwnedpasswords.com` mỗi lần tạo user hoặc đặt mật khẩu**, không có công tắc cấu hình
   (quan sát trong mã nguồn server 5.2.0: `newuser`, `setpassword`, `changepassword`; thử thật với `newuser`). Mạng không ra được host đó thì các thao tác
-  này lỗi `fetch failed`. Bản cấu hình ở đây tắt tự đăng ký (`registerEnabled: false`).
+  này lỗi `fetch failed`. Bản cấu hình ở đây tắt tự đăng ký (`registerEnabled: false`). Host này nằm trong allowlist egress
+  (mục "Kiểm soát egress" ở trên).
 - Hạn mức mặc định: đăng nhập 5 lần/phút; FHIR 50.000 điểm/phút/người dùng (đọc = 1, tìm = 20, ghi = 100,
   tức khoảng 500 lần ghi/phút), mỗi project gấp 10 lần. Nhập dữ liệu hàng loạt sẽ chạm hạn mức; `batch` vẫn trả
   HTTP 200 còn từng phần tử bên trong trả 429, nên phải kiểm tra từng phần tử.
@@ -88,5 +116,5 @@ Mã thoát 1 nếu có mục `FAIL`; `WARN` không làm hỏng kết quả.
 
 Kho bí mật thật cho cấu hình Medplum (khóa ký JWT, mật khẩu CSDL đang nằm trong `config/medplum.config.json`, không
 commit nhưng là tệp rõ; T-IAC); TLS và reverse proxy (phải chuyển tiếp IP thật của client, vì hạn mức đăng nhập tính theo IP);
-Postgres có sao lưu liên tục (WAL/PITR) và bản sao; Redis bền vững; kiểm soát egress; giám sát và cảnh báo; chạy nhiều bản server sau bộ cân bằng tải. Không hạng mục nào ở đây đã
+Postgres có sao lưu liên tục (WAL/PITR) và bản sao; Redis bền vững; kiểm soát egress trên hạ tầng thật (bản Compose đã có, T-EGR-2; trên cloud để T-IAC); giám sát và cảnh báo; chạy nhiều bản server sau bộ cân bằng tải. Không hạng mục nào ở đây đã
 được kiểm chứng.

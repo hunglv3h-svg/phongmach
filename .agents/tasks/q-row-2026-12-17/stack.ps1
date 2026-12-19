@@ -7,6 +7,7 @@ param([switch]$Down)
 $Root = (Resolve-Path "$PSScriptRoot\..\..\..").Path
 Set-Location $Root
 $Dir = "$Root\infra\medplum\.stack-qrow"
+$env:MEDPLUM_EGRESS_DIR = "$Root\infra\medplum\egress"  # T-EGR-2: compose có proxy egress, tệp cấu hình theo đường dẫn tuyệt đối
 $C = @('compose', '-p', 'phongmach-medplum-qrow', '--project-directory', $Dir, '-f', "$Root\infra\medplum\docker-compose.yml")
 if ($Down) { docker @C down -v; if ($LASTEXITCODE -eq 0) { Remove-Item -Recurse -Force $Dir }; return }
 if (-not (Test-Path "$Dir\.env")) {

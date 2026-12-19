@@ -123,8 +123,11 @@ fi
 # Bí mật (.env, config/) nằm trong thư mục làm việc và không commit, còn stack và volume thì dùng chung cho cả máy.
 # Thư mục làm việc khác (worktree mới) chưa có .env mà sinh mật khẩu mới thì sẽ không khớp volume Postgres đã có:
 # stack đang chạy thì dùng lại nguyên trạng; stack đã dừng thì báo, không sinh mật khẩu mới và không xóa volume.
-if [ ! -f infra/medplum/.env ] && [ "$(http "$MEDPLUM/healthcheck")" = 200 ]; then
-  say "Medplum đang chạy ở $MEDPLUM (dựng từ thư mục khác): dùng lại, không sinh cấu hình mới"
+# Stack đang healthy thì không `docker compose up -d` (kể cả khi thư mục này có .env): đổi docker-compose.yml (ví dụ T-EGR-2
+# thêm mạng internal + proxy egress) sẽ làm compose tạo lại mạng và mọi container của stack dùng chung, cắt ngang phiên khác.
+# Nhận cấu hình compose mới là việc chủ stack tự làm: docker compose -f infra/medplum/docker-compose.yml up -d.
+if [ "$(http "$MEDPLUM/healthcheck")" = 200 ]; then
+  say "Medplum đang chạy ở $MEDPLUM: dùng lại nguyên trạng, không sinh cấu hình mới, không docker compose up"
 else
   if [ ! -f infra/medplum/.env ]; then
     if docker volume inspect phongmach-medplum_postgres-data >/dev/null 2>&1; then
