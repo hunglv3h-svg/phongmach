@@ -1,0 +1,11 @@
+gốc: exit 0 | 8 passed (8)
+ĐỎ   I1 tạo lịch không điều kiện (trùng khi gửi lại) | 1 failed | 7 passed (8) | kê đơn tái khám 7 ngày → gợi ý → đặt → tới ngày hiện trong danh sách → cấp số tự gắn ưu tiên, một lần 1265ms
+ĐỎ   I2 cách ly: kho luôn là phòng khám A | 1 failed | 7 passed (8) | cách ly: phòng khám B không thấy, không đếm, không sửa được lịch của A, không đặt được cho bệnh nhân của A 262
+ĐỎ   I3 bỏ If-Match khi sửa lịch | 1 failed | 7 passed (8) | hai người sửa cùng lúc: không có thay đổi nào bị ghi đè âm thầm 293ms
+ĐỎ   I4 lịch đã dùng vẫn ưu tiên lượt sau | 1 failed | 7 passed (8) | kê đơn tái khám 7 ngày → gợi ý → đặt → tới ngày hiện trong danh sách → cấp số tự gắn ưu tiên, một lần 2375ms
+ĐỎ   I5 lịch đã tới vẫn đổi/hủy được | 1 failed | 7 passed (8) | kê đơn tái khám 7 ngày → gợi ý → đặt → tới ngày hiện trong danh sách → cấp số tự gắn ưu tiên, một lần 2065ms
+ĐỎ   I6 giờ hẹn lưu theo UTC | 5 failed | 3 passed (8) | cách ly: phòng khám B không thấy, không đếm, không sửa được lịch của A, không đặt được cho bệnh nhân của A 400
+ĐỎ   I7 khoảng ngày khi đọc lịch theo UTC | 2 failed | 6 passed (8) | chỉ lịch của đúng ngày mới ưu tiên; cấp cứu giữ nguyên mức; lịch đã hủy không tính; đăng ký từ xa cũng dùng lị
+ĐỎ   I8 ưu tiên theo ngày đồng bộ, không theo ngày đến | 1 failed | 7 passed (8) | cấp số lúc mất mạng: ưu tiên tính theo ngày ĐẾN, không theo lúc đồng bộ 360ms
+ĐỎ   I9 lượt khám không ghi lịch đã dùng | 2 failed | 6 passed (8) | chỉ lịch của đúng ngày mới ưu tiên; cấp cứu giữ nguyên mức; lịch đã hủy không tính; đăng ký từ xa cũng dùng lị
+khôi phục: exit 0 | 8 passed (8)

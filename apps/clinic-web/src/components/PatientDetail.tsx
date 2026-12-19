@@ -141,8 +141,6 @@ export function PatientDetail({ token, summary, onQueued }: { token: string; sum
 
       {allergies && <Allergies token={token} patientId={patient.id} allergies={allergies} onChange={setAllergies} {...(locked ? { locked } : {})} {...(fromCache && !fromCache.allergiesKnown ? { unknown: true } : {})} />}
 
-      {!fromCache && online && <PatientAppointments token={token} patientId={patient.id} />}
-
       <form className="checkin" onSubmit={checkIn} aria-label="Cho vào hàng chờ">
         <h3>Cho vào hàng chờ</h3>
         <div className="row">
@@ -165,6 +163,8 @@ export function PatientDetail({ token, summary, onQueued }: { token: string; sum
       </form>
 
       <RemoteRegister token={token} patient={patient} online={online} />
+
+      {!fromCache && online && !isTmp(patient.id) && <PatientAppointments token={token} patientId={patient.id} />}
     </article>
   );
 }

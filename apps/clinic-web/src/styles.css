@@ -522,5 +522,7 @@ h2 { font-weight: 650; letter-spacing: -.01em; }
 .appt-form { display: grid; gap: .6rem; }
 .appt-form label { display: grid; gap: .25rem; font-size: .9rem; color: var(--muted); }
 .appt-move { grid-column: 1 / -1; }
+.appt-row .queue-number { font-size: 1.5rem; letter-spacing: 0; }
+.appt-row a { color: var(--primary); }
 .appt-days { margin: .75rem 0; align-items: center; }
 .appt-days input { width: auto; }

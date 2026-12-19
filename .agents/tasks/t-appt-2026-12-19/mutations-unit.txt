@@ -1,0 +1,8 @@
+gốc: exit 0 | 9 passed (9)
+ĐỎ   U1 danh sách theo ngày trả dữ liệu mà không chờ nhật ký | 1 failed | 8 passed (9) | ghi nhật ký lỗi thì không trả dữ liệu lịch hẹn 20ms
+ĐỎ   U2 lịch của bệnh nhân trả dữ liệu mà không chờ nhật ký | 1 failed | 8 passed (9) | ghi nhật ký lỗi thì không trả dữ liệu lịch hẹn 29ms
+ĐỎ   U3 nhật ký lộ tên bệnh nhân | 1 failed | 8 passed (9) | nhật ký có từng thao tác, không có tên, số điện thoại hay ngày giờ hẹn 23ms
+ĐỎ   U4 nuốt mọi lỗi đọc lịch hẹn lúc cấp số, không chỉ 403 | 1 failed | 8 passed (9) | lỗi khác thì không cấp số âm thầm mất ưu tiên: báo lỗi để máy khách gửi lại 13ms
+ĐỎ   U5 403 cũng chặn cấp số | 1 failed | 8 passed (9) | phòng khám cấp trước T-APPT (403, chính sách chưa có Appointment): vẫn cấp số, mức thường 7ms
+ĐỎ   U6 'hôm nay' theo UTC thay vì giờ Việt Nam | 1 failed | 8 passed (9) | "hôm nay" là ngày Việt Nam: 00:30 ngày 20 thì không đặt được ngày 19, đặt được ngày 20 222ms
+khôi phục: exit 0 | 9 passed (9)

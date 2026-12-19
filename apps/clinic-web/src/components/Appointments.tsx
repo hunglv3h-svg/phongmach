@@ -1,7 +1,7 @@
-import { addDays, type AppointmentSlot, type AppointmentView, type PatientAppointments as PatientData } from '@phongmach/clinical';
+import { addDays, vnDay, type AppointmentSlot, type AppointmentView, type PatientAppointments as PatientData } from '@phongmach/clinical';
 import { useCallback, useEffect, useRef, useState, type FormEvent } from 'react';
 import { api } from '../api';
-import { formatDate, formatTime } from '../format';
+import { formatDate, vnClock } from '../format';
 import { usePoll } from '../hooks';
 import { NEED_NETWORK } from '../local/client';
 import { useOffline } from '../local/OfflineProvider';
@@ -94,7 +94,7 @@ function AppointmentList({ token, today, items, showDay, onChanged }: { token: s
           const same = showDay ? 0 : items.filter((b) => b.time === a.time).length;
           const off = busy === a.id || !online;
           return (
-            <li key={a.id} className="queue-row" data-testid="appt-row" data-visit={a.visit ?? ''}>
+            <li key={a.id} className="queue-row appt-row" data-testid="appt-row" data-visit={a.visit ?? ''}>
               <span className="queue-number" aria-label={`Hẹn lúc ${a.time}`}>{a.time}</span>
               <div className="queue-who">
                 <strong>{showDay ? formatDate(a.day) : a.patientName}</strong>
@@ -103,7 +103,7 @@ function AppointmentList({ token, today, items, showDay, onChanged }: { token: s
               <div className="queue-state">
                 {a.visit && <span className="badge ok" data-testid="appt-visit">{a.visit === 'arrived' ? 'Đã tới' : 'Đã cấp số từ xa'}</span>}
                 {a.remindedAt && <span className="badge muted" data-testid="appt-reminded">Đã nhắc</span>}
-                {a.remindedAt && <small>{formatTime(a.remindedAt)}</small>}
+                {a.remindedAt && <small>{vnClock(Date.parse(a.remindedAt))} {formatDate(vnDay(new Date(a.remindedAt)))}</small>}
                 {same > 1 && <small data-testid="appt-same">{same} người cùng giờ</small>}
               </div>
               {!a.visit && (

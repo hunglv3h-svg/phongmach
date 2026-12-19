@@ -1,8 +1,9 @@
 """Đột biến T-APPT: gỡ từng chốt, chạy bài tương ứng, phải ĐỎ. Khôi phục bằng bản sao trong bộ nhớ.
 python mutate.py unit|int    (int cần Medplum riêng 9203: int.sh). Đếm số bài thật sự chạy để không nhận nhầm "đỏ" do bài không khởi động."""
-import pathlib, re, subprocess, sys
+import pathlib, re, shutil, subprocess, sys
 
 sys.stdout.reconfigure(encoding="utf-8")
+sys.stderr.reconfigure(encoding="utf-8")
 ROOT = pathlib.Path(__file__).resolve().parents[3]
 ROUTE, STORE, MODEL = "services/bff/src/routes/appointments.ts", "services/bff/src/medplum.ts", "packages/clinical/src/appointment.ts"
 LIST_AUDIT = "    await ctx.record(req, 'appointment-read', { queryKind: 'day', resultCount: items.length, resourceIds: items.map((i) => i.patientId) });\n"
@@ -29,7 +30,9 @@ INT = [
 
 
 def vitest(args):
-    cmd = ["bash", ".agents/tasks/t-appt-2026-12-19/int.sh", "test/integration/appointment"] if args == "int" else ["node", "node_modules/vitest/vitest.mjs", "run", "test/unit/appointment.test.ts"]
+    if subprocess.run([sys.executable, "-I", str(ROOT / ".agents/tasks/t-appt-2026-12-19/mem.py"), "2.5", "0"], capture_output=True).returncode:
+        sys.exit("bộ nhớ máy dưới 2,5 GB: dừng, không chạy tiếp (WSL của Docker đã sập một lần vì thiếu bộ nhớ)")
+    cmd = [shutil.which("bash"), ".agents/tasks/t-appt-2026-12-19/int.sh", "test/integration/appointment"] if args == "int" else ["node", "node_modules/vitest/vitest.mjs", "run", "--maxWorkers=1", "test/unit/appointment.test.ts"]
     r = subprocess.run(cmd, cwd=ROOT if args == "int" else ROOT / "services/bff", capture_output=True, text=True, encoding="utf-8", errors="replace")
     out = re.sub(r"\x1b\[[0-9;]*m", "", r.stdout + r.stderr)
     tests = re.search(r"^\s*Tests\s+(.*)$", out, re.M)

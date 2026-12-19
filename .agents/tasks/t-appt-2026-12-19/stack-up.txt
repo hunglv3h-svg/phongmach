@@ -1,7 +1,0 @@
-Đã tạo .env và config/medplum.config.json
-Tiếp theo:  docker compose -f infra/medplum/docker-compose.yml up -d
-Kiểm tra:   node infra/medplum/smoke-test.mjs
- Container phongmach-medplum-appt-medplum-server-1 Started 
- Container phongmach-medplum-appt-medplum-ingress-1 Starting 
- Container phongmach-medplum-appt-medplum-ingress-1 Started 
-HEALTH=200 sau 116 s
