@@ -129,13 +129,17 @@ const syncLockName = (owner: Owner) => `phongmach-sync:${dbName(owner)}`;
  * Đóng kho của một người SAU lượt đồng bộ đang chạy (chờ cùng khóa với bộ máy). OFF-8, rủi ro còn lại 3: 401 đúng lúc ký làm giao
  * diện đăng xuất và đóng kho ngay, trong lúc bộ máy còn giữ khóa và đang chuyển mục sang dạng ngoại tuyến; đóng ngay thì lần ghi đó
  * hỏng, `complete()` ném lỗi và bác sĩ không có tờ đơn nào. Chờ khóa thì việc chuyển (ghi trong lúc giữ khóa) luôn xong trước.
- * Một yêu cầu treo giữ khóa mãi thì vẫn đóng sau `maxWaitMs`: thời hạn đặt ở đây, không đặt cho fetch của bộ máy, vì hủy fetch thì
- * mục thành "cần xử lý" hoặc bị coi là chưa tới máy chủ (mở lại lỗi hai mã đơn mà hàng rào ngày A-1 chặn).
+ * Một yêu cầu treo giữ khóa tới `SEND_TIMEOUT_MS`: kho vẫn đóng sau `maxWaitMs`, không bắt người vừa đăng xuất chờ lâu hơn.
  * Xin khóa bị từ chối thì lời hứa bị từ chối và kho chưa đóng: nơi gọi đóng.
  */
 export const CLOSE_WAIT_MS = STALL_MS;
 /** Số lời ghi gửi cùng lúc nhiều nhất (SYNC-PAR): đủ để 40 lượt khám dồn đồng bộ trong 60 giây mà không dồn Medplum quá sức. */
 export const SYNC_CONCURRENCY = 4;
+/**
+ * Thời hạn của một lời ghi (cả lúc đọc thân phản hồi): quá hạn thì hủy và gửi lại sau, cùng `clientUuid`; không có thời hạn thì một lời
+ * treo giữ khóa đồng bộ mãi. Dài hơn hẳn lời ghi chậm thường gặp (trung vị dưới 7 giây) để không hủy lời máy chủ đang làm dở.
+ */
+export const SEND_TIMEOUT_MS = 60_000;
 
 export function closeAfterSync(store: LocalStore, owner: Owner, locks: Locks = defaultLocks(), maxWaitMs = CLOSE_WAIT_MS): Promise<void> {
   let closed = false;
@@ -153,6 +157,9 @@ export function closeAfterSync(store: LocalStore, owner: Owner, locks: Locks = d
     .finally(() => clearTimeout(timer));
   return Promise.race([locked, timeout]);
 }
+
+/** Mã lỗi của lời ghi bị hủy vì quá `SEND_TIMEOUT_MS`. */
+const TIMEOUT = 'timeout';
 
 /** Phân loại phản hồi theo OFF-7. */
 export function classify(err: unknown): { verdict: 'network' | 'retry' | 'paused' | 'conflict' | 'rules' | 'error'; error: OpError } {
@@ -529,10 +536,16 @@ export class SyncEngine {
     const settle = async (op: AnyOp, payload: NonNullable<ReturnType<typeof resolveIds>>, token: string): Promise<void> => {
       let result: unknown;
       let failure: ReturnType<typeof classify> | undefined;
+      const ctl = new AbortController();
+      const timer = this.clock.setTimeout(() => ctl.abort(), SEND_TIMEOUT_MS);
       try {
-        result = await send(op.meta.kind, payload, token);
+        result = await send(op.meta.kind, payload, token, ctl.signal);
       } catch (err) {
-        failure = classify(err);
+        // Quá hạn: máy chủ CÓ THỂ đã ghi, nên là lỗi tạm khác 0 và không có `serverDate`. Coi là lỗi mạng (status 0) thì hàng rào ngày
+        // A-1 sẽ cho ký lại ngoại tuyến và sinh hai mã đơn.
+        failure = classify(ctl.signal.aborted ? new ApiError(504, TIMEOUT, `Máy chủ không trả lời trong ${SEND_TIMEOUT_MS / 1000} giây`) : err);
+      } finally {
+        this.clock.clearTimeout(timer);
       }
 
       if (!failure) {
@@ -564,7 +577,8 @@ export class SyncEngine {
           this.emit({ online: false });
           return;
         }
-        if (!networkDown) this.emit({ online: true });
+        // Quá hạn thì không có phản hồi nào: không phải bằng chứng là có mạng.
+        if (!networkDown && error.code !== TIMEOUT) this.emit({ online: true });
         return;
       }
       // 409, 422, lỗi khác: giữ nguyên mục, đánh dấu cần xử lý (không gửi lại, không ghi đè, không bỏ).

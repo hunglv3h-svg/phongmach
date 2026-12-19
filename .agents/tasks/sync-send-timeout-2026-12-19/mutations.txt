@@ -1,0 +1,25 @@
+ĐẠT Đối chứng web (không đổi) | 5 passed | 54 skipped (59)
+ĐẠT Đối chứng BFF (không đổi) | 1 passed (1)
+ĐỎ  M1 bỏ thời hạn | 4 failed | 1 passed | 54 skipped (59)
+     × hang: hủy sau 60 giây, mục khác vẫn đi, mục treo được gửi lại cùng clientUuid, không mất, không trùng 5040ms
+     × hang-body: hủy sau 60 giây, mục khác vẫn đi, mục treo được gửi lại cùng clientUuid, không mất, không trùng 1022ms
+     × hết thời hạn không phải là bằng chứng có mạng: đang báo mất mạng thì giữ nguyên 1015ms
+     × lời ký treo: hết thời hạn thì báo lại cho bác sĩ, KHÔNG chuyển sang đơn ngoại tuyến (máy chủ có thể đã ghi: tránh hai mã đơn); gửi lại ra đúng một lần
+ĐỎ  M2 quá hạn coi là lỗi mạng (status 0): ký lại ngoại tuyến, hai mã đơn | 1 failed | 4 passed | 54 skipped (59)
+     × lời ký treo: hết thời hạn thì báo lại cho bác sĩ, KHÔNG chuyển sang đơn ngoại tuyến (máy chủ có thể đã ghi: tránh hai mã đơn); gửi lại ra đúng một lần
+ĐỎ  M3 lỗi hủy không đổi thành lỗi tạm: mục thành "cần xử lý" | 4 failed | 1 passed | 54 skipped (59)
+     × hang: hủy sau 60 giây, mục khác vẫn đi, mục treo được gửi lại cùng clientUuid, không mất, không trùng 136ms
+     × hang-body: hủy sau 60 giây, mục khác vẫn đi, mục treo được gửi lại cùng clientUuid, không mất, không trùng 79ms
+     × hết thời hạn không phải là bằng chứng có mạng: đang báo mất mạng thì giữ nguyên 61ms
+     × lời ký treo: hết thời hạn thì báo lại cho bác sĩ, KHÔNG chuyển sang đơn ngoại tuyến (máy chủ có thể đã ghi: tránh hai mã đơn); gửi lại ra đúng một lần
+ĐỎ  M4 quá hạn vẫn báo có mạng | 1 failed | 4 passed | 54 skipped (59)
+     × hết thời hạn không phải là bằng chứng có mạng: đang báo mất mạng thì giữ nguyên 97ms
+ĐỎ  M5 không truyền signal cho lời ký | 1 failed | 4 passed | 54 skipped (59)
+     × lời ký treo: hết thời hạn thì báo lại cho bác sĩ, KHÔNG chuyển sang đơn ngoại tuyến (máy chủ có thể đã ghi: tránh hai mã đơn); gửi lại ra đúng một lần
+ĐỎ  M6 không dọn hẹn giờ khi lời xong | 4 failed | 1 passed | 54 skipped (59)
+     × hang: hủy sau 60 giây, mục khác vẫn đi, mục treo được gửi lại cùng clientUuid, không mất, không trùng 126ms
+     × hang-body: hủy sau 60 giây, mục khác vẫn đi, mục treo được gửi lại cùng clientUuid, không mất, không trùng 1013ms
+     × hết thời hạn không phải là bằng chứng có mạng: đang báo mất mạng thì giữ nguyên 1016ms
+     × lời ký treo: hết thời hạn thì báo lại cho bác sĩ, KHÔNG chuyển sang đơn ngoại tuyến (máy chủ có thể đã ghi: tránh hai mã đơn); gửi lại ra đúng một lần
+ĐỎ  M7 cấp số gửi lại không nhìn lượt của chính nó trong ngày | 1 failed (1)
+     × lời cũ ghi xong giữa hai lần đọc của lời gửi lại: trả lượt đã có, không cấp số thứ hai 23ms

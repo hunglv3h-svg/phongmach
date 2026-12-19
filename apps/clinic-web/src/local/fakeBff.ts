@@ -3,7 +3,8 @@
 // 422 khi quy tắc kê đơn chặn, 401 khi token hết hạn. Chèn được lỗi: mất mạng, mất phản hồi (máy chủ đã ghi), mã HTTP bất kỳ.
 import type { QueueItem } from '@phongmach/clinical';
 
-export type Fault = 'network' | 'lost' | { status: number; body?: unknown; date?: string; retryAfter?: string };
+/** `hang`: máy chủ đã ghi nhưng phản hồi không bao giờ về; `hang-body`: tiêu đề về rồi, thân đứng mãi. Cả hai chỉ kết thúc khi bị hủy. */
+export type Fault = 'network' | 'lost' | 'hang' | 'hang-body' | { status: number; body?: unknown; date?: string; retryAfter?: string };
 
 export interface RecordedRequest {
   method: string;
@@ -65,10 +66,13 @@ export class FakeBff {
       const i = this.faults.findIndex((f) => f.match.test(`${method} ${path}`));
       const fault = i >= 0 ? this.faults.splice(i, 1)[0]!.fault : undefined;
       if (fault === 'network') throw new TypeError('Failed to fetch');
-      if (fault && fault !== 'lost') return json(fault.status, fault.body ?? { error: 'error', message: `Lỗi ${fault.status}` }, fault.date, fault.retryAfter);
+      if (typeof fault === 'object') return json(fault.status, fault.body ?? { error: 'error', message: `Lỗi ${fault.status}` }, fault.date, fault.retryAfter);
       const res = this.handle(method, path, token, body);
       // Mất phản hồi: máy chủ đã ghi xong nhưng trình duyệt chỉ thấy lỗi mạng.
       if (fault === 'lost') throw new TypeError('Failed to fetch');
+      const aborted = () => new DOMException('The operation was aborted.', 'AbortError');
+      if (fault === 'hang') return await new Promise<never>((_, reject) => init.signal?.addEventListener('abort', () => reject(aborted())));
+      if (fault === 'hang-body') return new Response(new ReadableStream({ start: (c) => init.signal?.addEventListener('abort', () => c.error(aborted())) }), { status: res.status });
       return res;
     } finally {
       this.inFlight--;

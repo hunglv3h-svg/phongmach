@@ -99,24 +99,24 @@ export function resolveIds(op: AnyOp, ids: Map<string, string>): Payloads[OpKind
   }
 }
 
-/** Gửi một mục (payload đã thay id). Lỗi là `ApiError` của `api.ts`; bộ máy đồng bộ phân loại theo OFF-7. */
-export function send(kind: OpKind, payload: Payloads[OpKind], token: string): Promise<Results[OpKind]> {
+/** Gửi một mục (payload đã thay id). `signal`: hủy lời đang bay (thời hạn gửi của bộ máy). Lỗi là `ApiError` của `api.ts`; bộ máy đồng bộ phân loại theo OFF-7. */
+export function send(kind: OpKind, payload: Payloads[OpKind], token: string, signal?: AbortSignal): Promise<Results[OpKind]> {
   switch (kind) {
     case 'patient':
-      return api.createPatient(token, (payload as Payloads['patient']).input);
+      return api.createPatient(token, (payload as Payloads['patient']).input, signal);
     case 'checkin':
-      return api.checkIn(token, (payload as Payloads['checkin']).body);
+      return api.checkIn(token, (payload as Payloads['checkin']).body, signal);
     case 'open': {
       const p = payload as Payloads['open'];
-      return api.openVisit(token, p.visitId, p.openedAt ? { openedAt: p.openedAt } : undefined);
+      return api.openVisit(token, p.visitId, p.openedAt ? { openedAt: p.openedAt } : undefined, signal);
     }
     case 'complete': {
       const p = payload as Payloads['complete'];
-      return api.completeVisit(token, p.visitId, p.body);
+      return api.completeVisit(token, p.visitId, p.body, signal);
     }
     case 'printed': {
       const p = payload as Payloads['printed'];
-      return api.printed(token, p.prescriptionId, { printedAt: p.printedAt });
+      return api.printed(token, p.prescriptionId, { printedAt: p.printedAt }, signal);
     }
   }
 }

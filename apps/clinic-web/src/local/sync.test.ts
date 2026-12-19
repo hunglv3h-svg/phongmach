@@ -228,6 +228,43 @@ describe('gửi lại sau lỗi', () => {
   });
 });
 
+describe('lời ghi treo (máy chủ nhận nhưng không bao giờ trả lời)', () => {
+  it.each(['hang', 'hang-body'] as const)('%s: hủy sau 60 giây, mục khác vẫn đi, mục treo được gửi lại cùng clientUuid, không mất, không trùng', async (fault) => {
+    const e = engine(await openStore());
+    const a = patientOp();
+    const b = patientOp('Trần Thị Bình');
+    bff.fault(/POST \/api\/patients/, fault);
+    await e.enqueue([a, b]);
+    const run = e.run();
+    await vi.waitFor(async () => expect(await statuses(e)).toEqual({ [a.id]: 'pending', [b.id]: 'done' }));
+    clock.advance(59_999);
+    expect(clock.pending()).toEqual([1]);
+    clock.advance(1);
+    await run;
+    expect((await e.ops())[0]).toMatchObject({ id: a.id, meta: { status: 'retry', attempts: 1 }, body: { error: { code: 'timeout' } } });
+    expect(e.state).toMatchObject({ pending: 1, attention: 0 });
+
+    clock.advance(1000);
+    await e.idle();
+    expect(bff.sent(a.id)).toBe(2);
+    expect(bff.patients.size).toBe(2);
+    expect(await statuses(e)).toEqual({ [a.id]: 'done', [b.id]: 'done' });
+    expect(clock.pending()).toEqual([]);
+  });
+
+  it('hết thời hạn không phải là bằng chứng có mạng: đang báo mất mạng thì giữ nguyên', async () => {
+    const e = engine(await openStore());
+    e.observe(false);
+    bff.fault(/POST \/api\/patients/, 'hang');
+    await e.enqueue([patientOp()]);
+    const run = e.run();
+    await vi.waitFor(() => expect(bff.inFlight).toBe(1));
+    clock.advance(60_000);
+    await run;
+    expect(e.state).toMatchObject({ online: false, pending: 1, attention: 0 });
+  });
+});
+
 describe('thứ tự phụ thuộc và id tạm', () => {
   it('gửi theo thứ tự tạo bệnh nhân → cấp số → mở hồ sơ → ký → ghi nhận in; id tạm được thay bằng id máy chủ, không bao giờ lên máy chủ', async () => {
     const store = await openStore();
@@ -856,6 +893,25 @@ describe('OFF-8: chuyển mục chưa dứt điểm trong lúc giữ khóa, C1 �
       expect(out.kind).toBe('retrying');
       expect(((await e2.ops()).find((o) => o.id === op.id)!.body.payload as { rxTmpId?: string }).rxTmpId).toBeUndefined();
     }
+  });
+
+  it('lời ký treo: hết thời hạn thì báo lại cho bác sĩ, KHÔNG chuyển sang đơn ngoại tuyến (máy chủ có thể đã ghi: tránh hai mã đơn); gửi lại ra đúng một lần ký', async () => {
+    const e = engine(await openStore());
+    const { op, promote } = completeOp();
+    const visitId = (op.payload as { visitId: string }).visitId;
+    bff.visits.set(visitId, { item: { id: visitId, number: 1, code: 'c', status: 'in-exam', priority: 'normal', specialty: 'noi', patientId: 'p1', patientName: 'A', arrivedAt: 'x', doctorUserId: 'doc' } as never, clientUuid: 'cu1' });
+    bff.fault(/complete$/, 'hang');
+    await e.enqueue([op]);
+    const out = e.submit(op.id, promote);
+    await vi.waitFor(() => expect(bff.inFlight).toBe(1));
+    clock.advance(60_000);
+    expect(await out).toMatchObject({ kind: 'retrying', error: { code: 'timeout' } });
+    expect(((await e.ops())[0]!.body.payload as { rxTmpId?: string }).rxTmpId).toBeUndefined();
+    clock.advance(1000);
+    await e.idle();
+    expect(bff.sent(op.id)).toBe(2);
+    expect(bff.completions.size).toBe(1);
+    expect(await statuses(e)).toEqual({ [op.id]: 'done' });
   });
 });
 

@@ -254,13 +254,13 @@ export const api = {
   },
   search: (token: string, q: string, signal?: AbortSignal) =>
     request<{ intent: string; results: PatientSummary[]; hasMore: boolean }>('GET', `/api/patients/search?q=${encodeURIComponent(q)}`, { token, ...(signal ? { signal } : {}) }),
-  createPatient: (token: string, patient: NewPatient) => request<{ patient: PatientSummary; created: boolean }>('POST', '/api/patients', { token, body: patient }),
+  createPatient: (token: string, patient: NewPatient, signal?: AbortSignal) => request<{ patient: PatientSummary; created: boolean }>('POST', '/api/patients', { token, body: patient, ...(signal ? { signal } : {}) }),
   readPatient: (token: string, id: string) => request<{ patient: PatientSummary }>('GET', `/api/patients/${id}`, { token }),
   audit: (token: string, limit = 50) => request<{ entries: AuditEntry[] }>('GET', `/api/audit?limit=${limit}`, { token }),
   patchPatient: (token: string, id: string, patch: { cccd?: string; birthDate?: string }) => request<{ patient: PatientSummary }>('PATCH', `/api/patients/${id}`, { token, body: patch }),
 
   queue: (token: string, signal?: AbortSignal) => request<{ day: string; items: QueueItem[] }>('GET', '/api/queue', { token, ...(signal ? { signal } : {}) }),
-  checkIn: (token: string, body: CheckInRequest) => request<{ item: QueueItem; created: boolean }>('POST', '/api/queue', { token, body }),
+  checkIn: (token: string, body: CheckInRequest, signal?: AbortSignal) => request<{ item: QueueItem; created: boolean }>('POST', '/api/queue', { token, body, ...(signal ? { signal } : {}) }),
   /** Đăng ký khám từ xa (lễ tân cấp số trước khi khách tới): planned + appointment. */
   remoteRegister: (token: string, body: CheckInRequest & { remote: true }) => request<{ item: QueueItem; created: boolean }>('POST', '/api/queue', { token, body }),
   /** Lễ tân check-in một lượt đăng ký từ xa khi khách tới quầy (planned → arrived). */
@@ -276,8 +276,8 @@ export const api = {
     request<{ day: string; patients: QueuePatient[] }>('GET', `/api/queue/prefetch?patients=${patientIds.map(encodeURIComponent).join(',')}`, { token, ...(signal ? { signal } : {}) }),
 
   /** `openedAt`: mở lúc mất mạng, mốc theo đồng hồ máy này (OFF-3). Không có thì không gửi body (Fastify từ chối JSON rỗng). */
-  openVisit: (token: string, id: string, body?: { openedAt: string }) => request<VisitContext>('POST', `/api/visits/${id}/open`, { token, ...(body ? { body } : {}) }),
-  completeVisit: (token: string, id: string, body: CompleteRequest) => request<CompleteResponse>('POST', `/api/visits/${id}/complete`, { token, body }),
+  openVisit: (token: string, id: string, body?: { openedAt: string }, signal?: AbortSignal) => request<VisitContext>('POST', `/api/visits/${id}/open`, { token, ...(body ? { body } : {}), ...(signal ? { signal } : {}) }),
+  completeVisit: (token: string, id: string, body: CompleteRequest, signal?: AbortSignal) => request<CompleteResponse>('POST', `/api/visits/${id}/complete`, { token, body, ...(signal ? { signal } : {}) }),
 
   allergies: (token: string, patientId: string) => request<{ allergies: AllergyView[] }>('GET', `/api/patients/${patientId}/allergies`, { token }),
   addAllergy: (token: string, patientId: string, body: { clientUuid: string; kind: 'class' | 'ingredient'; value: string; label?: string }) =>
@@ -291,7 +291,7 @@ export const api = {
   printHtml: (token: string, id: string) => request<string>('GET', `/api/prescriptions/${id}/print`, { token, text: true }),
   pending: (token: string, signal?: AbortSignal) => request<{ pending: PendingPrescription[] }>('GET', '/api/prescriptions/pending', { token, ...(signal ? { signal } : {}) }),
   /** Ghi nhật ký một lần in làm lúc mất mạng (trình duyệt in từ dữ liệu trên máy, không qua /print). */
-  printed: (token: string, id: string, body: { printedAt: string }) => request<{ ok: true }>('POST', `/api/prescriptions/${id}/printed`, { token, body }),
+  printed: (token: string, id: string, body: { printedAt: string }, signal?: AbortSignal) => request<{ ok: true }>('POST', `/api/prescriptions/${id}/printed`, { token, body, ...(signal ? { signal } : {}) }),
   retry: (token: string, id: string) => request<{ ok: true }>('POST', `/api/prescriptions/${id}/retry`, { token }),
   /** Đối soát (A2): tìm đơn đã ký nhưng chưa được xếp hàng gửi và xếp lại. Idempotent theo mã đơn. */
   reconcile: (token: string) => request<{ scanned: number; requeued: string[] }>('POST', '/api/prescriptions/reconcile', { token }),
