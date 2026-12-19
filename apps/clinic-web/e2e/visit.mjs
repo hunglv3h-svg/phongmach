@@ -560,7 +560,7 @@ try {
 
   // (3) Giữ chỗ nhẹ: no-show số N (chưa có mặt), khám số kế; N check-in -> N chen NGAY SAU ca đang khám (trước người chờ số lớn hơn).
   await resetQueue();
-  const newPt = async (fullName) => (await api('POST', '/api/patients', { clientUuid: crypto.randomUUID(), fullName, phone: `09${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`, birthDate: '1990-01-01' })).json.patient.id;
+  const newPt = async (fullName, extra = {}) => (await api('POST', '/api/patients', { clientUuid: crypto.randomUUID(), fullName, phone: `09${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`, birthDate: '1990-01-01', ...extra })).json.patient.id;
   const regRemote = async (patientId) => (await api('POST', '/api/queue', { clientUuid: crypto.randomUUID(), patientId, specialty: 'noi', remote: true })).json.item;
   const nName = `Lê Giữ Chỗ ${Date.now() % 100000}`;
   const laterName = `Trần Đến Sau ${Date.now() % 100000}`;
@@ -597,7 +597,7 @@ try {
   await logout();
   await login('noi-doctor');
   const apptName = `Đỗ Tái Khám ${Date.now() % 100000}`;
-  const apptPatient = await newPt(apptName);
+  const apptPatient = await newPt(apptName, { cccd: `000${String(Math.floor(Math.random() * 1e9)).padStart(9, '0')}` }); // thiếu CCCD thì không ký đơn được
   const { today } = await appointmentsOn('2026-01-01');
   const plus = (n) => new Date(Date.parse(`${today}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
   const first = (await api('POST', '/api/queue', { clientUuid: crypto.randomUUID(), patientId: apptPatient, specialty: 'noi' })).json.item;
@@ -607,7 +607,6 @@ try {
   await page.getByTestId('template').selectOption('viem-hong-cap');
   await page.getByTestId('line').first().waitFor();
   await page.getByTestId('follow-up').fill('7');
-  for (const reason of await page.getByTestId('ack-reason').all()) await reason.fill('Bệnh nhân quên mang thẻ CCCD'); // hồ sơ mới chưa có CCCD
   await page.getByTestId('sign').click();
   await page.getByTestId('sign-result').waitFor();
   // Ngày gợi ý điền sẵn = hôm nay + 7 (giờ Việt Nam).
@@ -617,6 +616,7 @@ try {
   await signCard.getByTestId('appt-time').fill('08:30');
   await signCard.getByTestId('appt-submit').click();
   await signCard.getByTestId('appt-notice').waitFor();
+  await signCard.getByTestId('appt-row').first().waitFor();
   assert.equal(await signCard.getByTestId('appt-row').count(), 1, 'đặt xong thấy đúng một lịch');
   await shot('20-appointment-from-prescription');
   ok('kê đơn tái khám 7 ngày: màn kết quả ký gợi ý đúng ngày, đặt lịch 08:30 tại chỗ');
