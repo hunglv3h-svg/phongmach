@@ -1,0 +1,4 @@
+# HEAD=413db6ba21d463b47dd266723c7ca1532945379f E2E_URL=http://127.0.0.1:5890 MEDPLUM_URL=http://localhost:9203 START=2026-12-19T17:21:19+07:00 CMD=node apps/clinic-web/e2e/tmp-phone.mjs
+phone tràn ngang px: 0 | a11y: region (.demo-banner)
+desk tràn ngang px: 0 | a11y: region (.demo-banner)
+# EXIT=0 END=2026-12-19T17:21:25+07:00
