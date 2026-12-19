@@ -14,6 +14,8 @@ function detail(e: AuditEntry): string {
     if (e.action === 'audit-read') parts.push(`${e.resultCount} dòng nhật ký`);
     else if (e.action === 'create') parts.push(e.resultCount ? 'bệnh nhân mới' : 'đã có sẵn, không tạo trùng');
     else if (e.action === 'check-in') parts.push(e.resultCount ? 'lượt mới' : 'đã có sẵn, không cấp thêm số');
+    else if (e.action === 'appointment-read') parts.push(`${e.resultCount} lịch hẹn`);
+    else if (e.action === 'appointment-create') parts.push(e.resultCount ? 'lịch mới' : 'đã có sẵn, không đặt trùng');
     else if (e.action === 'visit-complete') parts.push(`${e.resultCount} thuốc`);
     else if (e.action === 'queue-read') parts.push(`${e.resultCount} lượt`);
     else if (e.action === 'queue-prefetch') parts.push(`${e.resultCount} bệnh nhân`);

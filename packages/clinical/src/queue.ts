@@ -20,6 +20,8 @@ export interface CheckInInput {
   reason?: string | undefined;
   /** Đăng ký từ xa: lượt được tạo ở trạng thái `planned` + đánh dấu nguồn `remote` (giữ chỗ, chưa tới quầy). */
   remote?: boolean | undefined;
+  /** Lịch hẹn của ngày đến mà lượt này dùng (BFF tự tìm, không nhận từ máy khách). */
+  appointmentId?: string | undefined;
 }
 
 export function buildCheckIn(input: CheckInInput, ctx: { day: string; number: number; now: Date }): Encounter {
@@ -38,6 +40,7 @@ export function buildCheckIn(input: CheckInInput, ctx: { day: string; number: nu
     subject: { reference: `Patient/${input.patientId}` },
     serviceType: { coding: [{ system: SYSTEMS.specialty, code: input.specialty }] },
     priority: { coding: [{ system: SYSTEMS.priority, code: input.priority }] },
+    ...(input.appointmentId ? { appointment: [{ reference: `Appointment/${input.appointmentId}` }] } : {}),
     period: { start: ctx.now.toISOString() },
     ...(reason ? { reasonCode: [{ text: reason }] } : {}),
     extension: [

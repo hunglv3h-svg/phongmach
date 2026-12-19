@@ -1,3 +1,4 @@
+export * from './appointment.js';
 export * from './clientTime.js';
 export * from './dto.js';
 export * from './eta.js';

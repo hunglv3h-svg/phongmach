@@ -1,8 +1,12 @@
 import type {
   AllergyView,
+  AppointmentSlot,
+  AppointmentView,
   DisplayBoard,
   ExamInput,
   HistoryItem,
+  NewAppointmentInput,
+  PatientAppointments,
   PendingPrescription,
   PrescriptionDetail,
   PrescriptionSummary,
@@ -274,6 +278,16 @@ export const api = {
   /** Tóm tắt và dị ứng của người đang chờ hoặc đang khám hôm nay, để tìm và khám khi mất mạng (OFF-4). */
   prefetch: (token: string, patientIds: string[], signal?: AbortSignal) =>
     request<{ day: string; patients: QueuePatient[] }>('GET', `/api/queue/prefetch?patients=${patientIds.map(encodeURIComponent).join(',')}`, { token, ...(signal ? { signal } : {}) }),
+
+  // Lịch hẹn (T-APPT): cần mạng. `today` là ngày Việt Nam theo máy chủ.
+  appointments: (token: string, day: string, signal?: AbortSignal) => request<{ day: string; today: string; items: AppointmentView[] }>('GET', `/api/appointments?day=${day}`, { token, ...(signal ? { signal } : {}) }),
+  patientAppointments: (token: string, patientId: string) => request<PatientAppointments & { today: string }>('GET', `/api/patients/${patientId}/appointments`, { token }),
+  sameTime: (token: string, slot: AppointmentSlot, except?: string) =>
+    request<{ count: number }>('GET', `/api/appointments/same-time?day=${slot.day}&time=${encodeURIComponent(slot.time)}${except ? `&except=${except}` : ''}`, { token }),
+  createAppointment: (token: string, body: NewAppointmentInput) => request<{ appointment: AppointmentView; created: boolean }>('POST', '/api/appointments', { token, body }),
+  moveAppointment: (token: string, id: string, slot: AppointmentSlot) => request<{ ok: true }>('PATCH', `/api/appointments/${id}`, { token, body: slot }),
+  cancelAppointment: (token: string, id: string) => request<{ ok: true }>('POST', `/api/appointments/${id}/cancel`, { token }),
+  remindedAppointment: (token: string, id: string, reminded: boolean) => request<{ ok: true }>('POST', `/api/appointments/${id}/reminded`, { token, body: { reminded } }),
 
   /** `openedAt`: mở lúc mất mạng, mốc theo đồng hồ máy này (OFF-3). Không có thì không gửi body (Fastify từ chối JSON rỗng). */
   openVisit: (token: string, id: string, body?: { openedAt: string }) => request<VisitContext>('POST', `/api/visits/${id}/open`, { token, ...(body ? { body } : {}) }),

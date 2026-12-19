@@ -1284,16 +1284,16 @@ Kết luận: phần lâm sàng lõi (tiếp đón → khám → kê đơn → i
 
 | Bước trong QT11 | Ứng dụng hiện có | Còn thiếu | Việc |
 |---|---|---|---|
-| Bệnh nhân đến (trực tiếp, hoặc đặt qua mạng/Zalo/web) | Đến trực tiếp: tìm, tạo bệnh nhân, cấp số; cờ ưu tiên "đã hẹn" do lễ tân chọn tay | Lịch hẹn thật; đặt lịch trực tuyến (Giai đoạn 2) | T-APPT |
+| Bệnh nhân đến (trực tiếp, hoặc đặt qua mạng/Zalo/web) | Đến trực tiếp: tìm, tạo bệnh nhân, cấp số; có lịch hẹn hôm đó thì tự gắn ưu tiên "đã hẹn" (T-APPT) | Đặt lịch trực tuyến (Giai đoạn 2) | BOOK-ONLINE |
 | ① Tiếp đón: gọi tên, lập phiếu khám, **thu tiền khám**, chuyển cho bác sĩ | Gọi số, màn hình chờ, hàng chờ dùng chung | **Thu tiền khám** (M1 chỉ có QR tự xác nhận ở S6) | T-CASH |
 | ② Bác sĩ khám, dùng chung dữ liệu với ① | Có: hàng chờ → mở hồ sơ, không nhập lại | — | — |
 | Bệnh lý: hỏi, nghe kể, quan sát | Có: lý do khám, triệu chứng, sinh hiệu | Ảnh đính kèm (M1 S4); là phần chính nếu phòng khám làm nội soi | T-RESULT |
 | ③ Chỉ định, **in phiếu chỉ định**, kèm vật tư | Chưa có | Danh mục dịch vụ, phiếu chỉ định, vật tư của từng chỉ định | T-ORDER |
 | Thực hiện + lập sổ | Chưa có | Ghi nhận thực hiện, sổ thủ thuật, phiếu kết quả | T-ORDER, T-RESULT |
 | ④ Đơn thuốc chỉ in, không ghi tiền; đồng bộ sang CSDL độc lập | Kê đơn, quy tắc, in A5 có QR **không ghi giá** (`packages/print`); liên thông cổng (mô phỏng) | In đơn có giá cho khách; chỉ kê thuốc có trong kho (danh mục thuốc hiện là minh họa) | T-PHARM, T-RXSTOCK |
-| ⑤ Hẹn tái khám | Một phần: ô "Tái khám sau N ngày" in trên đơn (`followUpDays`) | Ngày giờ hẹn thật, danh sách đến hẹn | T-APPT |
+| ⑤ Hẹn tái khám | Ô "Tái khám sau N ngày" in trên đơn (`followUpDays`) gợi ý ngày; lịch hẹn ngày giờ thật (FHIR Appointment), đặt/đổi/hủy, danh sách đến hẹn theo ngày | Tự động nhắc | T-APPT, T-ZALO |
 | Ghi / trích sổ khám | Một phần: lịch sử khám của từng bệnh nhân | Sổ khám theo ngày, xuất Excel hoặc in | T-BOOK |
-| Dịch vụ sau khám: nhắc hẹn, tổng hợp doanh thu | Chưa có (cả hai đang hoãn sang Giai đoạn 2, mục 6.2) | Danh sách cần nhắc; doanh thu theo lượt khám | T-APPT, T-BOOK |
+| Dịch vụ sau khám: nhắc hẹn, tổng hợp doanh thu | Danh sách đến hẹn để gọi hoặc nhắn tay, đánh dấu "đã nhắc" (T-APPT); doanh thu chưa có | Nhắc tự động; doanh thu theo lượt khám | T-ZALO, T-BOOK |
 | Kho và giá: giá nhập, giá bán, tồn; **chỉ chủ phòng khám nhập giá** | Chưa có | Toàn bộ | T-PRICE, T-STOCK |
 | Ba vai trò | Có `owner` / `doctor` / `assistant` (phụ tá, tức lễ tân); xác thực thật đã xong (T-IDP) | Quyền "chỉ chủ phòng khám nhập giá" khi có kho | T-PRICE |
 
@@ -1548,7 +1548,7 @@ Cập nhật 16/12/2026, đối chiếu bằng `gh pr list --state all` và `git
 | T-AUD | Nhật ký truy cập bất biến ngoài Medplum | M1-S5 | Q13 | 🚧 | | |
 | OFF-PIN | Mã PIN cho kho trên máy | M1-S5 | — | ⏳ | | |
 | T-PHARM | Đơn có giá cho khách (quầy thuốc) | M1-S5 | Q19, T-STOCK | 🚧 | | |
-| T-APPT | Lịch hẹn và danh sách đến hẹn | M1-S5 | — | ⏳ | | |
+| T-APPT | Lịch hẹn và danh sách đến hẹn | M1-S5 | — | 🔍 Chờ duyệt: FHIR Appointment, gợi ý ngày từ `followUpDays`, đặt/đổi/hủy, danh sách theo ngày + "đã nhắc" (nhắc tay); BFF tự gắn ưu tiên `appointment` khi cấp số theo ngày Việt Nam của giờ đến, mỗi lịch một lượt (`Encounter.appointment`); trùng giờ vẫn đặt, hiện số người cùng giờ. Phòng khám có sẵn chạy lại `pnpm tenant create` để có quyền `Appointment` (`.agents/tasks/t-appt-2026-12-19/verification.md`) | #PRNUM | |
 | T-BOOK | Sổ khám theo ngày và doanh thu | M1-S5 | T-CASH | 🚧 | | |
 | T-PAY | Thanh toán QR tự xác nhận | M1-S6 | T-CASH, tài khoản payOS/Casso | 🚧 | | |
 | T-ZALO | Gửi ZNS thật (đơn thuốc, nhắc hẹn) | M1-S6 | T-CONSENT, Zalo OA + mẫu ZNS, pháp chế (5.9 l) | 🚧 | | |

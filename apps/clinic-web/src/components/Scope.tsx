@@ -1,6 +1,7 @@
 const REAL = [
   'Tìm bệnh nhân theo tên không dấu, số điện thoại, 4 số cuối, CCCD; tạo nhanh; không tạo trùng',
   'Hàng chờ có cấp số, ưu tiên người đã hẹn/cấp cứu, màn hình chờ (chỉ số thứ tự và chữ cái đầu)',
+  'Lịch hẹn tái khám có ngày giờ: gợi ý ngày theo "tái khám sau N ngày" trên đơn, đặt/đổi/hủy, danh sách đến hẹn theo ngày để gọi hoặc nhắn tay và đánh dấu đã nhắc (hệ thống không tự gửi tin); trùng giờ vẫn đặt được và hiện số người cùng giờ; người có hẹn hôm đó được tự ưu tiên khi cấp số; cần mạng',
   'Đăng ký khám từ xa (lễ tân cấp số trước khi khách tới) với giữ chỗ nhẹ: tới lượt mà khách chưa tới thì gọi tiếp, số không mất, khi khách đã lỡ lượt tới thì được chen ngay sau ca đang khám (khách tới đúng lượt giữ thứ tự theo số); giờ khám ước tính = số người chờ cùng chuyên khoa × thời gian một lượt (p50 theo bác sĩ khi lượt đã gán bác sĩ, nếu không dùng hằng số dự phòng theo chuyên khoa) — ước tính thô, giả định mỗi chuyên khoa đang hoạt động có một bác sĩ khám tuần tự; thứ tự "chen sau ca đang khám" bảo đảm đúng khi mỗi chuyên khoa chỉ một bác sĩ hoạt động tại một thời điểm',
   'Khám một trang: sinh hiệu, triệu chứng, chẩn đoán ICD-10 gõ tắt, dị ứng, tiền sử, lịch sử khám',
   'Kê đơn: đơn mẫu, "kê lại" một nút, kiểm tra trùng hoạt chất, dị ứng, số ngày tối đa (30 ngày, mạn tính 90 ngày), thiếu CCCD; xác nhận kèm lý do được lưu',
@@ -25,7 +26,7 @@ const M01_MISSING = 'M0-1 (đo thời gian mở hồ sơ đến in đơn với 3
 const MISSING = [
   'Ngoại tuyến, phần chưa có: hai máy thấy nhau khi phòng khám mất Internet (mỗi máy tự làm, có mạng lại mới thấy nhau); hợp nhất tự động khi xung đột (bản này phát hiện, báo và cho xử lý tay — bác sĩ liên hệ bệnh nhân rồi đánh dấu đã xử lý; chưa tự đưa bản khám lên máy chủ)',
   'Ngoại tuyến, phần chưa có: chờ ký số và gửi cổng khi mất mạng ở mức đầy đủ; lưu toàn bộ danh sách bệnh nhân trên máy (chỉ có người trong hàng chờ hôm nay, hồ sơ đã mở trong ngày và người tạo trên máy này); mã PIN cho kho trên máy (khóa mã hóa nằm cùng máy với dữ liệu)',
-  'Zalo, phần chưa có: gửi SMS/Zalo thật; khách tự đăng ký từ xa; khung giờ hẹn cứng',
+  'Zalo, phần chưa có: gửi SMS/Zalo thật; tự động nhắc lịch hẹn; khách tự đăng ký hoặc đặt lịch trực tuyến; khung giờ hẹn cứng',
   'Thu tiền, hóa đơn điện tử, bệnh án điện tử đầy đủ, tương tác thuốc, đơn thuốc cổ truyền',
   'Đồng ý điện tử, xuất/xóa dữ liệu theo yêu cầu, phân quyền chi tiết, nhiều cơ sở',
 ];

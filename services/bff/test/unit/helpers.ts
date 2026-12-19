@@ -1,12 +1,21 @@
 import { Writable } from 'node:stream';
+import type { Appointment } from '@medplum/fhirtypes';
 import type { Icd10Entry } from '@phongmach/catalogs';
 import {
+  appointmentPatientId,
+  buildAppointment,
   buildCheckIn,
+  changeAppointment,
   nextNumber,
+  toAppointmentView,
   toQueueItem,
   type AllergyView,
+  type AppointmentChange,
+  type AppointmentSlot,
+  type AppointmentView,
   type CheckInInput,
   type HistoryItem,
+  type NewAppointmentInput,
   type PendingPrescription,
   type PrescriptionDetail,
   type PrescriptionSummary,
@@ -115,6 +124,35 @@ export class FakeStore implements ClinicStore {
   }
   async listQueue() {
     return [...this.visits.values()].map((v) => v.item);
+  }
+  appointments = new Map<string, Appointment>();
+  private view = (a: Appointment): AppointmentView => {
+    const p = this.patients.get(appointmentPatientId(a)!)!;
+    return { ...toAppointmentView(a, undefined, [])!, patientName: p.fullName, ...(p.phone ? { phone: p.phone } : {}) };
+  };
+  async createAppointment(input: NewAppointmentInput) {
+    if (!this.patients.has(input.patientId)) return undefined;
+    const built = buildAppointment(input);
+    const existing = [...this.appointments.values()].find((a) => a.identifier![0]!.value === built.identifier![0]!.value);
+    const saved = existing ?? { ...built, id: crypto.randomUUID() };
+    this.appointments.set(saved.id!, saved);
+    return { appointment: this.view(saved), created: !existing };
+  }
+  async listAppointments(day: string) {
+    return [...this.appointments.values()].filter((a) => a.status === 'booked').map(this.view).filter((v) => v.day === day);
+  }
+  async patientAppointments(patientId: string, today: string) {
+    return { upcoming: [...this.appointments.values()].filter((a) => a.status === 'booked').map(this.view).filter((v) => v.patientId === patientId && v.day >= today) };
+  }
+  async countAppointmentsAt(slot: AppointmentSlot, exceptId?: string) {
+    return (await this.listAppointments(slot.day)).filter((v) => v.time === slot.time && v.id !== exceptId).length;
+  }
+  async changeAppointment(id: string, change: AppointmentChange) {
+    const a = this.appointments.get(id);
+    if (!a) return 'not-found' as const;
+    if (a.status === 'cancelled') return change.kind === 'cancel' ? ('ok' as const) : ('closed' as const);
+    this.appointments.set(id, changeAppointment(a, change));
+    return 'ok' as const;
   }
   async prefetchQueue(day: string, patientIds?: string[]): Promise<QueuePatient[]> {
     this.prefetches.push({ day, patientIds });

@@ -37,7 +37,7 @@ for (const [name, opts] of profiles) {
   await page.getByTestId('search').waitFor();
   await scan(page, `${name} / tiếp đón`);
   const phone = opts.viewport.width < 760;
-  for (const [id, label] of [['queue', 'hàng chờ'], ['display', 'màn hình chờ'], ['gateway', 'liên thông'], ['metrics', 'thời gian khám'], ['audit', 'nhật ký'], ['scope', 'phạm vi']]) {
+  for (const [id, label] of [['queue', 'hàng chờ'], ['appointments', 'lịch hẹn'], ['display', 'màn hình chờ'], ['gateway', 'liên thông'], ['metrics', 'thời gian khám'], ['audit', 'nhật ký'], ['scope', 'phạm vi']]) {
     // Trên điện thoại, mục phụ nằm sau nút "Thêm".
     const more = ['gateway', 'metrics', 'audit', 'scope'].includes(id);
     if (phone && more && (await page.getByTestId('tab-more').getAttribute('aria-expanded')) !== 'true') await page.getByTestId('tab-more').click();

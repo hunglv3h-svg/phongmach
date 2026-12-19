@@ -8,6 +8,7 @@ import type { AuditAction, AuditEntry, AuditSink } from './audit.js';
 import type { SimulatedGateway } from './gateway.js';
 import type { IdentityStore, StaffClaim } from './identity/index.js';
 import { mfaRequired } from './identity/index.js';
+import { registerAppointmentRoutes } from './routes/appointments.js';
 import { registerClinicalRoutes } from './routes/clinical.js';
 import type { RouteContext } from './routes/context.js';
 import type { Session, SessionService } from './session.js';
@@ -369,6 +370,7 @@ export function buildApp(deps: AppDeps): FastifyInstance {
   app.register(async (api) => {
     api.addHook('onRequest', requireSession);
     registerClinicalRoutes(api, ctx);
+    registerAppointmentRoutes(api, ctx);
 
     api.get('/api/patients/search', async (req) => {
       const { q, limit } = searchQuery.parse(req.query);

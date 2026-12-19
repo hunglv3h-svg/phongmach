@@ -70,8 +70,20 @@ async function openPatient(query, name) {
   await page.getByTestId('result').filter({ hasText: name }).first().click();
   await page.getByTestId('patient-detail').filter({ hasText: name }).waitFor();
 }
-async function checkIn(reason, priority = 'normal') {
-  await page.getByTestId('priority').selectOption(priority);
+const appointmentsOn = async (day) => (await api('GET', `/api/appointments?day=${day}`)).json;
+/** Đặt lịch hẹn hôm nay cho hồ sơ đang mở. Phòng khám demo dùng lại giữa các lần chạy: còn lịch chưa dùng thì dùng luôn lịch đó. */
+async function bookToday(name) {
+  const card = page.getByTestId('patient-appointments');
+  await card.getByTestId('appt-new').or(card.getByTestId('appt-form')).first().waitFor();
+  const { today } = await appointmentsOn('2026-01-01');
+  if ((await appointmentsOn(today)).items.some((a) => a.patientName === name && !a.visit)) return;
+  if ((await card.getByTestId('appt-form').count()) === 0) await card.getByTestId('appt-new').click();
+  await card.getByTestId('appt-day').fill(today);
+  await card.getByTestId('appt-time').fill('23:30');
+  await card.getByTestId('appt-submit').click();
+  await card.getByTestId('appt-notice').waitFor();
+}
+async function checkIn(reason) {
   await page.getByTestId('reason').fill(reason);
   await page.getByTestId('check-in').click();
   await page.getByTestId('notice').filter({ hasText: /Đã cấp số/ }).waitFor();
@@ -134,7 +146,11 @@ try {
   ok(`phụ tá tìm "nguyen van an", thấy dị ứng Penicillin đã ghi, cấp số ${anNumber}`);
 
   await openPatient('tran thi', 'Trần Thị Bình');
-  const binhNumber = await checkIn('Hắt hơi, ngạt mũi', 'appointment');
+  // Ưu tiên "đã hẹn" không chọn tay: Bình có lịch hẹn hôm nay thì cấp số tự gắn (T-APPT).
+  assert.equal(await page.getByTestId('priority').locator('option[value="appointment"]').count(), 0, 'ô ưu tiên không còn mục "Đã hẹn" để chọn tay');
+  await bookToday('Trần Thị Bình');
+  const binhNumber = await checkIn('Hắt hơi, ngạt mũi');
+  assert.match(await page.getByTestId('notice').innerText(), /đã hẹn, được ưu tiên/, 'thông báo cấp số nói rõ được ưu tiên vì có hẹn');
   await page.getByTestId('tab-queue').click();
   const waitingRows = page.getByTestId('waiting').getByTestId('queue-row');
   // Hàng chờ vẽ trước từ ảnh chụp trên máy rồi mới vẽ lại khi GET /api/queue về (Queue.tsx). Chờ CẢ HAI dòng có mặt rồi mới so
@@ -575,6 +591,84 @@ try {
   const s1Listed = (await api('GET', '/api/queue')).json.items.find((i) => i.id === s1Item.id);
   assert.equal(s1Listed?.priority, 'appointment', 'hàng chờ đọc lại từ server phải giữ priority appointment');
   ok('ca âm S1: phụ tá đăng ký từ xa kèm priority:urgent -> server bỏ qua, lượt vẫn là appointment (chống chen hàng)');
+
+  // ================================================================== Lịch hẹn tái khám (T-APPT)
+  await resetQueue();
+  await logout();
+  await login('noi-doctor');
+  const apptName = `Đỗ Tái Khám ${Date.now() % 100000}`;
+  const apptPatient = await newPt(apptName);
+  const { today } = await appointmentsOn('2026-01-01');
+  const plus = (n) => new Date(Date.parse(`${today}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
+  const first = (await api('POST', '/api/queue', { clientUuid: crypto.randomUUID(), patientId: apptPatient, specialty: 'noi' })).json.item;
+  assert.equal(first.priority, 'normal', 'chưa có lịch hẹn thì lượt là thường');
+  await callPatient(apptName);
+  await pickDiagnosis('viem hong');
+  await page.getByTestId('template').selectOption('viem-hong-cap');
+  await page.getByTestId('line').first().waitFor();
+  await page.getByTestId('follow-up').fill('7');
+  for (const reason of await page.getByTestId('ack-reason').all()) await reason.fill('Bệnh nhân quên mang thẻ CCCD'); // hồ sơ mới chưa có CCCD
+  await page.getByTestId('sign').click();
+  await page.getByTestId('sign-result').waitFor();
+  // Ngày gợi ý điền sẵn = hôm nay + 7 (giờ Việt Nam).
+  const signCard = page.getByTestId('sign-result').getByTestId('patient-appointments');
+  await signCard.getByTestId('appt-suggested').waitFor();
+  assert.equal(await signCard.getByTestId('appt-day').inputValue(), plus(7), 'ngày hẹn gợi ý phải là hôm nay + 7');
+  await signCard.getByTestId('appt-time').fill('08:30');
+  await signCard.getByTestId('appt-submit').click();
+  await signCard.getByTestId('appt-notice').waitFor();
+  assert.equal(await signCard.getByTestId('appt-row').count(), 1, 'đặt xong thấy đúng một lịch');
+  await shot('20-appointment-from-prescription');
+  ok('kê đơn tái khám 7 ngày: màn kết quả ký gợi ý đúng ngày, đặt lịch 08:30 tại chỗ');
+
+  // Người thứ hai cùng giờ: vẫn đặt được, cả hai dòng hiện số người cùng giờ.
+  const twin = await api('POST', '/api/appointments', { clientUuid: crypto.randomUUID(), patientId: await newPt(`Đỗ Cùng Giờ ${Date.now() % 100000}`), day: plus(7), time: '08:30' });
+  assert.equal(twin.status, 201, 'trùng giờ vẫn đặt được');
+  await page.getByTestId('tab-appointments').click();
+  await page.getByTestId('appt-pick-day').fill(plus(7));
+  const apptRow = page.getByTestId('appt-row').filter({ hasText: apptName });
+  await apptRow.waitFor();
+  assert.match(await apptRow.getByTestId('appt-same').innerText(), /^([2-9]|\d{2,}) người cùng giờ$/, 'hiện số người cùng giờ');
+  await apptRow.getByTestId('appt-remind').click();
+  await apptRow.getByTestId('appt-reminded').waitFor();
+  await shot('21-appointments-day');
+  ok('tới ngày hẹn (hôm nay + 7): tên hiện trong danh sách, có số người cùng giờ; đánh dấu "đã nhắc" được');
+
+  // BFF của e2e không tua được đồng hồ: đổi lịch về hôm nay bằng giao diện để đi tiếp. Tua đủ 7 ngày: test/integration/appointment.test.ts.
+  await apptRow.getByTestId('appt-move').click();
+  await apptRow.getByTestId('appt-day').fill(today);
+  await apptRow.getByTestId('appt-time').fill('23:45');
+  await apptRow.getByTestId('appt-submit').click();
+  await apptRow.waitFor({ state: 'detached' });
+  await page.getByTestId('appt-today').click();
+  await apptRow.waitFor();
+  assert.equal(await apptRow.getByTestId('appt-reminded').count(), 0, 'đổi giờ thì mất dấu đã nhắc');
+  // Một người thường đến trước; người có hẹn đến sau vẫn đứng trước, không ai chọn ưu tiên.
+  const walkIn = `Vũ Đến Trước ${Date.now() % 100000}`;
+  await api('POST', '/api/queue', { clientUuid: crypto.randomUUID(), patientId: await newPt(walkIn), specialty: 'noi' });
+  await openPatient(apptName, apptName);
+  await checkIn('Tái khám');
+  assert.match(await page.getByTestId('notice').innerText(), /đã hẹn, được ưu tiên/);
+  const lined = (await api('GET', '/api/queue')).json.items.filter((i) => i.status === 'waiting');
+  assert.equal(lined[0].patientName, apptName, 'người có hẹn được gọi trước người đến trước');
+  assert.equal(lined[0].priority, 'appointment');
+  await page.getByTestId('tab-appointments').click();
+  await apptRow.getByTestId('appt-visit').waitFor();
+  assert.match(await apptRow.getByTestId('appt-visit').innerText(), /Đã tới/);
+  assert.equal(await apptRow.getByTestId('appt-cancel').count(), 0, 'đã tới thì không còn nút hủy lịch');
+  await shot('22-appointment-arrived');
+  ok('bệnh nhân có hẹn hôm nay: cấp số tự gắn ưu tiên "đã hẹn", đứng trước người đến trước; danh sách hẹn ghi "Đã tới"');
+
+  // Hủy lịch: phải qua hộp xác nhận.
+  await page.getByTestId('appt-pick-day').fill(plus(7));
+  const twinRow = page.locator('[data-testid="appt-row"]').filter({ hasText: twin.json.appointment.patientName });
+  await twinRow.getByTestId('appt-cancel').click();
+  await page.getByTestId('cancel-appt-dialog').waitFor();
+  assert.ok((await appointmentsOn(plus(7))).items.some((a) => a.id === twin.json.appointment.id), 'bấm "Hủy" chưa hủy khi chưa xác nhận');
+  await page.getByTestId('cancel-appt-confirm').click();
+  await twinRow.waitFor({ state: 'detached' });
+  ok('hủy lịch hẹn: có hộp xác nhận, xác nhận rồi lịch mới rời danh sách');
+  await resetQueue();
 
   // ================================================================== Máy tính bảng ngang
   await logout();

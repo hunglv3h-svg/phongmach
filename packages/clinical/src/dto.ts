@@ -161,6 +161,28 @@ export interface PrescriptionSummary {
   gateway?: GatewayView;
 }
 
+/** Một lịch hẹn. `day`/`time` là giờ Việt Nam, tính ở BFF để máy khách đặt múi giờ khác vẫn hiện đúng. */
+export interface AppointmentView {
+  id: string;
+  patientId: string;
+  patientName: string;
+  phone?: string;
+  /** YYYY-MM-DD */
+  day: string;
+  /** HH:MM */
+  time: string;
+  /** Lúc nhân viên đánh dấu đã nhắc (gọi hoặc nhắn tay). */
+  remindedAt?: string;
+  /** Lượt khám đã dùng lịch này: 'registered' đã cấp số từ xa, chưa tới; 'arrived' đã tới quầy. Có thì không đổi hay hủy được nữa. */
+  visit?: 'registered' | 'arrived';
+}
+
+export interface PatientAppointments {
+  upcoming: AppointmentView[];
+  /** Ngày tái khám theo đơn mới nhất; không có khi đã qua hoặc đã có lịch chưa tới. */
+  suggestedDay?: string;
+}
+
 export interface DiagnosisView {
   code: string;
   name: string;
