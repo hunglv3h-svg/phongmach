@@ -1,0 +1,35 @@
+## M1 không gắn UserConfiguration (tài khoản nhập liệu chỉ có hạn mức của project)
+      Tests  2 failed | 3 passed (5)
+     × hạn mức máy chủ áp dụng đúng mức đặt: nhập liệu IMPORT_FHIR_QUOTA, BFF vẫn FHIR_QUOTA 550ms
+     × nhập liệu cạn hạn mức của nó thì nhận 429, BFF của phòng khám vẫn còn nguyên phần mình 932ms
+  × "pnpm recursive exec" failed in D:\My Documents
+ FAIL  test/integration/quota.test.ts > tài khoản nhập liệu hạn mức cao (T-QUOTA-2) > hạn mức máy chủ áp dụng đúng mức đặt: nhập liệu IMPORT_FHIR_QUOTA, BFF vẫn FHIR_QUOTA
+ FAIL  test/integration/quota.test.ts > tài khoản nhập liệu hạn mức cao (T-QUOTA-2) > nhập liệu cạn hạn mức của nó thì nhận 429, BFF của phòng khám vẫn còn nguyên phần mình
+AssertionError: expected [ 200, 200, 200, 200, 200, 200, …(25) ] to have a length of 30 but got 31
+AssertionError: expected { status: 200, remaining: 999980 } to deeply equal { status: 200, remaining: 2999980 }
+## M2 không cộng phần nhập liệu vào trần tổng
+      Tests  3 failed | 2 passed (5)
+     × chạy lại lệnh cấp phòng khám giữ trần tổng đã cộng phần nhập liệu 171ms
+     × hạn mức máy chủ áp dụng đúng mức đặt: nhập liệu IMPORT_FHIR_QUOTA, BFF vẫn FHIR_QUOTA 533ms
+     × nhập liệu cạn hạn mức của nó thì nhận 429, BFF của phòng khám vẫn còn nguyên phần mình 994ms
+  × "pnpm recursive exec" failed in D:\My Documents
+ FAIL  test/integration/quota.test.ts > tài khoản nhập liệu hạn mức cao (T-QUOTA-2) > chạy lại lệnh cấp phòng khám giữ trần tổng đã cộng phần nhập liệu
+ FAIL  test/integration/quota.test.ts > tài khoản nhập liệu hạn mức cao (T-QUOTA-2) > hạn mức máy chủ áp dụng đúng mức đặt: nhập liệu IMPORT_FHIR_QUOTA, BFF vẫn FHIR_QUOTA
+ FAIL  test/integration/quota.test.ts > tài khoản nhập liệu hạn mức cao (T-QUOTA-2) > nhập liệu cạn hạn mức của nó thì nhận 429, BFF của phòng khám vẫn còn nguyên phần mình
+AssertionError: expected { status: 200, remaining: 380 } to deeply equal { status: 200, remaining: 980 }
+AssertionError: expected { status: 200, remaining: 999980 } to deeply equal { status: 200, remaining: 2999980 }
+AssertionError: expected { userFhirQuota: 1000000, …(1) } to match object { userFhirQuota: 1000000, …(1) }
+## M3 chạy lại tenant create làm mất phần nhập liệu của trần tổng
+      Tests  1 failed | 4 passed (5)
+     × chạy lại lệnh cấp phòng khám giữ trần tổng đã cộng phần nhập liệu 206ms
+  × "pnpm recursive exec" failed in D:\My Documents
+ FAIL  test/integration/quota.test.ts > tài khoản nhập liệu hạn mức cao (T-QUOTA-2) > chạy lại lệnh cấp phòng khám giữ trần tổng đã cộng phần nhập liệu
+AssertionError: expected { userFhirQuota: 1000000, …(1) } to match object { userFhirQuota: 1000000, …(1) }
+## M4 tài khoản nhập liệu không có AccessPolicy
+      Tests  1 failed | 4 passed (5)
+     × cùng AccessPolicy với BFF: không đọc được tài khoản máy nào, không thấy bệnh nhân phòng khám khác 386ms
+  × "pnpm recursive exec" failed in D:\My Documents
+ FAIL  test/integration/quota.test.ts > tài khoản nhập liệu hạn mức cao (T-QUOTA-2) > cùng AccessPolicy với BFF: không đọc được tài khoản máy nào, không thấy bệnh nhân phòng khám khác
+AssertionError: promise resolved "[ …(2), bundle: { …(4) } ]" instead of rejecting
+## Bản đúng
+      Tests  5 passed (5)

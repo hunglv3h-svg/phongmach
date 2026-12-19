@@ -56,11 +56,13 @@ pnpm tenant create an-binh Phòng khám An Bình   # chạy lại được: cậ
 pnpm tenant suspend an-binh                     # BFF từ chối mọi yêu cầu của phòng khám, kể cả phiên đang mở (403 tenant-suspended)
 pnpm tenant reopen an-binh                      # dùng tiếp; phiên cũ còn hạn vẫn dùng được
 pnpm tenant list                                # không in bí mật
+pnpm tenant import-account an-binh              # tài khoản nhập dữ liệu hạn mức cao, chỉ cho T-MIG (T-QUOTA-2)
 ```
 
 - Chế độ demo (không đặt `STAFF_FILE`): chủ phòng khám là người dùng demo `<slug>-owner` trong sổ.
 - Chế độ thật: đặt `STAFF_FILE` (cùng tệp BFF dùng) và `OWNER_LOGIN` (mã đăng nhập, thường là số điện thoại), tùy chọn `OWNER_NAME`. Lệnh in mật khẩu ban đầu **một lần**; lần đăng nhập đầu chủ phòng khám phải đăng ký TOTP.
 - Chỉ `create` cần tài khoản siêu quản trị Medplum (`MEDPLUM_ADMIN_EMAIL`, `MEDPLUM_ADMIN_PASSWORD`), vì Medplum chỉ cho siêu quản trị tạo Project. Tạm khóa và mở lại chỉ sửa sổ, không gọi Medplum. BFF khi chạy không cầm quyền siêu quản trị.
+- `import-account` tạo (hoặc dựng lại) tài khoản máy thứ hai của phòng khám: hạn mức riêng 3.000.000 điểm/phút, cùng AccessPolicy với BFF; trần tổng của phòng khám được cộng thêm đúng phần đó nên nhập liệu không ăn vào hạn mức của BFF. Cần siêu quản trị như `create`. Bí mật ghi ở `services/bff/.data/import-accounts.json` (`IMPORT_ACCOUNTS_FILE`), tách khỏi sổ của BFF, không commit; mất tệp thì chạy lại lệnh. Tạm khóa phòng khám (`suspend`) **không** khóa tài khoản này vì nó không đi qua BFF.
 - `pnpm tenant delete` chưa làm: xóa phòng khám thuộc T-OFFB.
 - BFF dùng thêm loại tài nguyên FHIR mới: thêm vào `CLINIC_TYPES` trong `services/bff/scripts/medplum-admin.ts`, rồi chạy lại `pnpm tenant create <slug> <tên>` cho từng phòng khám để cập nhật AccessPolicy. Thiếu bước này thì Medplum trả 403 cho loại mới.
 - `pnpm seed`, kiểm thử tích hợp, `pnpm e2e:cycles` và phiên thử cấp phòng khám qua cùng đường này.

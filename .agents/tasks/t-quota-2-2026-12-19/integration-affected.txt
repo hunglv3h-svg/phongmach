@@ -1,0 +1,11 @@
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/sleepy-bassi-b3d94d/services/bff
+
+(node:37600) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  2 passed (2)
+      Tests  17 passed (17)
+   Start at  16:53:22
+   Duration  8.27s (tests 69%, import 24%, transform 7%)
+

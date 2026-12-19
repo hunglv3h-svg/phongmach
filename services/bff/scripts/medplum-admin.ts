@@ -3,7 +3,7 @@
 // nên riêng bước tạo phòng khám cần quyền này; tạm khóa / mở lại chỉ sửa sổ phòng khám, không gọi Medplum.
 import { randomBytes } from 'node:crypto';
 import { MedplumClient } from '@medplum/core';
-import type { AccessPolicy, AccessPolicyResource, ClientApplication, Project, ProjectMembership, ProjectSetting } from '@medplum/fhirtypes';
+import type { AccessPolicy, AccessPolicyResource, ClientApplication, Project, ProjectMembership, ProjectSetting, UserConfiguration } from '@medplum/fhirtypes';
 import { adminCredentials } from '../../../infra/medplum/admin-credentials.mjs';
 import type { Tenant } from '../src/tenants.js';
 
@@ -100,6 +100,24 @@ export const BFF_POLICY_NAME = 'phongmach-bff';
  */
 export const FHIR_QUOTA = 1_000_000;
 const QUOTA_SETTINGS = ['userFhirQuota', 'totalFhirQuota'];
+/** Tên của tài khoản máy và UserConfiguration dành cho nhập dữ liệu (T-MIG), mỗi phòng khám một tài khoản (T-QUOTA-2). */
+export const IMPORT_ACCOUNT_NAME = 'phongmach-nhap-lieu';
+/**
+ * Hạn mức FHIR (điểm/phút) riêng của tài khoản nhập liệu: 20.000 bệnh nhân (tiêu chí T-MIG) × 120 điểm mỗi lời tạo có điều kiện
+ * (tìm 20 + ghi 100) = 2.400.000 điểm, vừa trong một cửa sổ một phút.
+ */
+export const IMPORT_FHIR_QUOTA = 3_000_000;
+const importConfigQuota = (c: UserConfiguration | undefined): number => c?.option?.find((o) => o.id === 'fhirQuota')?.valueInteger ?? 0;
+const findImportConfig = (admin: MedplumClient, projectId: string) => admin.searchOne('UserConfiguration', { 'name:exact': IMPORT_ACCOUNT_NAME, _project: projectId });
+/**
+ * Trần tổng của phòng khám = hạn mức mỗi tài khoản + phần của tài khoản nhập liệu: nhập liệu dùng hết phần của nó thì BFF của
+ * phòng khám vẫn còn nguyên phần mình (Medplum chặn khi MỘT trong hai trần hết).
+ */
+const quotaSettings = (userQuota: number, importQuota: number): ProjectSetting[] => [
+  { name: 'userFhirQuota', valueInteger: userQuota },
+  { name: 'totalFhirQuota', valueInteger: userQuota + importQuota },
+];
+const withQuota = (project: Project, settings: ProjectSetting[]): ProjectSetting[] => [...(project.systemSetting ?? []).filter((s) => !QUOTA_SETTINGS.includes(s.name)), ...settings];
 const CATALOG_PROJECT = { system: 'urn:phongmach:project', value: 'danh-muc-dung-chung' };
 
 export const bffPolicyResources = (): AccessPolicyResource[] => [
@@ -145,19 +163,18 @@ export interface TenantSpec {
 export async function provisionTenant(admin: MedplumClient, spec: TenantSpec, existing?: Tenant): Promise<Tenant> {
   const catalogId = await ensureCatalogProject(admin);
   const quota = spec.fhirQuota ?? FHIR_QUOTA;
-  const quotaSettings: ProjectSetting[] = QUOTA_SETTINGS.map((name) => ({ name, valueInteger: quota }));
   const catalogLink = { project: { reference: `Project/${catalogId}` } };
 
   let project: Project;
   if (existing) {
     project = await admin.readResource('Project', existing.projectId);
     const link = project.link?.some((l) => l.project.reference === catalogLink.project.reference) ? project.link : [...(project.link ?? []), catalogLink];
-    const systemSetting = [...(project.systemSetting ?? []).filter((s) => !QUOTA_SETTINGS.includes(s.name)), ...quotaSettings];
+    const systemSetting = withQuota(project, quotaSettings(quota, importConfigQuota(await findImportConfig(admin, existing.projectId))));
     if (project.name !== spec.name || link !== project.link || JSON.stringify(systemSetting) !== JSON.stringify(project.systemSetting)) {
       project = await admin.updateResource<Project>({ ...project, name: spec.name, link, systemSetting });
     }
   } else {
-    project = await admin.createResource<Project>({ resourceType: 'Project', name: spec.name, link: [catalogLink], systemSetting: quotaSettings });
+    project = await admin.createResource<Project>({ resourceType: 'Project', name: spec.name, link: [catalogLink], systemSetting: quotaSettings(quota, 0) });
   }
   const projectId = project.id!;
   const policy = { reference: `AccessPolicy/${(await ensurePolicy(admin, projectId)).id}` };
@@ -173,11 +190,48 @@ export async function provisionTenant(admin: MedplumClient, spec: TenantSpec, ex
   return { slug: spec.slug, name: spec.name, projectId, clientId: client.id, secret: client.secret, status: 'active' };
 }
 
+export interface ImportAccount {
+  projectId: string;
+  clientId: string;
+  secret: string;
+}
+
+/**
+ * Tài khoản máy thứ hai của phòng khám, chỉ để nhập dữ liệu (T-MIG): hạn mức FHIR riêng qua `UserConfiguration.option` `fhirQuota`
+ * (Medplum ưu tiên mức này hơn `userFhirQuota` của project), cùng AccessPolicy với BFF. BFF không biết tài khoản này.
+ * Chạy lại được: tìm theo tên trong project nên không tạo trùng, sửa lại hạn mức và AccessPolicy nếu lệch, trả lại đúng bí mật cũ.
+ */
+export async function provisionImportAccount(admin: MedplumClient, tenant: Tenant, importQuota = IMPORT_FHIR_QUOTA): Promise<ImportAccount> {
+  const { projectId } = tenant;
+  const option = [{ id: 'fhirQuota', valueInteger: importQuota }];
+  let config = await findImportConfig(admin, projectId);
+  if (!config) config = await admin.createResource<UserConfiguration>({ resourceType: 'UserConfiguration', name: IMPORT_ACCOUNT_NAME, meta: { project: projectId }, option });
+  else if (JSON.stringify(config.option) !== JSON.stringify(option)) config = await admin.updateResource<UserConfiguration>({ ...config, option });
+
+  const project = await admin.readResource('Project', projectId);
+  const userQuota = project.systemSetting?.find((s) => s.name === 'userFhirQuota')?.valueInteger ?? FHIR_QUOTA;
+  const systemSetting = withQuota(project, quotaSettings(userQuota, importQuota));
+  if (JSON.stringify(systemSetting) !== JSON.stringify(project.systemSetting)) await admin.updateResource<Project>({ ...project, systemSetting });
+
+  const accessPolicy = { reference: `AccessPolicy/${(await ensurePolicy(admin, projectId)).id}` };
+  const client =
+    (await admin.searchOne('ClientApplication', { 'name:exact': IMPORT_ACCOUNT_NAME, _project: projectId })) ??
+    ((await admin.post(`admin/projects/${projectId}/client`, { name: IMPORT_ACCOUNT_NAME, accessPolicy })) as ClientApplication);
+  if (!client.id || !client.secret) throw new Error(`Không tạo được tài khoản nhập liệu cho ${tenant.slug}`);
+  const membership = await admin.searchOne('ProjectMembership', { profile: `ClientApplication/${client.id}` });
+  if (!membership) throw new Error(`Không thấy quyền của tài khoản nhập liệu ${client.id} (${tenant.slug}) trên Medplum`);
+  const userConfiguration = { reference: `UserConfiguration/${config.id}` };
+  if (membership.accessPolicy?.reference !== accessPolicy.reference || membership.userConfiguration?.reference !== userConfiguration.reference) {
+    await admin.updateResource<ProjectMembership>({ ...membership, accessPolicy, userConfiguration });
+  }
+  return { projectId, clientId: client.id, secret: client.secret };
+}
+
 /** Phòng khám mới cho seed và kiểm thử (luôn tạo mới, không qua sổ). */
 export const createTenantProject = (admin: MedplumClient, slug: string, name: string, fhirQuota?: number): Promise<Tenant> =>
   provisionTenant(admin, { slug, name, ...(fhirQuota ? { fhirQuota } : {}) });
 
-export async function tenantClient(baseUrl: string, t: Tenant): Promise<MedplumClient> {
+export async function tenantClient(baseUrl: string, t: Pick<Tenant, 'clientId' | 'secret'>): Promise<MedplumClient> {
   const medplum = new MedplumClient({ baseUrl, clientId: t.clientId, clientSecret: t.secret, cacheTime: 0 });
   await medplum.startClientLogin(t.clientId, t.secret);
   return medplum;

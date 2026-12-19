@@ -1,0 +1,9 @@
+Đã tạo 300 phòng khám trên http://medplum-ingress:8103.
+Pha 1, BFF vừa khởi động: 1615 lời lấy token, 300 được, 1315 bị 429.
+  Vòng đầu 10.5 giây, 146/300 phòng khám lỗi. Mọi phòng khám có token sau 49.8 giây (10 vòng, còn lỗi 0).
+  Lỗi khác nhau: Failed to fetch tokens: Too Many Requests
+  Header RateLimit của lời lấy token đầu: "requests";r=153;t=41
+Pha 2, 56 phút sau: 2260 lời lấy token, 300 được, 1960 bị 429.
+  Vòng đầu 10.5 giây, 140/300 phòng khám lỗi. Mọi phòng khám có token sau 75.4 giây (15 vòng, còn lỗi 0).
+  Lỗi khác nhau: Kho đang bận: fhir-quota
+Pha 3, 8 giờ mô phỏng, 300 phòng khám mở rải đều trong giờ đầu: 2603 lời lấy token, trung bình 5.4 lần/phút, cao nhất 13 lần trong 60 giây.
