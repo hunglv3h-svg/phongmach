@@ -1,0 +1,211 @@
+# Mã nguồn của origin/main (f2bae1a391d850ac6288917d66212c013f02b9f2) + bài kiểm thử mới. Mỗi bài chạy riêng: lời treo giữ khóa đồng bộ mãi nên chạy chung sẽ đỏ dây chuyền.
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/brave-raman-4832e1/apps/clinic-web
+
+ ❯ src/local/sync.test.ts (59 tests | 1 failed | 58 skipped) 233ms
+   ❯ lời ghi treo (máy chủ nhận nhưng không bao giờ trả lời) (3)
+     × hang: hủy sau 60 giây, mục khác vẫn đi, mục treo được gửi lại cùng clientUuid, không mất, không trùng 230ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/local/sync.test.ts > lời ghi treo (máy chủ nhận nhưng không bao giờ trả lời) > hang: hủy sau 60 giây, mục khác vẫn đi, mục treo được gửi lại cùng clientUuid, không mất, không trùng
+AssertionError: expected [] to deeply equal [ 1 ]
+
+- Expected
++ Received
+
+- [
+-   1,
+- ]
++ []
+
+ ❯ src/local/sync.test.ts:241:29
+    239|     await vi.waitFor(async () => expect(await statuses(e)).toEqual({ […
+    240|     clock.advance(59_999);
+    241|     expect(clock.pending()).toEqual([1]);
+       |                             ^
+    242|     clock.advance(1);
+    243|     await run;
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 58 skipped (59)
+   Start at  16:30:15
+   Duration  2.30s (import 44%, transform 43%, tests 12%, worker 1%)
+
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/brave-raman-4832e1/apps/clinic-web
+
+ ❯ src/local/sync.test.ts (59 tests | 1 failed | 58 skipped) 150ms
+   ❯ lời ghi treo (máy chủ nhận nhưng không bao giờ trả lời) (3)
+     × hang-body: hủy sau 60 giây, mục khác vẫn đi, mục treo được gửi lại cùng clientUuid, không mất, không trùng 145ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/local/sync.test.ts > lời ghi treo (máy chủ nhận nhưng không bao giờ trả lời) > hang-body: hủy sau 60 giây, mục khác vẫn đi, mục treo được gửi lại cùng clientUuid, không mất, không trùng
+AssertionError: expected [] to deeply equal [ 1 ]
+
+- Expected
++ Received
+
+- [
+-   1,
+- ]
++ []
+
+ ❯ src/local/sync.test.ts:241:29
+    239|     await vi.waitFor(async () => expect(await statuses(e)).toEqual({ […
+    240|     clock.advance(59_999);
+    241|     expect(clock.pending()).toEqual([1]);
+       |                             ^
+    242|     clock.advance(1);
+    243|     await run;
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 58 skipped (59)
+   Start at  16:30:23
+   Duration  2.15s (transform 46%, import 44%, tests 9%, worker 1%)
+
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/brave-raman-4832e1/apps/clinic-web
+
+ ❯ src/local/sync.test.ts (59 tests | 1 failed | 58 skipped) 5032ms
+   ❯ lời ghi treo (máy chủ nhận nhưng không bao giờ trả lời) (3)
+     × hết thời hạn không phải là bằng chứng có mạng: đang báo mất mạng thì giữ nguyên 5029ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/local/sync.test.ts > lời ghi treo (máy chủ nhận nhưng không bao giờ trả lời) > hết thời hạn không phải là bằng chứng có mạng: đang báo mất mạng thì giữ nguyên
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/local/sync.test.ts:255:3
+    253|   });
+    254|
+    255|   it('hết thời hạn không phải là bằng chứng có mạng: đang báo mất mạng…
+       |   ^
+    256|     const e = engine(await openStore());
+    257|     e.observe(false);
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 58 skipped (59)
+   Start at  16:30:31
+   Duration  6.63s (tests 79%, transform 10%, import 10%)
+
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/brave-raman-4832e1/apps/clinic-web
+
+ ❯ src/local/sync.test.ts (59 tests | 1 failed | 58 skipped) 5031ms
+   ❯ OFF-8: chuyển mục chưa dứt điểm trong lúc giữ khóa, C1 đẩy mục trước, hàng rào ngày (8)
+     × lời ký treo: hết thời hạn thì báo lại cho bác sĩ, KHÔNG chuyển sang đơn ngoại tuyến (máy chủ có thể đã ghi: tránh hai mã đơn); gửi lại ra đúng một lần ký 5027ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  src/local/sync.test.ts > OFF-8: chuyển mục chưa dứt điểm trong lúc giữ khóa, C1 đẩy mục trước, hàng rào ngày > lời ký treo: hết thời hạn thì báo lại cho bác sĩ, KHÔNG chuyển sang đơn ngoại tuyến (máy chủ có thể đã ghi: tránh hai mã đơn); gửi lại ra đúng một lần ký
+Error: Test timed out in 5000ms.
+If this is a long-running test, pass a timeout value as the last argument or configure it globally with "testTimeout".
+ ❯ src/local/sync.test.ts:898:3
+    896|   });
+    897|
+    898|   it('lời ký treo: hết thời hạn thì báo lại cho bác sĩ, KHÔNG chuyển s…
+       |   ^
+    899|     const e = engine(await openStore());
+    900|     const { op, promote } = completeOp();
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed | 58 skipped (59)
+   Start at  16:30:43
+   Duration  7.04s (tests 76%, transform 12%, import 12%)
+
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/brave-raman-4832e1/services/bff
+
+ ❯ test/unit/checkin-overlap.test.ts (1 test | 1 failed) 25ms
+   ❯ cấp số gửi lại chồng lên lời cũ còn chạy (1)
+     × lời cũ ghi xong giữa hai lần đọc của lời gửi lại: trả lượt đã có, không cấp số thứ hai 21ms
+
+⎯⎯⎯⎯⎯⎯⎯ Failed Tests 1 ⎯⎯⎯⎯⎯⎯⎯
+
+ FAIL  test/unit/checkin-overlap.test.ts > cấp số gửi lại chồng lên lời cũ còn chạy > lời cũ ghi xong giữa hai lần đọc của lời gửi lại: trả lượt đã có, không cấp số thứ hai
+AssertionError: expected [ { resourceType: 'Encounter', …(8) } ] to deeply equal []
+
+- Expected
++ Received
+
+- []
++ [
++   {
++     "class": {
++       "code": "AMB",
++       "display": "ambulatory",
++       "system": "http://terminology.hl7.org/CodeSystem/v3-ActCode",
++     },
++     "extension": [
++       {
++         "url": "urn:phongmach:ext:so-thu-tu",
++         "valueInteger": 2,
++       },
++     ],
++     "identifier": [
++       {
++         "system": "urn:phongmach:client-uuid",
++         "value": "6f1c8a52-3c4e-4c1a-9b7e-1d2f3a4b5c6d",
++       },
++       {
++         "system": "urn:phongmach:luot-kham",
++         "value": "20261219-002",
++       },
++     ],
++     "period": {
++       "start": "2026-12-19T03:00:00.000Z",
++     },
++     "priority": {
++       "coding": [
++         {
++           "code": "normal",
++           "system": "urn:phongmach:uu-tien",
++         },
++       ],
++     },
++     "resourceType": "Encounter",
++     "serviceType": {
++       "coding": [
++         {
++           "code": "noi",
++           "system": "urn:phongmach:chuyen-khoa",
++         },
++       ],
++     },
++     "status": "arrived",
++     "subject": {
++       "reference": "Patient/p1",
++     },
++   },
++ ]
+
+ ❯ test/unit/checkin-overlap.test.ts:22:21
+     20|     } as unknown as MedplumClient;
+     21|     const res = await new MedplumClinicStore(medplum).checkIn(input, n…
+     22|     expect(created).toEqual([]);
+       |                     ^
+     23|     expect(res).toMatchObject({ created: false, item: { id: 'e1', numb…
+     24|   });
+
+⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯⎯[1/1]⎯
+
+
+ Test Files  1 failed (1)
+      Tests  1 failed (1)
+   Start at  16:30:55
+   Duration  1.56s (import 56%, transform 41%, tests 2%, worker 1%)
+

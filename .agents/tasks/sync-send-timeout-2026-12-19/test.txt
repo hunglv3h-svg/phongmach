@@ -1,0 +1,148 @@
+$ node --test "scripts/*.test.mjs" "infra/medplum/*.test.mjs" && pnpm -r --workspace-concurrency=1 test
+TAP version 13
+# Subtest: chọn .env theo cổng của baseUrl
+ok 1 - chọn .env theo cổng của baseUrl
+  ---
+  duration_ms: 4.3294
+  type: 'test'
+  ...
+# Subtest: URL không ghi cổng: https là 443, http là 80
+ok 2 - URL không ghi cổng: https là 443, http là 80
+  ---
+  duration_ms: 3.3989
+  type: 'test'
+  ...
+# Subtest: biến môi trường thắng tệp
+ok 3 - biến môi trường thắng tệp
+  ---
+  duration_ms: 1.2611
+  type: 'test'
+  ...
+# Subtest: không có mật khẩu mặc định: stack cũ hay không tìm thấy đều báo lỗi
+ok 4 - không có mật khẩu mặc định: stack cũ hay không tìm thấy đều báo lỗi
+  ---
+  duration_ms: 1.8582
+  type: 'test'
+  ...
+# Subtest: bắt các dạng bí mật đã biết
+ok 5 - bắt các dạng bí mật đã biết
+  ---
+  duration_ms: 4.2169
+  type: 'test'
+  ...
+# Subtest: không bắt giá trị lấy từ môi trường, mã thường, hay dòng có chú thích cho phép
+ok 6 - không bắt giá trị lấy từ môi trường, mã thường, hay dòng có chú thích cho phép
+  ---
+  duration_ms: 1.8356
+  type: 'test'
+  ...
+# Subtest: báo đúng số dòng, không trả giá trị
+ok 7 - báo đúng số dòng, không trả giá trị
+  ---
+  duration_ms: 0.4798
+  type: 'test'
+  ...
+1..7
+# tests 7
+# suites 0
+# pass 7
+# fail 0
+# cancelled 0
+# skipped 0
+# todo 0
+# duration_ms 160.0441
+Scope: 8 of 9 workspace projects
+$ vitest run
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/brave-raman-4832e1/packages/fhir-vn-model
+
+
+ Test Files  1 passed (1)
+      Tests  54 passed (54)
+   Start at  16:36:34
+   Duration  595ms (import 46%, transform 43%, tests 9%, worker 3%)
+
+$ vitest run
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/brave-raman-4832e1/packages/catalogs
+
+
+ Test Files  1 passed (1)
+      Tests  16 passed (16)
+   Start at  16:36:35
+   Duration  702ms (import 49%, transform 43%, tests 6%, worker 2%)
+
+$ vitest run
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/brave-raman-4832e1/packages/rules
+
+
+ Test Files  1 passed (1)
+      Tests  28 passed (28)
+   Start at  16:36:37
+   Duration  711ms (import 49%, transform 45%, tests 4%, worker 2%)
+
+$ vitest run
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/brave-raman-4832e1/packages/clinical
+
+
+ Test Files  5 passed (5)
+      Tests  147 passed (147)
+   Start at  16:36:38
+   Duration  1.11s (transform 44%, import 43%, tests 11%, worker 1%)
+
+$ vitest run
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/brave-raman-4832e1/packages/print
+
+
+ Test Files  1 passed (1)
+      Tests  4 passed (4)
+   Start at  16:36:40
+   Duration  1.02s (import 55%, transform 41%, tests 4%, worker 1%)
+
+$ vitest run
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/brave-raman-4832e1/packages/trial
+
+
+ Test Files  1 passed (1)
+      Tests  13 passed (13)
+   Start at  16:36:41
+   Duration  1.09s (import 50%, transform 44%, tests 5%, worker 1%)
+
+$ vitest run
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/brave-raman-4832e1/apps/clinic-web
+
+
+ Test Files  23 passed (23)
+      Tests  314 passed (314)
+   Start at  16:36:43
+   Duration  8.18s (tests 33%, environment 26%, transform 23%, import 18%, worker 1%)
+
+    Isolate  23 workers spawned · ~857ms startup each (spawn + environment, per file)
+             at least ~457ms faster with isolate: false — reuses workers across files instead of one per file
+
+$ vitest run test/unit
+
+ RUN  v5.0.3 D:/My Documents D/UNIGIS/PM/phongmach/.claude/worktrees/brave-raman-4832e1/services/bff
+
+(node:5092) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:4812) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+(node:21824) ExperimentalWarning: SQLite is an experimental feature and might change at any time
+(Use `node --trace-warnings ...` to show where the warning was created)
+
+ Test Files  21 passed (21)
+      Tests  226 passed (226)
+   Start at  16:36:52
+   Duration  4.20s (import 44%, tests 29%, transform 27%, worker 1%)
+
+  Transform  transforming modules took 9.41s · 27% of tracked time, re-done on every run
+             persist transforms across runs with fsModuleCache: true
+             learn more: https://vitest.dev/guide/improving-performance#caching-between-reruns
+
+TEST_EXIT=0
