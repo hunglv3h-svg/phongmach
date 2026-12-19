@@ -597,7 +597,8 @@ try {
   await logout();
   await login('noi-doctor');
   const apptName = `Đỗ Tái Khám ${Date.now() % 100000}`;
-  const apptPatient = await newPt(apptName, { cccd: `000${String(Math.floor(Math.random() * 1e9)).padStart(9, '0')}` }); // thiếu CCCD thì không ký đơn được
+  const apptPhone = `09${String(Math.floor(Math.random() * 1e8)).padStart(8, '0')}`;
+  const apptPatient = await newPt(apptName, { phone: apptPhone, cccd: `000${String(Math.floor(Math.random() * 1e9)).padStart(9, '0')}` }); // thiếu CCCD thì không ký đơn được
   const { today } = await appointmentsOn('2026-01-01');
   const plus = (n) => new Date(Date.parse(`${today}T00:00:00Z`) + n * 86_400_000).toISOString().slice(0, 10);
   const first = (await api('POST', '/api/queue', { clientUuid: crypto.randomUUID(), patientId: apptPatient, specialty: 'noi' })).json.item;
@@ -646,7 +647,7 @@ try {
   // Một người thường đến trước; người có hẹn đến sau vẫn đứng trước, không ai chọn ưu tiên.
   const walkIn = `Vũ Đến Trước ${Date.now() % 100000}`;
   await api('POST', '/api/queue', { clientUuid: crypto.randomUUID(), patientId: await newPt(walkIn), specialty: 'noi' });
-  await openPatient(apptName, apptName);
+  await openPatient(apptPhone, apptName); // tên có số ở cuối thì ô tìm hiểu là "tên + đuôi SĐT"
   await checkIn('Tái khám');
   assert.match(await page.getByTestId('notice').innerText(), /đã hẹn, được ưu tiên/);
   const lined = (await api('GET', '/api/queue')).json.items.filter((i) => i.status === 'waiting');
