@@ -264,6 +264,9 @@ export class MedplumClinicStore implements ClinicStore {
     let proposal = options.proposedNumber;
     for (let attempt = 0; attempt < CHECK_IN_ATTEMPTS; attempt++) {
       const todays = await this.medplum.searchResources('Encounter', this.dayQuery(day, 'date'));
+      // Trình duyệt hủy lời treo rồi gửi lại trong lúc lời cũ còn chạy ở đây: lời cũ có thể vừa ghi xong sau lần tìm ở trên.
+      const overlap = todays.find((e) => e.identifier?.some((i) => i.system === SYSTEMS.clientUuid && i.value === uuid));
+      if (overlap) return { item: this.item(overlap, patient), created: false };
       const next = nextNumber(todays);
       const number = proposal !== undefined && proposal <= next ? proposal : next;
       proposal = undefined;
