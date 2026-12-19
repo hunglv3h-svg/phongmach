@@ -6,6 +6,11 @@ export function vnDay(now: Date): string {
   return new Date(now.getTime() + OFFSET_MS).toISOString().slice(0, 10);
 }
 
+/** Giờ:phút theo giờ Việt Nam (HH:MM). */
+export function vnTime(at: Date): string {
+  return new Date(at.getTime() + OFFSET_MS).toISOString().slice(11, 16);
+}
+
 /** [đầu ngày, đầu ngày kế) theo giờ Việt Nam, dạng ISO có múi giờ. */
 export function vnDayRange(day: string): { start: string; end: string } {
   const next = new Date(`${day}T00:00:00Z`);

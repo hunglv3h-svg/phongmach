@@ -32,6 +32,11 @@ export const ACTION_LABEL: Record<string, string> = {
   'gateway-send': 'Gửi đơn lên cổng (mô phỏng)',
   'gateway-sim': 'Chỉnh cổng mô phỏng',
   'metrics-read': 'Xem thời gian khám',
+  'appointment-read': 'Xem lịch hẹn',
+  'appointment-create': 'Đặt lịch hẹn',
+  'appointment-move': 'Đổi lịch hẹn',
+  'appointment-cancel': 'Hủy lịch hẹn',
+  'appointment-remind': 'Đánh dấu nhắc lịch hẹn',
 };
 
 export const INTENT_LABEL: Record<string, string> = {
@@ -40,6 +45,8 @@ export const INTENT_LABEL: Record<string, string> = {
   cccd: 'CCCD',
   name: 'tên (không cần dấu)',
   'name+number': 'tên và số',
+  day: 'ngày',
+  patient: 'bệnh nhân',
 };
 
 /** "34 tuổi", hoặc "2 tuổi 5 tháng" / "8 tháng" cho trẻ nhỏ. */

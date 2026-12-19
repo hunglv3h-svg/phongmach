@@ -8,6 +8,7 @@ import { GENDER_LABEL, ageText, formatDate, pad3, shortId } from '../format';
 import { NEED_NETWORK } from '../local/client';
 import { isTmp } from '../local/ops';
 import { useOffline } from '../local/OfflineProvider';
+import { PatientAppointments } from './Appointments';
 import { Allergies } from './Allergies';
 import { RemoteRegister } from '../queue/RemoteRegister';
 
@@ -77,7 +78,7 @@ export function PatientDetail({ token, summary, onQueued }: { token: string; sum
               ? `Máy chủ chưa nhận (đang bận hoặc lỗi): đã cấp số ${pad3(item.number)} (tạm) cho ${patient.fullName}. Mời bệnh nhân ngồi chờ; số được xác nhận khi máy chủ nhận.`
               : `Mất mạng: đã cấp số ${pad3(item.number)} (tạm) cho ${patient.fullName}. Mời bệnh nhân ngồi chờ; số được xác nhận khi có mạng.`
           : created
-            ? `Đã cấp số ${pad3(item.number)} cho ${patient.fullName}. Mời bệnh nhân ngồi chờ.`
+            ? `Đã cấp số ${pad3(item.number)} cho ${patient.fullName}${item.priority === 'appointment' ? ' (đã hẹn, được ưu tiên)' : ''}. Mời bệnh nhân ngồi chờ.`
             : `${patient.fullName} đã có số ${pad3(item.number)}, không cấp thêm.`
       );
     } catch (err) {
@@ -150,7 +151,8 @@ export function PatientDetail({ token, summary, onQueued }: { token: string; sum
           </label>
           <label>Ưu tiên
             <select value={priority} onChange={(e) => setPriority(e.target.value as QueuePriority)} data-testid="priority">
-              {PRIORITIES.map((p) => <option key={p} value={p}>{PRIORITY_LABEL[p]}</option>)}
+              {/* "Đã hẹn" không chọn tay: máy chủ tự gắn khi bệnh nhân có lịch hẹn hôm nay (T-APPT). */}
+              {PRIORITIES.filter((p) => p !== 'appointment').map((p) => <option key={p} value={p}>{PRIORITY_LABEL[p]}</option>)}
             </select>
           </label>
         </div>
@@ -161,6 +163,8 @@ export function PatientDetail({ token, summary, onQueued }: { token: string; sum
       </form>
 
       <RemoteRegister token={token} patient={patient} online={online} />
+
+      {!fromCache && online && !isTmp(patient.id) && <PatientAppointments token={token} patientId={patient.id} />}
     </article>
   );
 }

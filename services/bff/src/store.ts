@@ -1,9 +1,14 @@
 import type { Icd10Entry } from '@phongmach/catalogs';
 import type {
   AllergyView,
+  AppointmentChange,
+  AppointmentSlot,
+  AppointmentView,
   CheckInInput,
   ExamInput,
   HistoryItem,
+  NewAppointmentInput,
+  PatientAppointments,
   PendingPrescription,
   PrescriptionDetail,
   PrescriptionToSign,
@@ -194,6 +199,17 @@ export interface ClinicStore extends OutboxStore {
   /** Ngữ cảnh tối thiểu cho xem trước tin nhắc: chỉ Encounter + tên/SĐT/id bệnh nhân, KHÔNG đọc dị ứng/tiền sử/lượt trước. */
   reminderContext(encounterId: string): Promise<ReminderContext | undefined>;
   completeVisit(command: CompleteCommand): Promise<CompleteResult>;
+
+  // Lịch hẹn (T-APPT). Trùng giờ vẫn đặt được (không chia khung giờ); `countAppointmentsAt` cho lễ tân biết số người cùng giờ.
+  /** `created` là false khi `clientUuid` đã được dùng. undefined: không có bệnh nhân. */
+  createAppointment(input: NewAppointmentInput): Promise<{ appointment: AppointmentView; created: boolean } | undefined>;
+  /** Lịch chưa hủy của một ngày (giờ Việt Nam), theo giờ hẹn. */
+  listAppointments(day: string): Promise<AppointmentView[]>;
+  /** Lịch từ hôm nay trở đi của một bệnh nhân và ngày tái khám gợi ý theo đơn mới nhất. */
+  patientAppointments(patientId: string, today: string): Promise<PatientAppointments>;
+  countAppointmentsAt(slot: AppointmentSlot, exceptId?: string): Promise<number>;
+  /** 'closed': lịch đã hủy hoặc người bệnh đã tới. 'conflict': người khác vừa sửa. Hủy lại một lịch đã hủy là 'ok'. */
+  changeAppointment(id: string, change: AppointmentChange): Promise<'ok' | 'not-found' | 'closed' | 'conflict'>;
 
   listAllergies(patientId: string): Promise<AllergyView[]>;
   addAllergy(patientId: string, input: { clientUuid: string; kind: 'class' | 'ingredient'; value: string; label?: string | undefined }, now: Date): Promise<AllergyView | undefined>;

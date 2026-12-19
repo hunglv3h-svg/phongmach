@@ -4,7 +4,9 @@ import { api, type CompleteResponse } from '../api';
 import { usePoll } from '../hooks';
 import { clock } from '../format';
 import { printSaved } from '../print';
+import { isTmp } from '../local/ops';
 import { useOffline } from '../local/OfflineProvider';
+import { PatientAppointments } from '../components/Appointments';
 import { ZaloButton } from './ZaloPreview';
 
 const BADGE: Record<GatewayStatus, string> = { signed: 'warn', sending: 'warn', retry: 'warn', sent: 'ok', failed: 'bad' };
@@ -80,6 +82,7 @@ export function SignResult({
             )}
           </>
         )}
+        {rx?.followUpDays !== undefined && online && !isTmp(rx.patientId) && <PatientAppointments token={token} patientId={rx.patientId} />}
         {seconds !== undefined && (
           <p data-testid="visit-seconds">Thời gian phiên khám: <b>{clock(seconds)}</b> <small>({seconds} giây, mục tiêu ≤ 60 giây)</small></p>
         )}

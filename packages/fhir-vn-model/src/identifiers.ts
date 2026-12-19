@@ -38,6 +38,8 @@ export const EXTENSIONS = {
   claimedAt: 'urn:phongmach:ext:nhan-viec-luc',
   lastError: 'urn:phongmach:ext:loi-gan-nhat',
   followUpDays: 'urn:phongmach:ext:tai-kham-sau-ngay',
+  /** Lúc nhân viên đánh dấu đã gọi hoặc nhắn nhắc lịch hẹn (nhắc tay, hệ thống không gửi gì). */
+  remindedAt: 'urn:phongmach:ext:luc-nhac-hen',
   /** Nguồn của lượt khám: 'remote' cho đăng ký từ xa. Ghi lúc tạo, giữ nguyên suốt vòng đời (kể cả sau check-in). */
   origin: 'urn:phongmach:ext:nguon-dang-ky',
   /** Mốc lễ tân check-in vật lý một lượt đăng ký từ xa (planned → arrived). Để xếp "ngay sau ca đang khám". */

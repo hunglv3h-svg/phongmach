@@ -8,6 +8,7 @@ import { useSyncOverview } from '../local/useSyncOverview';
 import { ROLE_LABEL } from '../format';
 import { simulatedMetrics } from '../metricsSource';
 import { Visit } from '../visit/Visit';
+import { Appointments } from './Appointments';
 import { AuditLog } from './AuditLog';
 import { Display } from './Display';
 import { Gateway } from './Gateway';
@@ -18,7 +19,7 @@ import { Scope } from './Scope';
 import { SyncBar } from './SyncBar';
 import { SyncNotices, SyncPanel } from './SyncPanel';
 
-type Screen = 'reception' | 'queue' | 'visit' | 'display' | 'gateway' | 'metrics' | 'audit' | 'scope';
+type Screen = 'reception' | 'queue' | 'appointments' | 'visit' | 'display' | 'gateway' | 'metrics' | 'audit' | 'scope';
 
 export function Shell({ auth, store, mode, onLogout }: { auth: AuthState; store: LocalStore; mode?: 'demo' | 'real'; onLogout: (keepData: boolean) => void }) {
   const { client } = useOffline();
@@ -38,6 +39,7 @@ export function Shell({ auth, store, mode, onLogout }: { auth: AuthState; store:
   const tabs: Array<{ id: Screen; label: string; show: boolean; more?: boolean }> = [
     { id: 'reception', label: 'Tiếp đón', show: true },
     { id: 'queue', label: 'Hàng chờ', show: true },
+    { id: 'appointments', label: 'Lịch hẹn', show: true },
     { id: 'visit', label: visit ? `Đang khám: ${visit.context.patient.fullName}` : 'Khám bệnh', show: clinical && !!visit },
     { id: 'display', label: 'Màn hình chờ', show: true },
     { id: 'gateway', more: true, label: 'Liên thông', show: true },
@@ -100,6 +102,7 @@ export function Shell({ auth, store, mode, onLogout }: { auth: AuthState; store:
       {listOpen && <SyncPanel view={overview.view} rows={overview.rows} actions={actions} onClose={() => setListOpen(false)} />}
       {screen === 'reception' && <Reception token={auth.token} />}
       {screen === 'queue' && <Queue auth={auth} onOpenVisit={(opened) => { setVisit(opened); setScreen('visit'); }} />}
+      {screen === 'appointments' && <Appointments token={auth.token} />}
       {screen === 'visit' && visit && <Visit key={visit.context.visit.id} auth={auth} store={store} opened={visit} onDone={() => { setVisit(undefined); setScreen('queue'); }} />}
       {screen === 'display' && <Display token={auth.token} />}
       {screen === 'gateway' && <Gateway auth={auth} />}

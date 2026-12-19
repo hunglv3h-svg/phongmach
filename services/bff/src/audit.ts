@@ -33,7 +33,12 @@ export type AuditAction =
   | 'visit-scan'
   | 'gateway-send'
   | 'gateway-sim'
-  | 'metrics-read';
+  | 'metrics-read'
+  | 'appointment-read'
+  | 'appointment-create'
+  | 'appointment-move'
+  | 'appointment-cancel'
+  | 'appointment-remind';
 
 /**
  * Nhật ký truy cập do BFF ghi (T-AUD, A3). KHÔNG chứa nội dung truy vấn hay dữ liệu bệnh nhân:

@@ -51,7 +51,7 @@
 - **Ai:** phụ tá **Nguyễn Thị Lan** (đăng nhập `noi-assistant`, phòng Nội).
 - **Mở:** tab **Tiếp đón**.
 - **Bấm/gõ:** gõ `nguyen van` vào ô tìm → ra **nhiều kết quả phân biệt được**; gõ tiếp `nguyen van an` → thấy **dị ứng Penicillin** đã ghi. Thử tìm theo **4 số cuối** số điện thoại (ví dụ `5678`): ô ghi tìm theo đoạn số, vẫn ra bệnh nhân.
-- **Bấm:** "Cấp số" cho một bệnh nhân; thêm người ưu tiên "Đã hẹn" → người đã hẹn được gọi trước. Mở **Hàng chờ**: thấy **6 ca** trạng thái trộn (1 đang khám, 3 chờ, 2 xong). Mở **Màn hình chờ**: chỉ số thứ tự và chữ cái đầu, không có họ tên.
+- **Bấm:** "Cấp số" cho một bệnh nhân; với **Trần Thị Bình**, ở ô "Lịch hẹn" đặt lịch hôm nay rồi "Cấp số" → hệ thống tự gắn "Đã hẹn", Bình được gọi trước. Mở **Hàng chờ**: thấy **6 ca** trạng thái trộn (1 đang khám, 3 chờ, 2 xong). Mở **Màn hình chờ**: chỉ số thứ tự và chữ cái đầu, không có họ tên.
 - **Số sẽ hiện:** hàng chờ 6 dòng; màn hình chờ chỉ số + chữ đầu (ví dụ "N.V.A").
 - **Câu hỏi hay gặp — "Tìm nhanh và không trùng thế nào?":** "Tìm theo tên không dấu, số điện thoại, 4 số cuối hoặc CCCD; người khớp đúng từng từ được xếp lên đầu. Tạo mới có chống trùng bằng định danh xác định."
 

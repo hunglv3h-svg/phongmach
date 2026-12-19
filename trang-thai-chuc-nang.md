@@ -70,6 +70,7 @@ không có nghĩa "chức năng chạy thật, có kiểm thử"; nghĩa đó ch
 | T-IDEM-2b | Bộ quét lượt khám đã đóng mà thiếu bản ghi | ✅ DONE 18/12/2026 (`41a6b2b`): route quét chỉ owner, chỉ báo | #52 | Việc 5 |
 | T-EGR | Kiểm soát kết nối ra ngoài (egress), phần BFF | ✅ DONE 18/12/2026 (`5ac50fb`): `EGRESS_ALLOW`, chặn mặc định | #53 | Việc 5 |
 | T-EGR-2 | Kiểm soát kết nối ra ngoài, phần Medplum (proxy egress ở Compose, F2, F7) | ✅ Xanh cục bộ 18/12/2026, chờ CI và merge: mạng internal + proxy squid, allowlist chỉ HIBP, chặn kiểm tra phiên bản | #54 | Việc 5 |
+| T-APPT | Lịch hẹn và danh sách đến hẹn | 🔍 Chờ duyệt | #56 | Lịch hẹn thật, danh sách đến hẹn để nhắc tay, cấp số tự gắn ưu tiên |
 | T-TEN | Cấp phòng khám đầy đủ | ✅ DONE 07/12/2026 (`9b86ed0`) | #32 | |
 | T-SEC0 | Vô hiệu tài khoản mặc định, quản lý bí mật | ✅ DONE 07/12/2026 (`cd12c7f`) | #33 | Stack Medplum dev dùng chung đã đổi siêu quản trị bằng `secure-admin.mjs` ngày 11/12/2026 (`check-security.mjs` 3/3) |
 
@@ -85,13 +86,13 @@ Việc 1 trong năm việc (đưa hai nhánh đã review lên PR) không có mã
 | Tạo bệnh nhân nhanh (không trùng) | ✅ | M0 | `medplum.ts` `createPatient` dùng `createResourceIfNoneExist` theo `clientUuidQuery`; màn `components/Reception.tsx`, `PatientForm.tsx` |
 | Cấp số thứ tự | ✅ | M0 | `packages/clinical/src/queue.ts` `nextNumber`/`buildCheckIn`; `medplum.ts` `checkIn` tạo có điều kiện theo mã lượt |
 | Màn hình chờ (gọi số, chỉ số + chữ cái đầu) | ✅ | M0 | `queue.ts` `toDisplayBoard`/`initialsOf`; `components/Display.tsx` |
-| Ưu tiên cấp cứu/đã hẹn/thường (quy tắc cơ bản) | ✅ | M0 | `queue.ts` `sortQueue` (`PRIORITY_RANK` urgent/appointment/normal). Ưu tiên theo giờ hẹn: M1 |
+| Ưu tiên cấp cứu/đã hẹn/thường (quy tắc cơ bản) | ✅ | M0 | `queue.ts` `sortQueue` (`PRIORITY_RANK` urgent/appointment/normal). Mức "đã hẹn" do BFF tự gắn khi có lịch hẹn hôm đó (`medplum.ts` `checkIn`, T-APPT, PR #56), không còn chọn tay; trong nhóm đã hẹn vẫn gọi theo số, chưa theo giờ hẹn |
 | Hủy lượt chờ (chỉ khi đang chờ) | ✅ | M0 | `medplum.ts` `cancelVisit` (chặn nếu không ở trạng thái `arrived`); `components/Queue.tsx` |
 | Báo "còn người trùng tên" khi >20 kết quả | ✅ | M0 | `medplum.ts` `searchPatients` trả `hasMore`; UI nhắc khi tràn. (Trước ghi ⬜/M1 — đã làm, nâng ✅) |
 | Gõ lẫn tên và số trong một lần tìm ("an 5678") | ✅ | M0 | `packages/fhir-vn-model/src/search.ts` `classifyQuery` nhánh `name+number`; `medplum.ts` tìm tên AND đuôi số. (Trước ghi ⬜/M1 — đã làm, nâng ✅; `ke-hoach` dòng 186 "chưa gõ lẫn" đã cũ) |
 | Đăng ký khám từ xa (lễ tân cấp số trước khi khách tới), giữ chỗ nhẹ, giờ khám ước tính | ✅ | M0 | PR #35 (merge 11/12/2026). Lượt `planned`, BFF luôn ép ưu tiên "đã hẹn" (`POST /api/queue` với `remote:true`); khách chưa tới thì bác sĩ "gọi tiếp", số không mất; chỉ khách đã lỡ lượt rồi tới check-in mới chen ngay sau ca đang khám cùng chuyên khoa, khách tới đúng lượt giữ thứ tự theo số (`queue.ts` `sortQueue`, `returnedAt`). Route `POST /api/queue/:id/checkin`, `.../no-show` (`routes/clinical.ts`, `If-Match`, 412 → 409). Giờ ước tính `packages/clinical/src/eta.ts` `estimateEta` (p50 bác sĩ hoặc hằng số dự phòng nhi 8, nội 10 phút, nhãn "ước tính thô"). Màn `queue/RemoteRegister.tsx`; `e2e:visit` có đoạn đăng ký từ xa, giữ chỗ và nhắc giờ. Ca âm S1 (client gửi `priority` khi đăng ký từ xa bị bỏ qua): `test/integration/remote.test.ts` và `e2e:visit` bước 28. Khách tự đăng ký từ xa: M1 |
 | Đặt lịch qua Zalo, check-in QR, nhập Excel | ⬜ | M1 (Excel), GĐ2 (lịch) | mục 5.2 "Không làm ở M0"; T-MIG, T-ZALO |
-| Lịch hẹn thật (ngày giờ) + danh sách đến hẹn để gọi/nhắn tay | ⬜ | M1 (đề xuất) | Hiện chỉ có cờ ưu tiên `appointment` do lễ tân chọn tay (`queue.ts` `PRIORITY_RANK`), không có tài nguyên lịch hẹn. Đăng ký từ xa (PR #35) cấp số trước nhưng không có giờ hẹn cứng. QT11 bước "Bệnh nhân đến", ⑤ và "Dịch vụ sau khám"; T-APPT, `ke-hoach` 6.4 |
+| Lịch hẹn thật (ngày giờ) + danh sách đến hẹn để gọi/nhắn tay | ✅ | M1 | T-APPT, PR #56 (chờ duyệt). FHIR Appointment (`packages/clinical/src/appointment.ts`), route `/api/appointments` (`services/bff/src/routes/appointments.ts`), màn `components/Appointments.tsx`. Đặt, đổi (`If-Match`, 412 → 409), hủy, "đã nhắc"; trùng giờ vẫn đặt, hiện số người cùng giờ; ngày theo giờ Việt Nam. Cần mạng. Không tự gửi tin (T-ZALO), chưa đặt lịch trực tuyến (BOOK-ONLINE) |
 
 ## 2. Khám
 
@@ -107,7 +108,7 @@ Việc 1 trong năm việc (đưa hai nhánh đã review lên PR) không có mã
 | Bệnh án điện tử đầy đủ + khóa sau ký | ⬜ | GĐ2 | mục 7; T-EMR |
 | Chỉ định (xét nghiệm, chiếu chụp, thủ thuật) + in phiếu chỉ định kèm vật tư | ⬜ | M1 (đề xuất) | Chưa có trong mã lẫn kế hoạch cũ. QT11 bước ③; T-ORDER, `ke-hoach` 6.4 |
 | Ghi nhận thực hiện, sổ thủ thuật, phiếu kết quả có ảnh | ⬜ | M1 (đề xuất) | QT11 bước "Thực hiện"; T-ORDER, T-RESULT (gộp "ảnh đính kèm" ở M1 S4). Lấy ảnh từ máy nội soi chờ Q20 |
-| Hẹn tái khám | 🔧 | M0 (một phần) → M1 (đề xuất) | Có ô "Tái khám sau N ngày" in trên đơn (`visit/PrescriptionEditor.tsx`, `followUpDays` trong `packages/clinical/src/prescription.ts`, `packages/print`). Chưa có ngày giờ hẹn thật: T-APPT |
+| Hẹn tái khám | ✅ | M0 (số ngày trên đơn), M1 (ngày giờ) | Ô "Tái khám sau N ngày" in trên đơn (`visit/PrescriptionEditor.tsx`, `followUpDays`); ngày ký + N ngày là ngày gợi ý ở màn kết quả ký và hồ sơ bệnh nhân (`suggestFollowUpDay`). T-APPT, PR #56 (chờ duyệt) |
 | Sổ khám theo ngày, xuất Excel/in | 🔧 | M0 (một phần) → M1 (đề xuất) | Có lịch sử khám từng bệnh nhân (`medplum.ts` `patientVisits`); chưa có sổ theo ngày và xuất. QT11 "Ghi / trích sổ khám"; T-BOOK |
 
 ## 3. Kê đơn
@@ -223,5 +224,5 @@ Việc 1 trong năm việc (đưa hai nhánh đã review lên PR) không có mã
 - **Còn phải làm để thành sản phẩm thật (M1 trở đi):** nối thật cổng đơn thuốc + ký số + Zalo + thanh
   toán, ngoại tuyến đầy đủ (chờ ký, hai máy thấy nhau), bệnh án điện tử đầy đủ, hóa đơn điện tử, HA/DR.
 - **Theo quy trình phòng khám v1.1 (đề xuất đưa vào M1, chờ chốt):** chỉ định và thủ thuật, kho và giá,
-  thu tiền tại quầy, lịch hẹn, sổ khám, doanh thu (`ke-hoach-trien-khai.md` mục 6.4).
+  thu tiền tại quầy, sổ khám, doanh thu; lịch hẹn đã có ở T-APPT (`ke-hoach-trien-khai.md` mục 6.4).
 - Chi tiết lịch và công việc kỹ thuật: `ke-hoach-trien-khai.md` mục 6 (M1), 7 (GĐ2/3), 8 (danh mục T-*).

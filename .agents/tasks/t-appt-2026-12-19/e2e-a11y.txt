@@ -1,0 +1,77 @@
+# HEAD=413db6ba21d463b47dd266723c7ca1532945379f E2E_URL=http://127.0.0.1:5890 MEDPLUM_URL=http://localhost:9203 START=2026-12-19T17:19:55+07:00 CMD=sh -c node apps/clinic-web/e2e/tmp-phone.mjs; node apps/clinic-web/e2e/a11y.mjs
+node:internal/modules/run_main:123
+    triggerUncaughtException(
+    ^
+
+locator.click: Timeout 30000ms exceeded.
+Call log:
+[2m  - waiting for getByTestId('patient-appointments').getByTestId('appt-new')[22m
+
+    at D:\My Documents D\UNIGIS\PM\phongmach\.claude\worktrees\infallible-diffie-4f55b5\apps\clinic-web\e2e\tmp-phone.mjs:10:88 {
+  log: [
+    "  - waiting for getByTestId('patient-appointments').getByTestId('appt-new')"
+  ],
+  name: 'TimeoutError'
+}
+
+Node.js v22.23.2
+✗ máy bàn sáng / đăng nhập: 1 lỗi
+✗ máy bàn sáng / tiếp đón: 1 lỗi
+✗ máy bàn sáng / hàng chờ: 2 lỗi
+✗ máy bàn sáng / lịch hẹn: 1 lỗi
+✗ máy bàn sáng / màn hình chờ: 1 lỗi
+✗ máy bàn sáng / liên thông: 1 lỗi
+✗ máy bàn sáng / thời gian khám: 1 lỗi
+✗ máy bàn sáng / nhật ký: 1 lỗi
+✗ máy bàn sáng / phạm vi: 1 lỗi
+✗ máy bàn tối / đăng nhập: 1 lỗi
+✗ máy bàn tối / tiếp đón: 1 lỗi
+✗ máy bàn tối / hàng chờ: 2 lỗi
+✗ máy bàn tối / lịch hẹn: 1 lỗi
+✗ máy bàn tối / màn hình chờ: 1 lỗi
+✗ máy bàn tối / liên thông: 1 lỗi
+✗ máy bàn tối / thời gian khám: 1 lỗi
+✗ máy bàn tối / nhật ký: 1 lỗi
+✗ máy bàn tối / phạm vi: 1 lỗi
+✗ điện thoại / đăng nhập: 1 lỗi
+✗ điện thoại / tiếp đón: 1 lỗi
+✗ điện thoại / hàng chờ: 2 lỗi
+✗ điện thoại / lịch hẹn: 1 lỗi
+✗ điện thoại / màn hình chờ: 1 lỗi
+✗ điện thoại / liên thông: 1 lỗi
+✗ điện thoại / thời gian khám: 1 lỗi
+✗ điện thoại / nhật ký: 1 lỗi
+✗ điện thoại / phạm vi: 1 lỗi
+
+30 lỗi truy cập:
+- máy bàn sáng / đăng nhập: [moderate] region — All page content should be contained by landmarks (1 nút, vd .demo-banner)
+- máy bàn sáng / tiếp đón: [moderate] region — All page content should be contained by landmarks (1 nút, vd .demo-banner)
+- máy bàn sáng / hàng chờ: [serious] color-contrast — Elements must meet minimum color contrast ratio thresholds (4 nút, vd li[data-number="2"] > .queue-who > small)
+- máy bàn sáng / hàng chờ: [moderate] region — All page content should be contained by landmarks (1 nút, vd .demo-banner)
+- máy bàn sáng / lịch hẹn: [moderate] region — All page content should be contained by landmarks (1 nút, vd .demo-banner)
+- máy bàn sáng / màn hình chờ: [moderate] region — All page content should be contained by landmarks (1 nút, vd .demo-banner)
+- máy bàn sáng / liên thông: [moderate] region — All page content should be contained by landmarks (1 nút, vd .demo-banner)
+- máy bàn sáng / thời gian khám: [moderate] region — All page content should be contained by landmarks (1 nút, vd .demo-banner)
+- máy bàn sáng / nhật ký: [moderate] region — All page content should be contained by landmarks (1 nút, vd .demo-banner)
+- máy bàn sáng / phạm vi: [moderate] region — All page content should be contained by landmarks (1 nút, vd .demo-banner)
+- máy bàn tối / đăng nhập: [moderate] region — All page content should be contained by landmarks (1 nút, vd .demo-banner)
+- máy bàn tối / tiếp đón: [moderate] region — All page content should be contained by landmarks (1 nút, vd .demo-banner)
+- máy bàn tối / hàng chờ: [serious] color-contrast — Elements must meet minimum color contrast ratio thresholds (4 nút, vd li[data-number="2"] > .queue-who > small)
+- máy bàn tối / hàng chờ: [moderate] region — All page content should be contained by landmarks (1 nút, vd .demo-banner)
+- máy bàn tối / lịch hẹn: [moderate] region — All page content should be contained by landmarks (1 nút, vd .demo-banner)
+- máy bàn tối / màn hình chờ: [moderate] region — All page content should be contained by landmarks (1 nút, vd .demo-banner)
+- máy bàn tối / liên thông: [moderate] region — All page content should be contained by landmarks (1 nút, vd .demo-banner)
+- máy bàn tối / thời gian khám: [moderate] region — All page content should be contained by landmarks (1 nút, vd .demo-banner)
+- máy bàn tối / nhật ký: [moderate] region — All page content should be contained by landmarks (1 nút, vd .demo-banner)
+- máy bàn tối / phạm vi: [moderate] region — All page content should be contained by landmarks (1 nút, vd .demo-banner)
+- điện thoại / đăng nhập: [moderate] region — All page content should be contained by landmarks (1 nút, vd .demo-banner)
+- điện thoại / tiếp đón: [moderate] region — All page content should be contained by landmarks (1 nút, vd .demo-banner)
+- điện thoại / hàng chờ: [serious] color-contrast — Elements must meet minimum color contrast ratio thresholds (4 nút, vd li[data-number="2"] > .queue-who > small)
+- điện thoại / hàng chờ: [moderate] region — All page content should be contained by landmarks (1 nút, vd .demo-banner)
+- điện thoại / lịch hẹn: [moderate] region — All page content should be contained by landmarks (1 nút, vd .demo-banner)
+- điện thoại / màn hình chờ: [moderate] region — All page content should be contained by landmarks (1 nút, vd .demo-banner)
+- điện thoại / liên thông: [moderate] region — All page content should be contained by landmarks (1 nút, vd .demo-banner)
+- điện thoại / thời gian khám: [moderate] region — All page content should be contained by landmarks (1 nút, vd .demo-banner)
+- điện thoại / nhật ký: [moderate] region — All page content should be contained by landmarks (1 nút, vd .demo-banner)
+- điện thoại / phạm vi: [moderate] region — All page content should be contained by landmarks (1 nút, vd .demo-banner)
+# EXIT=1 END=2026-12-19T17:20:57+07:00

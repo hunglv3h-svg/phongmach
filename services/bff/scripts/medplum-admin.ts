@@ -89,7 +89,7 @@ export function adminClientFromToken(accessToken: string, baseUrl = MEDPLUM_URL)
  * Loại tài nguyên tài khoản máy của phòng khám được đọc/ghi trong project của mình: đúng những loại BFF dùng.
  * BFF dùng thêm loại mới thì thêm vào đây rồi chạy lại `pnpm tenant create <slug>` cho từng phòng khám để cập nhật AccessPolicy.
  */
-export const CLINIC_TYPES = ['Patient', 'Encounter', 'Condition', 'Observation', 'ClinicalImpression', 'MedicationRequest', 'List', 'Task', 'AllergyIntolerance', 'Provenance', 'Practitioner'] as const;
+export const CLINIC_TYPES = ['Patient', 'Encounter', 'Condition', 'Observation', 'ClinicalImpression', 'MedicationRequest', 'List', 'Task', 'AllergyIntolerance', 'Provenance', 'Practitioner', 'Appointment'] as const;
 /** Danh mục dùng chung (A5, qua Project.link): chỉ đọc. */
 export const CATALOG_TYPES = ['ValueSet', 'CodeSystem'] as const;
 export const BFF_POLICY_NAME = 'phongmach-bff';

@@ -80,8 +80,7 @@ async function openPatient(query, name) {
   await page.getByTestId('result').filter({ hasText: name }).first().click();
   await page.getByTestId('patient-detail').filter({ hasText: name }).waitFor();
 }
-async function checkIn(reason, priority = 'normal') {
-  await page.getByTestId('priority').selectOption(priority);
+async function checkIn(reason) {
   await page.getByTestId('reason').fill(reason);
   await page.getByTestId('check-in').click();
   await page.getByTestId('notice').filter({ hasText: /Đã cấp số/ }).waitFor();
@@ -162,7 +161,15 @@ try {
   ok(`tìm theo 4 số cuối "${last4}": ${byLast4.results.length} kết quả (intent=${byLast4.intent})`);
 
   await openPatient('tran thi', 'Trần Thị Bình');
-  const binhNumber = await checkIn('Hắt hơi, ngạt mũi', 'appointment');
+  // Ưu tiên "đã hẹn" do hệ thống tự gắn khi có lịch hẹn hôm nay (T-APPT), không chọn tay. Phòng khám tạm của bài chưa có lịch nào.
+  const appt = page.getByTestId('patient-appointments');
+  await appt.getByTestId('appt-new').or(appt.getByTestId('appt-form')).first().waitFor();
+  if ((await appt.getByTestId('appt-form').count()) === 0) await appt.getByTestId('appt-new').click();
+  await appt.getByTestId('appt-day').fill((await assistant0('GET', '/api/appointments?day=2026-01-01')).today);
+  await appt.getByTestId('appt-time').fill('23:30');
+  await appt.getByTestId('appt-submit').click();
+  await appt.getByTestId('appt-notice').waitFor();
+  const binhNumber = await checkIn('Hắt hơi, ngạt mũi');
   await page.getByTestId('tab-queue').click();
   const waitingRows = page.getByTestId('waiting').getByTestId('queue-row');
   // Chờ CẢ HAI dòng có mặt rồi mới so vị trí: thiếu một dòng thì findIndex trả -1 và phép so sánh đỗ sai.
